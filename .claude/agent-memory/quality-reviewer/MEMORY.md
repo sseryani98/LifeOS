@@ -12,4 +12,5 @@
 
 ## Project Tracker
 
-- [PT test gaps](modules/project-tracker/test_gaps.md) — facade registrations, sortKey not a gap, no *Mocks.ts, TaskQueueItem filter, guard-order pairs, unseeded actor, red-phase require loaders, SPEC-03 migration seams, SPEC-04 OData-vs-verb + paged-read seams + verb/OData twin sorts + parity-tie, scenarios-on-UI-story is empty (D-266), gateway re-sorts undoing srv READ-handler order
+- [PT test gaps](modules/project-tracker/test_gaps.md) — facade registrations, sortKey not a gap, no *Mocks.ts, TaskQueueItem filter, guard-order pairs, unseeded actor, red-phase require loaders, SPEC-03 migration seams, SPEC-04 OData-vs-verb + paged-read seams + verb/OData twin sorts + parity-tie, scenarios-on-UI-story is empty (D-266), gateway re-sorts undoing srv READ-handler order, SPEC-05 latest-run singleton + unasserted health virtuals
+- [PT verb review notes](modules/project-tracker/verb_review_notes.md) — read verbs run tx-less (health via cds.db is fine), next_action/project_view twin CandidateChain assembly

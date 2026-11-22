@@ -48,3 +48,10 @@ Measured on Financial Planner D-063 (2026-11-05):
 
 - **A refused draft PATCH stays pending in UI5 and is re-sent with the next edit** — call `resetChanges()` only after the failed batch settles (not inside `patchCompleted`), then re-read the affected fields; resetting earlier is lost and the PATCH loops (Financial Planner D-064, 2026-11-05).
 - **`@assert.range.message` translates only a `{i18n>key}` value** — a bare key is shown verbatim (Financial Planner D-066).
+
+Measured at SPEC-05 (Project Tracker header + health, 2026-11-06):
+
+- **An after-READ row never carries a `virtual null as x` key** (`Object.keys(row)` omits it), so `"x" in row` cannot tell whether the read wants it. `req.query.SELECT.columns` can: an OData read lists `{ref:['x']}`, while a verb/gateway `srv.run(SELECT...)` arrives with columns `undefined` or `['*']`. Scope an expensive per-row derivation on that (PT `workspaceHealthService._isHealthRequested`).
+- **A bound action's `req.params` last entry is `{ ID }`**, never a bare string (25/25 calls in `workspaceHeaderForm.test.ts`); a `typeof key === "string"` branch is dead and costs branch coverage.
+- **Identity for a Form action:** `(cds.context as cds.EventContext).user = new cds.User('sandro')` in a `before` handler registered ahead of every other handler stamps `createdBy` on the action's own tx writes (before handlers start in registration order and this one is sync).
+- **`req.warn({ code, message })` reaches the client in the `sap-messages` header**; resolve `{0}` yourself with `MessagingUtility.getText` and pass the text as `message`.

@@ -45,6 +45,8 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   `requestObject`, `execute` and `suggest…` fail it too. **Check a host-fixed source method name against the verb
   regex** (`Standards (Technical + Linting)/eslint.config.mjs`, `methodVerbRegex`) before writing tests to it — D-028's
   `suggestRecurringSplit` failed and was renamed `findRecurringSplitSuggestion` mid-task; the rule is rename, not extend.
+  `complete` is not a listed verb either: a service method wrapping bound action `complete` is `submitInitiativeCompletion`
+  (PT project-view, 2026-11-06). Name the method in the red, not after the implementer trips on it.
 - **Never `prettier --write` the test tree, not even your own edited files** — the committed specs are not
   guaranteed Prettier-clean, so a write reformats lines you did not author.
   `npm run lint` does not run Prettier; leave formatting by hand.
@@ -88,3 +90,10 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
 - **A red QUnit test shows no diff in the gate** (FP shell, 2026-11-04): `test:ui5` prints the failing test name then
   `undefined`, and `report-ui5/` keeps no assertion detail. To quote actual vs expected for a sourceBug, open the
   Test Starter page by hand (a manual run) or reason it from the source; do not hunt the report folder.
+- **Bound-operation fake that cannot hang** (PT `project-view/.../support/operationFakes.ts`): settle one shared promise,
+  so `resolveInvoke()` called before the service reaches `invoke()` still applies. Count a re-read through
+  `context.requestSideEffects`, `context.refresh` *and* `model.refresh` as one counter — asserts "re-read once, after
+  landing" without pinning the V4 mechanism the live page may need.
+- **Multi-line edit scripts: Write a `.py` to the scratchpad, never a Bash heredoc** (2026-11-08): a heredoc'd Python
+  with long TS/template-literal text died `unexpected EOF while looking for matching '`, and `"\n"` in one came out
+  as a real newline inside a TS string literal (tsc TS1002). Preserve each file's CRLF/LF when replacing.

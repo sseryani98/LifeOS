@@ -56,6 +56,9 @@ metadata:
   reads OData only, so the verb sort can be deleted green. A "page == verb" parity spec proves nothing about
   tie-breaks when its world has one tier-1 candidate — check the parity world forces the tie. Also grep
   `expect.stringMatching(/\S/)` placeholders: next-action `description` was pinned only by that.
+  SPEC-05 repeat (2026-11-08): the verb header gained `health` + `healthReasons`; the parity helper
+  `readVerbHeaderHealth` (`arrangeHealthSignals.ts`) projects only `.health`, so verb `healthReasons` was unasserted.
+  Diff every field a verb copies from an OData virtual against what its parity helper actually returns.
 
 **Why:** these were the only real gaps a 99.5%-coverage suite still had; the numbers point elsewhere.
 **How to apply:** on any Project Tracker test-quality run, start from the facade registrations and TEST_STRATEGY §9's
@@ -66,7 +69,15 @@ contract list, not from the coverage table.
   support re-declare srv types (`registerValidator.ts` vs `migration/types.ts`) and drift goes uncaught by `tsc`.
   Grep `require(join` under test/ on every domain review; other suites import srv directly.
   **Recurred SPEC-04 (2026-11-05):** `test/unit/tracker/support/nextActionResolverModule.ts` — the test-author
-  re-creates this pattern every TDD-red story, so expect it on every post-build review.
+  re-creates this pattern every TDD-red story, so expect it on every post-build review. **SPEC-05 (2026-11-08):**
+  `healthEngineModule.ts` + `workspaceHeaderValidatorModule.ts`. The red-phase surface can also leave a
+  test-only public method in srv (`HealthEngine.evaluate`, a copy of the `evaluateWithSummary` prod calls). Grep each
+  loader's `*Surface` method names for production callers.
+- **Fragment-only consumers (SPEC-05, 2026-11-08):** `ProjectViewHeaderWrites.qunit.ts` stubs
+  `DialogManager.prototype.openWithModel`, so no test renders `NarrativeEntryDialog`/`CompleteInitiativeDialog` — press
+  names, `form>/…` paths, `HEADER_FORM.DIALOG_IDS` vs fragment ids and the strip bound to the
+  `currentInitiativeIncompleteStories` virtual are journey-only, and the journey only drives Save Focus. For every
+  virtual a READ handler fills, grep `test/integration/**/tests` for its name — that one had 0 asserts.
 - **Verb copies of OData-derived fields** (SPEC-04, D-266): `project_view` verb reads `TrackerService.TaskQueueItems`
   through the gateway so the after-READ fills `tier`; D-266 says that copy is "proven by the single handler", but no
   verb spec asserts it — a NaN comparator sort is silent. Check verb payloads that reuse a read handler's virtuals.
@@ -110,3 +121,10 @@ srv after-READ handlers — virtuals arrive filled and rows arrive in the handle
 read can silently undo that order, and a verb then re-sorts to recover it. Seen: `readTaskQueue` re-sorted by `QUEUE.ORDER`
 over `TaskQueueItems` (handler orders by tier rank), then `projectView._sortQueueByTier` restored it. Check every gateway
 sort against the entity's read handler before accepting it.
+
+- **SPEC-05 seams (2026-11-08):** (1) `HealthEngine._buildGateSignals` picks the *latest* run via `testRuns.find`, but every
+  unit fixture holds one run and integration `recordLiveRun` pins one `executedAt` — "latest of N" needs a two-run fixture
+  (pass-after-fail). Generalises: any `find`/`[0]` over a sorted collection with singleton fixtures is unpinned.
+  (2) Unit specs call the test-only `evaluate`, so `healthSummary` clauses (gate, stalled, singular, cap) are asserted
+  only for plural defects in integration. (3) readPath's direct `/Milestones` read *executes* the health after-READ
+  (coverage green) but asserts only `status` — executed-but-unasserted virtuals look 100% covered.

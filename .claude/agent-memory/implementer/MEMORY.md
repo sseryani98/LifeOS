@@ -2,7 +2,7 @@
 
 ## CAP
 
-- [CAP runtime gotchas](cap_runtime_gotchas.md) — virtual input, CSV seed, req.reject args, stamps, autoexpose naming, boot order, CDS_TYPESCRIPT timing, draft SAVE, params, deferred FKs, tx user, out-of-dispatch cds.Request; the source no longer comments these
+- [CAP runtime gotchas](cap_runtime_gotchas.md) — virtual input, CSV seed, req.reject args, stamps, autoexpose naming, boot order, CDS_TYPESCRIPT timing, draft SAVE, params, deferred FKs, tx user, out-of-dispatch cds.Request, virtuals absent from after-READ rows, bound-action params, Form identity; the source no longer comments these
 - An `after READ` that sorts/caps rows only sees the page the DB returned: `$top` is applied first, and `$count` still counts the whole set. Give FE a `SortOrder` so the page holds the right rows, and clamp `rows.$count` when you cap (PT `projectViewService.ts`, recently completed).
 - An expand (`ProjectView?$expand=taskQueue`) never fires the target entity's own `after READ`; the FE nav read (`ProjectView(ID)/taskQueue`) does. Handle both, or the browser and the test disagree.
 - A new CDS view needs `npx cds deploy` against local Postgres before `npm start`, or every read touching it is `42P01 relation does not exist` (the Jest tier is in-memory and never notices).
@@ -25,12 +25,16 @@
 - Expression binding `{= !!${x} }` or `${tier} === 1` converts `x` to the bound property's type first (boolean / string) → FormatException or a silent wrong branch. Write `${path: 'x', targetType: 'any'}` (PT `ProjectView.view.xml`).
 - A standalone ComponentSupport launch page needs `style="height: 100%"` on the `data-sap-ui-component` div; without it an ObjectPageLayout renders at height 0 (blank page, text still in the DOM).
 - No Playwright MCP tool in the agent? The root `playwright` package drives headless Chromium from a scratch node script (`chromium.launch()`, console + pageerror listeners, screenshot) — caught both defects above.
+- A `sap.m.List items="{healthReasons}"` over a `Collection(ComplexType)` virtual breaks under `autoExpandSelect` ("Failed to enhance query options ... structural property", then its own GET with `$select=detail` → 400, which also fails every later `requestSideEffects`). Bind it as a property with `targetType: 'any'` + formatter (PT `formatHealthReasons`).
+- Inline edit on a read-only view row: `value="{ path: 'x', parameters: { $$noPatch: true } }"` keeps the edit in the cache with no PATCH; the save reads `page.getProperty('x')`.
+- The PT `app/**:85:80` UI5 row is ~60 lines total, so ~15 untested controller handler lines (dialog open/submit) drop it to 76%. Flag it in the summary; the journey/unit pass that covers them is ui5-test-author's (D-264).
 - `sap.fe.macros.Table` has no `noDataText`; `personalization="false"` + `variantManagement="None"` removes the sort/settings toolbar.
 
 ## Shell traps
 
 - Module files mix CRLF and LF (`file *.ts`); a Node string-replace edit script silently no-ops on CRLF files. Use the Edit tool for multi-line edits.
 - On this machine `python` hangs (Store stub) and a `cat > file` with no heredoc body waits on stdin; write files with the Write tool, and multi-line JS edits as a script file rather than `node -e` with nested quotes.
+- The Bash tool rejects long quoted heredocs (`unexpected EOF while looking for matching`) and `node -e` turns an escaped backslash-n into a real newline inside the edited source; write the edit script and its payload with the Write tool, then `node script.mjs`.
 
 ## Project Tracker
 
