@@ -134,4 +134,10 @@ export const NAV_CONFIG: Record<string, NavEntry> = {
     recordHash: "Transactions",
     label: "navTransactionList",
   },
+  PROJECT_VIEW: {
+    component: "com.lifeos.projecttracker.projectview",
+    route: "ProjectView",
+    hash: "ProjectView",
+    label: "navProjectView",
+  },
 };

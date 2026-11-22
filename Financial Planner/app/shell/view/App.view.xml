@@ -129,6 +129,16 @@
                             key="SIMPLEFIN_CONNECTIONS"
                         />
                     </tnt:NavigationListItem>
+
+                    <tnt:NavigationListItem
+                        text="{i18n>navProjectTracker}"
+                        icon="sap-icon://project-definition-triangle-2"
+                    >
+                        <tnt:NavigationListItem
+                            text="{i18n>navProjectView}"
+                            key="PROJECT_VIEW"
+                        />
+                    </tnt:NavigationListItem>
                 </tnt:NavigationList>
             </tnt:SideNavigation>
         </tnt:sideContent>
