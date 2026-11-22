@@ -35,8 +35,33 @@ export interface ControllerHarness {
 export type FormatterHost = ManagedObject &
   Pick<
     typeof formatter,
-    "formatKindText" | "formatStageText" | "formatStatusText" | "formatTierText"
+    | "formatGateSubheader"
+    | "formatHealthText"
+    | "formatIncompleteWorkText"
+    | "formatInitiativeStatusText"
+    | "formatKindText"
+    | "formatStageText"
+    | "formatStatusText"
+    | "formatTierText"
   >;
+
+export interface FakeOperation {
+  path: string;
+  parameters: Map<string, unknown>;
+  invokeCount: number;
+  setParameter(name: string, value: unknown): FakeOperation;
+  invoke(): Promise<void>;
+}
+
+export interface OperationHarness {
+  model: ODataModel;
+  operations: FakeOperation[];
+  page: Context;
+  readRereadCount(): number;
+  readSideEffects(): unknown[];
+  rejectInvoke(message: string): void;
+  resolveInvoke(): void;
+}
 
 export interface ProjectViewAssertions {
   checkWorkspaceTitle(name: string): void;
@@ -51,8 +76,29 @@ export interface ProjectViewAssertions {
   checkTableCellIcons(header: string, icons: readonly string[]): void;
   checkTableCellTexts(header: string, texts: readonly string[]): void;
   checkTableRowCount(id: string, count: number): void;
+  checkFocusEmpty(): void;
+  checkFocusSaved(text: string, savedAfter: number): void;
+  checkCompletionDialogClosed(): void;
+  checkCompletionWarning(warning: string): void;
+  checkNarrativeEntryStored(kind: string, text: string): void;
+  checkSprintUnchanged(name: string, status: string): void;
+}
+
+export interface ProjectViewActions {
+  writeFocusText(text: string): void;
+  saveFocus(): void;
+  cancelCompletion(): void;
+  openCompletionDialog(): void;
+  openNarrativeEntryDialog(): void;
+  selectNarrativeKind(kind: string): void;
+  saveNarrativeEntry(): void;
+  writeNarrativeText(text: string): void;
 }
 
 export interface JourneyThen extends Opa5 {
   onTheProjectViewPage: ProjectViewAssertions;
+}
+
+export interface JourneyWhen extends Opa5 {
+  onTheProjectViewPage: ProjectViewActions;
 }

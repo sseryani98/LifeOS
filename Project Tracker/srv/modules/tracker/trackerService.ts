@@ -16,6 +16,8 @@ import { ProjectViewService } from "./projectViewService.js";
 import { TrackerDataService } from "./trackerDataService.js";
 import { TrackerMapper } from "./trackerMapper.js";
 import { TrackerValidator } from "./trackerValidator.js";
+import { WorkspaceHeaderService } from "./workspaceHeaderService.js";
+import { WorkspaceHealthService } from "./workspaceHealthService.js";
 import type {
   DefectPayload,
   InitiativePayload,
@@ -39,16 +41,26 @@ export class TrackerService {
   private readonly data: TrackerDataService;
   private readonly validator: TrackerValidator;
   private readonly sections: ProjectViewService;
+  private readonly header: WorkspaceHeaderService;
+  private readonly health: WorkspaceHealthService;
 
   /**
    * Wires the layer with its own data access and validator.
    * @param sections The project-view sections layer, shared with the handlers
    *   that read the two section collections directly.
+   * @param header The workspace header layer, shared with the form's handlers.
+   * @param health The health layer, shared with the sprint and story reads.
    */
-  constructor(sections: ProjectViewService = new ProjectViewService()) {
+  constructor(
+    sections: ProjectViewService = new ProjectViewService(),
+    header: WorkspaceHeaderService = new WorkspaceHeaderService(),
+    health: WorkspaceHealthService = new WorkspaceHealthService(),
+  ) {
     this.data = new TrackerDataService();
     this.validator = new TrackerValidator();
     this.sections = sections;
+    this.header = header;
+    this.health = health;
   }
 
   /**
@@ -67,9 +79,9 @@ export class TrackerService {
   }
 
   /**
-   * Fills the derived scalars, the nested Milestone statuses and the report's
-   * sections of a read of the project view. Every scalar starts null, so one no
-   * engine fills yet (health, the gate) reads as not computed rather than missing.
+   * Fills the derived scalars, the nested Milestone statuses and health, and the
+   * report's sections of a read of the project view. Every scalar starts null, so
+   * one with nothing to report reads as empty rather than missing.
    * @param rows The project-view rows a read returned.
    */
   async applyProjectViewDerivations(rows: ProjectViewRow[]): Promise<void> {
@@ -80,6 +92,8 @@ export class TrackerService {
       TrackerMapper.listExpandedMilestones(rows),
     );
     await this.sections.applyProjectViewSections(rows);
+    await this.header.applyHeaderSections(rows);
+    await this.health.applyProjectViewHealth(rows);
   }
 
   /**

@@ -68,6 +68,7 @@ export interface SubtaskInsertRow {
 export interface MilestoneRow {
   ID: string;
   status?: string | null;
+  health?: string | null;
 }
 
 /** The payload a TestRun create or update carries. */
@@ -194,4 +195,168 @@ export interface QueuePlacement {
   position: number;
   tier: number | null;
   blockerStepCode: string | null;
+}
+
+/** A sprint as health reads it: never its status. */
+export interface HealthInitiativeFact {
+  ID: string;
+  name: string;
+  position: number;
+}
+
+/** A story as health reads it: never its derived status. */
+export interface HealthMilestoneFact {
+  ID: string;
+  storyId: string;
+  initiative_ID: string;
+}
+
+/** A materialised stage, with the kind frozen onto it at instantiation. */
+export interface HealthTaskFact {
+  ID: string;
+  milestone_ID: string;
+  step_code: string;
+  status_code: string;
+  stepKind: string;
+}
+
+/** A Defect, linked to a story or to a sprint. */
+export interface HealthDefectFact {
+  ID: string;
+  title: string;
+  severity_code: string;
+  status_code: string;
+  milestone_ID: string | null;
+  initiative_ID: string | null;
+}
+
+/** A TestRun; a null task link is a bare run. Runs arrive newest first. */
+export interface HealthTestRunFact {
+  ID: string;
+  task_ID: string | null;
+  failed: number;
+  linesPct: number | null;
+  branchesPct: number | null;
+}
+
+/** An Activity row, addressed by its qualified target. */
+export interface HealthActivityFact {
+  target: string;
+  occurredAt: string;
+}
+
+/** Everything one workspace's health is computed from. */
+export interface HealthFacts {
+  slug: string;
+  initiatives: HealthInitiativeFact[];
+  milestones: HealthMilestoneFact[];
+  tasks: HealthTaskFact[];
+  defects: HealthDefectFact[];
+  testRuns: HealthTestRunFact[];
+  activities: HealthActivityFact[];
+}
+
+/** One line of the reason walk. */
+export interface HealthReasonLine {
+  depth: number;
+  signal: string;
+  band: string;
+  targetKind: string;
+  target: string;
+  detail: string;
+}
+
+/** The health engine's answer for one workspace. */
+export interface HealthEvaluation {
+  band: string;
+  reasons: HealthReasonLine[];
+  initiativeBands: Record<string, string>;
+  milestoneBands: Record<string, string>;
+}
+
+/** One adverse signal found on a node, before it is placed in the walk. */
+export interface HealthSignal {
+  signal: string;
+  band: string;
+  detail: string;
+  /** The defect's severity code, which the summary groups its count by. */
+  severity?: string;
+  stepCode?: string;
+}
+
+/** A node of the health tree: its own signals and its children, banded. */
+export interface HealthNode {
+  targetKind: string;
+  target: string;
+  band: string;
+  signals: HealthSignal[];
+  children: HealthNode[];
+}
+
+/** A workspace's health together with the one-line summary the header shows. */
+export interface WorkspaceHealth extends HealthEvaluation {
+  summary: string | null;
+}
+
+/** The sprint a workspace header names as current. */
+export interface CurrentInitiativeRow {
+  ID: string;
+  name: string;
+  status_code: string;
+}
+
+/** The latest run in a workspace, with the sprint it describes resolved. */
+export interface GateRunRow {
+  total: number;
+  passed: number;
+  failed: number;
+  linesPct: number | null;
+  branchesPct: number | null;
+  executedAt: string;
+  initiativeName: string | null;
+  taskInitiativeName: string | null;
+}
+
+/** A sprint row as the expanded header read carries it. */
+export interface ExpandedInitiativeRow {
+  ID: string;
+  health?: string | null;
+  milestones?: MilestoneRow[];
+  [element: string]: unknown;
+}
+
+/** A stage row as the completion warning reads it. */
+export interface OpenStageRow {
+  storyId: string;
+  workspaceSlug: string;
+}
+
+/** The narrative entry the header form submits. */
+export interface NarrativeEntryInput {
+  kind?: string | null;
+  text?: string | null;
+}
+
+/** The git facts a completion submits. */
+export interface CompletionFactsInput {
+  mergeCommit?: string | null;
+  tag?: string | null;
+}
+
+/** A signal that set a band, with the node it sits on. */
+export interface HealthLeaf {
+  target: string;
+  signal: HealthSignal;
+}
+
+/** The banded tree, with every sprint's and story's band recorded on the way. */
+export interface HealthTree {
+  workspace: HealthNode;
+  initiativeBands: Record<string, string>;
+  milestoneBands: Record<string, string>;
+}
+
+/** The slice of a sprint or story read that says which columns it asked for. */
+export interface HealthQuery {
+  SELECT?: { columns?: (string | { ref?: string[] })[] };
 }

@@ -2,7 +2,10 @@ import cds from "@sap/cds";
 
 import { ProjectViewService } from "./modules/tracker/projectViewService.js";
 import { TrackerFacade } from "./modules/tracker/trackerFacade.js";
+import { WorkspaceHeaderFacade } from "./modules/tracker/workspaceHeaderFacade.js";
 import { TrackerService as TrackerLogic } from "./modules/tracker/trackerService.js";
+import { WorkspaceHeaderService } from "./modules/tracker/workspaceHeaderService.js";
+import { WorkspaceHealthService } from "./modules/tracker/workspaceHealthService.js";
 
 /** TrackerService — the one CAP service behind the verbs and the project view. */
 export default class TrackerService extends cds.ApplicationService {
@@ -12,11 +15,14 @@ export default class TrackerService extends cds.ApplicationService {
    */
   async init(): Promise<void> {
     const sections = new ProjectViewService();
+    const header = new WorkspaceHeaderService();
+    const health = new WorkspaceHealthService();
     new TrackerFacade(
       this,
-      new TrackerLogic(sections),
+      new TrackerLogic(sections, header, health),
       sections,
     ).registerHandlers();
+    new WorkspaceHeaderFacade(this, header, health).registerHandlers();
     return super.init();
   }
 }

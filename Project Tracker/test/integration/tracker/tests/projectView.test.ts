@@ -12,6 +12,7 @@ import {
   UNRESOLVABLE,
   WORLD,
 } from "../../../shared/data/world.js";
+import { HEALTH } from "../../../shared/data/workspaceHeader.js";
 import { readActivityLog } from "../../../shared/support/readTracker.js";
 import {
   clearWorld,
@@ -43,7 +44,7 @@ const recordDecision = new RecordDecisionVerb();
 
 /** The composed view, as the read verb hands it back. */
 interface ComposedView {
-  header: { slug: string; health: null };
+  header: { slug: string; health: string | null };
   nextAction: { stepCode: string } | null;
   taskQueue: { stepCode: string }[];
   initiatives: { milestones: { status: string; chain: unknown[] }[] }[];
@@ -87,7 +88,7 @@ describe("the read verbs", () => {
     const chainLength = await countStagesOf(world.milestoneId);
 
     expect(view.header.slug).toBe(WORLD.WORKSPACE.slug);
-    expect(view.header.health).toBeNull();
+    expect(view.header.health).toBe(HEALTH.STRUGGLING);
     expect(view.nextAction?.stepCode).toBe(STAGE.CODE_QUALITY);
     expect(queued).not.toContain(STAGE.BUILD);
     expect(queued).toContain(STAGE.CODE_QUALITY);

@@ -4,13 +4,16 @@ import opaTest from "sap/ui/test/opaQunit";
 
 import {
   COMPLETIONS_COLUMNS,
+  JOURNEY_COMPLETION,
+  JOURNEY_FOCUS,
+  JOURNEY_NARRATIVE,
   JOURNEY_PAGE,
   JOURNEY_SEED,
   NEXT_ACTION_ATTRIBUTES,
   NEXT_ACTION_LABELS,
   QUEUE_COLUMNS,
 } from "../data/constants";
-import type { JourneyThen } from "../support/types";
+import type { JourneyThen, JourneyWhen } from "../support/types";
 import "./pages/ProjectView";
 
 Opa5.extendConfig({ autoWait: true, timeout: 60 });
@@ -103,6 +106,66 @@ opaTest(
     then.onTheProjectViewPage.checkTableRowCount(
       JOURNEY_PAGE.COMPLETIONS_TABLE_ID,
       JOURNEY_SEED.COMPLETED_ROWS,
+    );
+  },
+);
+
+QUnit.module("Project View — header dialogs");
+
+/** The completion dialog reads its warning off the page's row, and Cancel must close it unwritten or the seed's sprint would close. */
+opaTest(
+  "warns of the open story on completion and cancels with the sprint unchanged",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning(
+      JOURNEY_COMPLETION.INCOMPLETE_WARNING,
+    );
+
+    when.onTheProjectViewPage.cancelCompletion();
+
+    then.onTheProjectViewPage.checkCompletionDialogClosed();
+    then.onTheProjectViewPage.checkSprintUnchanged(
+      JOURNEY_COMPLETION.SPRINT_NAME,
+      JOURNEY_COMPLETION.SPRINT_STATUS,
+    );
+  },
+);
+
+/** The dialog's kind and text bindings feed the write and a landed write closes it; a drifted id or binding leaves it open or stores nothing. */
+opaTest(
+  "stores a narrative entry of the picked kind and closes its dialog",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openNarrativeEntryDialog();
+    when.onTheProjectViewPage.selectNarrativeKind(JOURNEY_NARRATIVE.KIND);
+    when.onTheProjectViewPage.writeNarrativeText(JOURNEY_NARRATIVE.TEXT);
+    when.onTheProjectViewPage.saveNarrativeEntry();
+
+    then.onTheProjectViewPage.checkNarrativeEntryStored(
+      JOURNEY_NARRATIVE.KIND,
+      JOURNEY_NARRATIVE.TEXT,
+    );
+  },
+);
+
+QUnit.module("Project View — Current Focus");
+
+/** A focus never set reads as an empty state, not a blank; once saved, the re-read page must carry the text and the date of this save. */
+opaTest(
+  "turns the Current Focus empty state into the saved text and its change date",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    const savedAfter =
+      Math.floor(Date.now() / JOURNEY_FOCUS.DATE_PRECISION_MS) *
+      JOURNEY_FOCUS.DATE_PRECISION_MS;
+
+    then.onTheProjectViewPage.checkFocusEmpty();
+
+    when.onTheProjectViewPage.writeFocusText(JOURNEY_FOCUS.SAVED_TEXT);
+    when.onTheProjectViewPage.saveFocus();
+
+    then.onTheProjectViewPage.checkFocusSaved(
+      JOURNEY_FOCUS.SAVED_TEXT,
+      savedAfter,
     );
 
     then.iTeardownMyUIComponent();

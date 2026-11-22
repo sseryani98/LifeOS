@@ -1,7 +1,15 @@
 /// <reference types="qunit" />
 import formatter from "com/lifeos/projecttracker/projectview/model/formatter";
+import DateFormat from "sap/ui/core/format/DateFormat";
 
-import { DISPLAY_CODE, STAGE } from "../data/constants";
+import {
+  DISPLAY_CODE,
+  GATE_RUN,
+  HEADER_CODE,
+  HEALTH_REASONS,
+  COMPLETION_RESULT,
+  STAGE,
+} from "../data/constants";
 import { buildFormatterHost } from "../support/projectViewFakes";
 
 QUnit.module("formatter", () => {
@@ -133,6 +141,145 @@ QUnit.module("formatter", () => {
       assert.strictEqual(
         buildFormatterHost().formatTierText(null),
         "tierOptionalOnly",
+      );
+    });
+  });
+
+  QUnit.module("health band", () => {
+    /** The header renders the workspace band as computed; two bands sharing a label would hide a worsening. */
+    QUnit.test("labels each of the three bands", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatHealthText(HEADER_CODE.HEALTHY),
+          host.formatHealthText(HEADER_CODE.NEEDS_ATTENTION),
+          host.formatHealthText(HEADER_CODE.STRUGGLING),
+        ],
+        ["healthHealthy", "healthNeedsAttention", "healthStruggling"],
+      );
+    });
+
+    /** Struggling outranks Needs Attention outranks Healthy, and the colour must say so: error, warning, success. */
+    QUnit.test("gives each band its semantic state", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatHealthState(HEADER_CODE.HEALTHY),
+          formatter.formatHealthState(HEADER_CODE.NEEDS_ATTENTION),
+          formatter.formatHealthState(HEADER_CODE.STRUGGLING),
+        ],
+        ["Success", "Warning", "Error"],
+      );
+    });
+
+    /** The band must read without colour too, so each carries the design system's icon. */
+    QUnit.test("gives each band its icon", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatHealthIcon(HEADER_CODE.HEALTHY),
+          formatter.formatHealthIcon(HEADER_CODE.NEEDS_ATTENTION),
+          formatter.formatHealthIcon(HEADER_CODE.STRUGGLING),
+        ],
+        ["sap-icon://sys-enter-2", "sap-icon://alert", "sap-icon://error"],
+      );
+    });
+
+    /** The walk explains a band from the workspace down: each line indented by its depth, in walk order, target before detail. */
+    QUnit.test("lays the reason walk out one indented line per item", assert => {
+      assert.strictEqual(
+        formatter.formatHealthReasons(
+          HEALTH_REASONS.WALK.map(item => ({ ...item })),
+        ),
+        "Workspace — d0\n    Initiative — d1\n        Milestone — d2",
+      );
+    });
+
+    /** Before the read delivers the walk the header must show nothing, not throw on a missing list. */
+    QUnit.test("lays out no reasons before the walk is read", assert => {
+      assert.strictEqual(formatter.formatHealthReasons(null), "");
+    });
+  });
+
+  QUnit.module("sprint status", () => {
+    /** Section one names the current sprint's status; Active and Complete must read as the two states they are. */
+    QUnit.test("labels Active and Complete", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatInitiativeStatusText(HEADER_CODE.ACTIVE),
+          host.formatInitiativeStatusText(HEADER_CODE.COMPLETE),
+        ],
+        ["initiativeStatusActive", "initiativeStatusComplete"],
+      );
+    });
+
+    /** Active is work under way and Complete is done, so they take the information and success states and their icons. */
+    QUnit.test("gives Active and Complete their state and icon", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatInitiativeStatusState(HEADER_CODE.ACTIVE),
+          formatter.formatInitiativeStatusIcon(HEADER_CODE.ACTIVE),
+          formatter.formatInitiativeStatusState(HEADER_CODE.COMPLETE),
+          formatter.formatInitiativeStatusIcon(HEADER_CODE.COMPLETE),
+        ],
+        ["Information", "sap-icon://play", "Success", "sap-icon://accept"],
+      );
+    });
+
+    /** With no Active sprint the section shows its empty state; a defaulted status would invent a sprint that is not running. */
+    QUnit.test("invents no status when there is no current sprint", assert => {
+      const text = buildFormatterHost().formatInitiativeStatusText(null);
+
+      assert.notOk(
+        ["initiativeStatusActive", "initiativeStatusComplete"].includes(text),
+        `no status label is put on a missing sprint, got "${text}"`,
+      );
+      assert.strictEqual(formatter.formatInitiativeStatusState(null), "None");
+      assert.strictEqual(formatter.formatInitiativeStatusIcon(null), "");
+    });
+  });
+
+  QUnit.module("gate tile", () => {
+    /** A run with failures is the gate failing; the tile's figure must turn red then and only then. */
+    QUnit.test("colours a clean run good and a failing run as an error", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatGateValueColor(GATE_RUN.NONE_FAILED),
+          formatter.formatGateValueColor(GATE_RUN.SOME_FAILED),
+        ],
+        ["Good", "Error"],
+      );
+    });
+
+    /** The tile shows the latest run, which may be old; naming its sprint and run date is what keeps a stale run from reading as current. */
+    QUnit.test("names the run's sprint and the date it ran", assert => {
+      const executedOn = DateFormat.getDateInstance().format(
+        new Date(GATE_RUN.EXECUTED_AT),
+      );
+
+      assert.strictEqual(
+        buildFormatterHost().formatGateSubheader(
+          GATE_RUN.INITIATIVE_NAME,
+          GATE_RUN.EXECUTED_AT,
+        ),
+        `gateTileSubheader:${GATE_RUN.INITIATIVE_NAME},${executedOn}`,
+      );
+    });
+  });
+
+  QUnit.module("incomplete work", () => {
+    /** Completing over open work warns rather than refuses, and the warning must name every story still open. */
+    QUnit.test("names every story still holding open work", assert => {
+      const text = buildFormatterHost().formatIncompleteWorkText([
+        ...COMPLETION_RESULT.OPEN_STORIES,
+      ]);
+
+      assert.strictEqual(text.indexOf("incompleteWorkWarning:"), 0);
+      assert.deepEqual(
+        COMPLETION_RESULT.OPEN_STORIES.filter(story => !text.includes(story)),
+        [],
+        "every open story is named",
       );
     });
   });

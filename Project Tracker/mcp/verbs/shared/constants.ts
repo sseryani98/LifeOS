@@ -59,8 +59,8 @@ export const ACTIVITY_KINDS = CODES.ACTIVITY_KINDS;
 /** The six FRICEW type codes a planned story may carry. */
 export const FRICEW_TYPES = CODES.FRICEW_TYPES;
 
-/** The four defect severities. */
-export const DEFECT_SEVERITIES = ["Critical", "High", "Medium", "Low"] as const;
+/** The four defect severities, worst first. */
+export const DEFECT_SEVERITIES = CODES.DEFECT_SEVERITIES;
 
 /** Spacing between planned positions, leaving room to insert between rows. */
 export const PLANNING = {

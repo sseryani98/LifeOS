@@ -712,6 +712,11 @@ Three consequences, each deliberate:
 > `GET ProjectView?$expand=taskQueue,recentCompletions` per read. Verb calls in FUT-013 and FUT-014
 > are arrange steps.
 
+> **`SPEC-05`'s split, ruled 2026-11-06 (D-272):** FUT-011 is the Browser FUT, an OPA5 journey under
+> D-261, and its Activity-row step is also asserted at OData. The other 13 are OData (B), through one
+> `GET ProjectView?$expand=initiatives($expand=milestones)` per read and D-271's bound actions. Verb
+> calls are arrange steps; FUT-013 asserts through `start_stage` and `next_action`.
+
 **Two findings the table makes unavoidable.**
 
 **The script tier holds 59 of 181 — the largest single destination until `SPEC-02` FUT-019 put verb

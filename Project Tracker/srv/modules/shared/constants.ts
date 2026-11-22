@@ -32,6 +32,7 @@ export const CODES = {
     TEST_RUN_RECORDED: "testRunRecorded",
   },
   ACTOR_KIND: { HUMAN: "human" },
+  DEFECT_SEVERITIES: ["Critical", "High", "Medium", "Low"],
   DEFECT_STATUS: { OPEN: "Open", CLOSED: "Closed" },
   FRICEW_TYPES: [
     "Interface",
@@ -78,10 +79,10 @@ export const TEST_RUN_COUNT_FIELDS = [
 ] as const;
 
 /**
- * The read projection's derived elements — a hand-kept mirror of the `virtual`
- * elements ProjectView declares in srv/tracker-service.cds, the authority: a
- * virtual added or renamed there must change this list in the same commit, or
- * the field silently vanishes from the payload. They are still set to null so
+ * A hand-kept mirror of the scalar `virtual` elements ProjectView declares in
+ * srv/tracker/entities.cds (`many` virtuals are filled by their services and
+ * are not listed): one added or renamed there changes this list in the same
+ * commit, or the field silently vanishes from the payload. Each starts null so
  * a caller can tell "not computed yet" from "not part of the shape".
  */
 export const DERIVED_SCALARS = [
@@ -101,6 +102,12 @@ export const DERIVED_SCALARS = [
   "gateLinesPct",
   "gateBranchesPct",
   "gateExecutedAt",
+  "gateInitiativeName",
+  "healthSummary",
+  "currentInitiativeID",
+  "currentInitiativeName",
+  "currentInitiativeStatus",
+  "currentFocusChangedAt",
 ] as const;
 
 /**

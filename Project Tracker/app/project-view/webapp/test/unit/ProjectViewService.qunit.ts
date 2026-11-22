@@ -2,15 +2,51 @@
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
 
 import {
+  ACTION_PATH,
+  HEADER_INPUT,
+  HEADER_ROW,
   READ_FAILURE,
   READ_WINDOW,
   SERVICE_PATH,
   WORKSPACE_ROW_PATH,
+  WRITE_FAILURE,
 } from "../data/constants";
+import { buildOperationHarness } from "../support/operationFakes";
 import {
   buildFakeContext,
   buildFakeODataModel,
 } from "../support/projectViewFakes";
+import type { OperationHarness } from "../support/types";
+
+/**
+ * Builds the write harness over a header row holding the workspace and its current sprint.
+ * @returns the harness
+ */
+const buildHeaderHarness = (): OperationHarness =>
+  buildOperationHarness({
+    ID: HEADER_ROW.WORKSPACE_ID,
+    currentInitiativeID: HEADER_ROW.CURRENT_INITIATIVE_ID,
+  });
+
+/**
+ * Reads what each bound operation targeted and how often it was invoked.
+ * @param harness the write harness
+ * @returns one [path, invoke count] pair per bound operation
+ */
+const readInvocations = (harness: OperationHarness): Array<[string, number]> =>
+  harness.operations.map(operation => [operation.path, operation.invokeCount]);
+
+/**
+ * Reads the parameters the first operation was sent, as an object so order does not count.
+ * @param harness the write harness
+ * @returns the parameters by name, or undefined when no operation was bound
+ */
+const readSentParameters = (
+  harness: OperationHarness,
+): Record<string, unknown> | undefined => {
+  const [operation] = harness.operations;
+  return operation ? Object.fromEntries(operation.parameters) : undefined;
+};
 
 QUnit.module("ProjectViewService", () => {
   QUnit.module("readWorkspace", () => {
@@ -63,6 +99,209 @@ QUnit.module("ProjectViewService", () => {
         );
 
       assert.strictEqual(outcome, READ_FAILURE.MESSAGE);
+    });
+  });
+
+  QUnit.module("saveFocus", () => {
+    /** Current Focus belongs to the workspace; the project view has no write path, so a save aimed there is lost. */
+    QUnit.test("invokes saveFocus once on the page's own workspace", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).saveFocus(
+        harness.page,
+        HEADER_INPUT.FOCUS_TEXT,
+      );
+
+      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.SAVE_FOCUS, 1]]);
+    });
+
+    /** The form writes the focus and nothing else, and never names an actor: the server writes as the human, unconditionally. */
+    QUnit.test("sends the focus text as its only parameter", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).saveFocus(
+        harness.page,
+        HEADER_INPUT.FOCUS_TEXT,
+      );
+
+      assert.deepEqual(readSentParameters(harness), {
+        currentFocus: HEADER_INPUT.FOCUS_TEXT,
+      });
+    });
+
+    /** Clearing the focus is a legal save that still records a focus change, so an empty value must reach the server, not be skipped. */
+    QUnit.test("still saves an emptied focus", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).saveFocus(
+        harness.page,
+        HEADER_INPUT.FOCUS_CLEARED,
+      );
+
+      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.SAVE_FOCUS, 1]]);
+      assert.ok(
+        [HEADER_INPUT.FOCUS_CLEARED, null].includes(
+          readSentParameters(harness)?.currentFocus as "" | null,
+        ),
+        "an emptied focus is sent as empty or null",
+      );
+    });
+
+    /** The section shows the new text and its change date only if the page reads again, and only after the write has landed. */
+    QUnit.test("re-reads the page once, after the save lands", async assert => {
+      const harness = buildHeaderHarness();
+
+      const saving = new ProjectViewService(harness.model).saveFocus(
+        harness.page,
+        HEADER_INPUT.FOCUS_TEXT,
+      );
+      const rereadsBeforeLanding = harness.readRereadCount();
+      harness.resolveInvoke();
+      await saving;
+
+      assert.strictEqual(rereadsBeforeLanding, 0);
+      assert.strictEqual(harness.readRereadCount(), 1);
+    });
+  });
+
+  QUnit.module("addNarrativeEntry", () => {
+    /** A narrative entry is the workspace's history; written anywhere else it never reaches the activity log. */
+    QUnit.test("invokes addNarrativeEntry once on the page's own workspace", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).addNarrativeEntry(
+        harness.page,
+        HEADER_INPUT.NARRATIVE_KIND,
+        HEADER_INPUT.NARRATIVE_TEXT,
+      );
+
+      assert.deepEqual(readInvocations(harness), [
+        [ACTION_PATH.ADD_NARRATIVE_ENTRY, 1],
+      ]);
+    });
+
+    /** The kind is the server's to accept or refuse and the actor is never the page's to name, so only kind and text travel. */
+    QUnit.test("sends the kind and the text as its only parameters", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).addNarrativeEntry(
+        harness.page,
+        HEADER_INPUT.NARRATIVE_KIND,
+        HEADER_INPUT.NARRATIVE_TEXT,
+      );
+
+      assert.deepEqual(readSentParameters(harness), {
+        kind: HEADER_INPUT.NARRATIVE_KIND,
+        text: HEADER_INPUT.NARRATIVE_TEXT,
+      });
+    });
+
+    /** A refused entry writes nothing; the dialog can say why only if the refusal reaches it instead of reading as success. */
+    QUnit.test("rejects with the server's refusal", async assert => {
+      const harness = buildHeaderHarness();
+      harness.rejectInvoke(WRITE_FAILURE.TEXT_REQUIRED);
+
+      const outcome = await new ProjectViewService(harness.model)
+        .addNarrativeEntry(harness.page, HEADER_INPUT.NARRATIVE_KIND, "")
+        .then(
+          () => "resolved",
+          (error: Error) => error.message,
+        );
+
+      assert.strictEqual(outcome, WRITE_FAILURE.TEXT_REQUIRED);
+    });
+
+    /** The new entry changes what the page reads, so the page reads again once it lands. */
+    QUnit.test("re-reads the page once, after the entry lands", async assert => {
+      const harness = buildHeaderHarness();
+
+      const adding = new ProjectViewService(harness.model).addNarrativeEntry(
+        harness.page,
+        HEADER_INPUT.NARRATIVE_KIND,
+        HEADER_INPUT.NARRATIVE_TEXT,
+      );
+      const rereadsBeforeLanding = harness.readRereadCount();
+      harness.resolveInvoke();
+      await adding;
+
+      assert.strictEqual(rereadsBeforeLanding, 0);
+      assert.strictEqual(harness.readRereadCount(), 1);
+    });
+  });
+
+  QUnit.module("submitInitiativeCompletion", () => {
+    /** Completion is the current sprint's transition; aimed at the workspace or another sprint, it closes the wrong one. */
+    QUnit.test("invokes complete once on the page's current sprint", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).submitInitiativeCompletion(
+        harness.page,
+        HEADER_INPUT.MERGE_COMMIT,
+        HEADER_INPUT.TAG,
+      );
+
+      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.COMPLETE, 1]]);
+    });
+
+    /** The merge commit and the tag are the git facts completion records, and this form is their only writer. */
+    QUnit.test("sends the merge commit and the tag as its only parameters", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).submitInitiativeCompletion(
+        harness.page,
+        HEADER_INPUT.MERGE_COMMIT,
+        HEADER_INPUT.TAG,
+      );
+
+      assert.deepEqual(readSentParameters(harness), {
+        mergeCommit: HEADER_INPUT.MERGE_COMMIT,
+        tag: HEADER_INPUT.TAG,
+      });
+    });
+
+    /** A completion missing its git facts is refused and changes nothing; the dialog must see the refusal or it reads as done. */
+    QUnit.test("rejects with the server's refusal", async assert => {
+      const harness = buildHeaderHarness();
+      harness.rejectInvoke(WRITE_FAILURE.MERGE_COMMIT_REQUIRED);
+
+      const outcome = await new ProjectViewService(harness.model)
+        .submitInitiativeCompletion(harness.page, "", HEADER_INPUT.TAG)
+        .then(
+          () => "resolved",
+          (error: Error) => error.message,
+        );
+
+      assert.strictEqual(outcome, WRITE_FAILURE.MERGE_COMMIT_REQUIRED);
+    });
+
+    /** A completed sprint is no longer the current one, so the header reads again once the transition lands. */
+    QUnit.test("re-reads the page once, after completion lands", async assert => {
+      const harness = buildHeaderHarness();
+
+      const completing = new ProjectViewService(
+        harness.model,
+      ).submitInitiativeCompletion(
+        harness.page,
+        HEADER_INPUT.MERGE_COMMIT,
+        HEADER_INPUT.TAG,
+      );
+      const rereadsBeforeLanding = harness.readRereadCount();
+      harness.resolveInvoke();
+      await completing;
+
+      assert.strictEqual(rereadsBeforeLanding, 0);
+      assert.strictEqual(harness.readRereadCount(), 1);
+      // The whole row: sprint, health and queue all move once a sprint closes.
+      assert.deepEqual(harness.readSideEffects(), [
+        [{ $NavigationPropertyPath: "" }],
+      ]);
     });
   });
 });

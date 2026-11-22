@@ -11,7 +11,9 @@ import {
 describe("the status derivation", () => {
   /** An empty chain means the story was created done, so the derivation is total rather than undefined. */
   it("derives Done from an empty chain", () => {
-    expect(MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.EMPTY])).toBe("done");
+    expect(MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.EMPTY])).toBe(
+      "done",
+    );
   });
 
   /** Backlog is "nothing has started", which a chain with one closed stage is not. */
@@ -23,43 +25,51 @@ describe("the status derivation", () => {
 
   /** A story with work under way is neither backlog nor done. */
   it("derives In Progress once a stage has started and blocking work remains", () => {
-    expect(MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.ONE_IN_PROGRESS])).toBe(
-      "inProgress",
-    );
+    expect(
+      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.ONE_IN_PROGRESS]),
+    ).toBe("inProgress");
   });
 
   /** A recommended stage never blocks, so leaving it open must not hold a story open. */
   it("derives Done once every blocking stage is closed, recommended ones aside", () => {
     expect(
-      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.BLOCKING_ALL_COMPLETE]),
+      MilestoneStatus.deriveFromChain([
+        ...DERIVATION_CHAINS.BLOCKING_ALL_COMPLETE,
+      ]),
     ).toBe("done");
   });
 
   /** An empty blocking set must not be vacuously complete, or an untouched chain reads as finished. */
   it("derives Backlog from an untouched chain of only recommended stages", () => {
     expect(
-      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.ALL_RECOMMENDED_UNTOUCHED]),
+      MilestoneStatus.deriveFromChain([
+        ...DERIVATION_CHAINS.ALL_RECOMMENDED_UNTOUCHED,
+      ]),
     ).toBe("backlog");
   });
 
   /** "Nothing started" spans every stage, so a story whose only activity is a recommended one has left Backlog. */
   it("derives In Progress when only a recommended stage has started", () => {
     expect(
-      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.RECOMMENDED_STARTED_FIRST]),
+      MilestoneStatus.deriveFromChain([
+        ...DERIVATION_CHAINS.RECOMMENDED_STARTED_FIRST,
+      ]),
     ).toBe("inProgress");
   });
 
   /** A conditional stage blocks like a required one, or a UI story reads Done without its UX test. */
   it("holds a story open while a conditional stage is unfinished", () => {
-    expect(MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.CONDITIONAL_OPEN])).toBe(
-      "inProgress",
-    );
+    expect(
+      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.CONDITIONAL_OPEN]),
+    ).toBe("inProgress");
   });
 
   /** The mirror case: a conditional stage that ran must release the story, not block it forever. */
   it("derives Done once the conditional stage is closed too", () => {
     expect(
-      MilestoneStatus.deriveFromChain([...DERIVATION_CHAINS.CONDITIONAL_ALL_COMPLETE]),
+      MilestoneStatus.deriveFromChain([
+        ...DERIVATION_CHAINS.CONDITIONAL_ALL_COMPLETE,
+      ]),
     ).toBe("done");
   });
 });

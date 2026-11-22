@@ -53,6 +53,17 @@ describe("serveOneOrigin routing", () => {
     expect(response.echo.marker).toBe(ORIGIN_MARKERS.PREFIX_UPSTREAM);
   });
 
+  /** The page's own files live on the second server, so the shell can only mount it if they route there too. */
+  it("sends a path under a later listed prefix to the prefixed upstream", async () => {
+    const response = await echoThroughProxy(
+      ORIGIN_PORTS.PROXY,
+      ORIGIN_ROUTES.COMPONENT_PATH,
+    );
+
+    expect(response.status).toBe(PROXY_STATUS.OK);
+    expect(response.echo.marker).toBe(ORIGIN_MARKERS.PREFIX_UPSTREAM);
+  });
+
   /** Everything outside the prefix must fall through, or the shell page and its components never load. */
   it("sends every other path to the default upstream", async () => {
     const response = await echoThroughProxy(

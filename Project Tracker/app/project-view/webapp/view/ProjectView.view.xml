@@ -25,6 +25,25 @@
                         text="{name}"
                     />
                 </uxap:heading>
+                <uxap:actions>
+                    <Button
+                        id="idSaveFocusButton"
+                        text="{i18n>saveFocus}"
+                        type="Emphasized"
+                        press=".onButtonSaveFocusPress"
+                    />
+                    <Button
+                        id="idAddNarrativeEntryButton"
+                        text="{i18n>addNarrativeEntry}"
+                        press=".onButtonAddNarrativeEntryPress"
+                    />
+                    <Button
+                        id="idCompleteSprintButton"
+                        text="{i18n>completeInitiative}"
+                        enabled="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
+                        press=".onButtonCompleteInitiativePress"
+                    />
+                </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>
         <uxap:headerContent>
@@ -35,6 +54,126 @@
                 showIcon="true"
                 visible="{ui>/readFailed}"
             />
+            <FlexBox
+                id="idWorkspaceHeaderFlexBox"
+                wrap="Wrap"
+            >
+                <VBox
+                    id="idSprintSectionVBox"
+                    class="sapUiMediumMarginEnd sapUiSmallMarginBottom"
+                >
+                    <Title
+                        id="idSprintTitle"
+                        text="{i18n>statusSectionTitle}"
+                        level="H5"
+                    />
+                    <Text
+                        id="idCurrentInitiativeNameText"
+                        text="{currentInitiativeName}"
+                        visible="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
+                    />
+                    <ObjectStatus
+                        id="idCurrentInitiativeStatusObjectStatus"
+                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                        text="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusText.bind($control)' }"
+                        state="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusState' }"
+                        icon="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusIcon' }"
+                        visible="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
+                    />
+                    <Text
+                        id="idNoSprintIsActiveText"
+                        text="{i18n>currentInitiativeNone}"
+                        visible="{= !${path: 'currentInitiativeID', targetType: 'any'} }"
+                    />
+                </VBox>
+                <VBox
+                    id="idFocusSectionVBox"
+                    class="sapUiMediumMarginEnd sapUiSmallMarginBottom"
+                >
+                    <Title
+                        id="idCurrentFocusTitle"
+                        text="{i18n>focusSectionTitle}"
+                        level="H5"
+                    />
+                    <TextArea
+                        id="idCurrentFocusTextArea"
+                        value="{ path: 'currentFocus', parameters: { $$noPatch: true } }"
+                        placeholder="{i18n>currentFocusEmpty}"
+                        width="20rem"
+                    />
+                    <ObjectAttribute
+                        id="idCurrentFocusChangedAtObjectAttribute"
+                        title="{i18n>currentFocusChangedAt}"
+                        text="{currentFocusChangedAt}"
+                        visible="{= !!${path: 'currentFocusChangedAt', targetType: 'any'} }"
+                    />
+                    <Text
+                        id="idNoFocusSetYetText"
+                        text="{i18n>currentFocusEmpty}"
+                        visible="{= !${path: 'currentFocus', targetType: 'any'} }"
+                    />
+                </VBox>
+                <VBox
+                    id="idHealthSectionVBox"
+                    class="sapUiMediumMarginEnd sapUiSmallMarginBottom"
+                >
+                    <Title
+                        id="idHealthTitle"
+                        text="{i18n>healthSectionTitle}"
+                        level="H5"
+                    />
+                    <ObjectStatus
+                        id="idHealthObjectStatus"
+                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                        text="{ path: 'health', formatter: 'formatter.formatHealthText.bind($control)' }"
+                        state="{ path: 'health', formatter: 'formatter.formatHealthState' }"
+                        icon="{ path: 'health', formatter: 'formatter.formatHealthIcon' }"
+                    />
+                    <Text
+                        id="idHealthSummaryText"
+                        text="{healthSummary}"
+                        visible="{= !!${path: 'healthSummary', targetType: 'any'} }"
+                    />
+                    <Text
+                        id="idHealthReasonsText"
+                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                        text="{ path: 'healthReasons', targetType: 'any', formatter: 'formatter.formatHealthReasons' }"
+                        renderWhitespace="true"
+                        width="28rem"
+                    />
+                </VBox>
+                <VBox
+                    id="idGateSectionVBox"
+                    class="sapUiSmallMarginBottom"
+                >
+                    <GenericTile
+                        id="idLatestTestRunGenericTile"
+                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                        frameType="TwoByOne"
+                        header="{i18n>gateTileHeader}"
+                        subheader="{ parts: [ 'gateInitiativeName', 'gateExecutedAt' ], formatter: 'formatter.formatGateSubheader.bind($control)' }"
+                        visible="{= !!${path: 'gateExecutedAt', targetType: 'any'} }"
+                    >
+                        <TileContent
+                            core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+                            unit="{i18n>gateTileUnit}"
+                            footer="{ parts: [ 'i18n>gateTileFooter', 'gatePassed', 'gateTotal', 'gateLinesPct', 'gateBranchesPct' ], formatter: 'formatMessage' }"
+                        >
+                            <NumericContent
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                value="{gateFailed}"
+                                valueColor="{ path: 'gateFailed', formatter: 'formatter.formatGateValueColor' }"
+                                withMargin="false"
+                            />
+                        </TileContent>
+                    </GenericTile>
+                    <Text
+                        id="idNoTestRunRecordedYetText"
+                        text="{i18n>gateTileEmpty}"
+                        visible="{= !${path: 'gateExecutedAt', targetType: 'any'} }"
+                    />
+                </VBox>
+            </FlexBox>
         </uxap:headerContent>
         <uxap:sections>
             <uxap:ObjectPageSection

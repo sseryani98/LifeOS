@@ -3,11 +3,13 @@ import {
   OVER_TOTAL_TEST_RUN_MESSAGE,
   WORLD,
 } from "../../../shared/data/world.js";
+import { HEALTH, INITIATIVE_STATUS } from "../../../shared/data/workspaceHeader.js";
 import {
   clearWorld,
   seedCanonicalWorld,
   seedSecondWorkspace,
   setChainStates,
+  setInitiativeStatus,
   type SeededWorld,
 } from "../../../shared/support/seedWorld.js";
 import { trackerServer } from "../../../shared/support/trackerHarness.js";
@@ -44,6 +46,10 @@ import {
   UNCHANGED_NAME_GOAL_EDIT,
   UNCHANGED_STORY_ID_DESCRIPTION_EDIT,
 } from "../data/writePayloads.js";
+import {
+  ALWAYS_ANSWERED_SCALAR,
+  MILESTONE_HEALTH_SELECT,
+} from "../data/workspaceHealth.js";
 import {
   patchExpectingRejection,
   patchExpectingSuccess,
@@ -98,15 +104,19 @@ describe("the browser read path", () => {
   });
 
   /** The list is a hand-kept mirror of the view's virtuals, so the read itself has to hold it honest. */
-  it("carries every derived scalar the constant names as empty rather than missing", async () => {
+  it("carries every derived scalar the constant names, empty on a world with nothing to report", async () => {
     await setChainStates(world.milestoneId, WHOLE_CHAIN_COMPLETE);
+    await setInitiativeStatus(world.initiativeId, INITIATIVE_STATUS.COMPLETE);
 
     const rows = await readCollection(PATHS.PROJECT_VIEW);
 
     for (const key of DERIVED_SCALARS) {
       expect(rows[0]).toHaveProperty(key);
+    }
+    for (const key of DERIVED_SCALARS.filter(name => name !== ALWAYS_ANSWERED_SCALAR)) {
       expect(rows[0][key]).toBeNull();
     }
+    expect(rows[0][ALWAYS_ANSWERED_SCALAR]).toBe(HEALTH.HEALTHY);
   });
 
   /** The status is filled on read wherever a story is read, or it is only true on one path. */
@@ -114,11 +124,15 @@ describe("the browser read path", () => {
     await setChainStates(world.milestoneId, WHOLE_CHAIN_COMPLETE);
 
     const direct = await readCollection(PATHS.MILESTONES);
+    const selected = await readCollection(
+      `${PATHS.MILESTONES}${MILESTONE_HEALTH_SELECT}`,
+    );
     const expanded = (await readCollection(
       `${PATHS.PROJECT_VIEW}${PROJECT_VIEW_EXPAND}`,
     )) as unknown as ProjectViewRow[];
 
     expect(direct[0].status).toBe("done");
+    expect(selected[0].health).toBe(HEALTH.HEALTHY);
     expect(expanded[0].initiatives[0].milestones[0].status).toBe("done");
   });
 
@@ -133,7 +147,7 @@ describe("the browser read path", () => {
 
     expect(story.status).toBe("done");
     expect(view.initiatives[0].milestones[0].status).toBe("done");
-    expect(view.health).toBeNull();
+    expect(view.health).toBe(HEALTH.HEALTHY);
   });
 
   /** Each story derives from its own chain, or one finished story paints its neighbours done. */

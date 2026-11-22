@@ -43,7 +43,10 @@ describe("the write guards on a pair they cannot complete", () => {
 
   /** A story patch that names neither half of the key has nothing to check and must not read the row. */
   it("skips the story duplicate count when the write touches neither half of the key", async () => {
-    const readRow = jest.spyOn(TrackerDataService.prototype, "readMilestoneRow");
+    const readRow = jest.spyOn(
+      TrackerDataService.prototype,
+      "readMilestoneRow",
+    );
     const double = buildRequestDouble(
       HALF_PAIR_WRITES.MILESTONE_DESCRIPTION_ONLY,
       "UPDATE",

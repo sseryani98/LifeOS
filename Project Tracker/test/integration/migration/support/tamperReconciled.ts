@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { STORE_TABLES } from "../data/storeTables.js";
+import { STORE_TABLES } from "../../../shared/data/storeTables.js";
 
 /** The entities a tamper may reach by name. */
 export type TamperedEntity = keyof typeof STORE_TABLES.ENTITY;

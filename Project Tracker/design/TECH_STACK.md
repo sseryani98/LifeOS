@@ -375,6 +375,7 @@ manifest keeps its relative `/service/…` URI unchanged; the proxy routes by pa
 | Prefix                 | Upstream | Process                        |
 | ---------------------- | -------- | ------------------------------ |
 | `/service/trackerSvcs` | `:4005`  | Project Tracker's CAP server   |
+| `/project-view`        | `:4005`  | Project Tracker's CAP server — the page's own UI5 files, so the shell can mount it (D-273) |
 | _everything else_      | `:4004`  | Financial Planner's CAP server |
 
 Ports: Financial Planner **4004** (its existing default), Project Tracker **4005**, proxy **4000**.
@@ -389,7 +390,7 @@ implements.
 
 **One thing the script adds to this design, and it is not a change to it (D-216).** The four route
 values read from `ONE_ORIGIN_PORT`, `ONE_ORIGIN_PREFIX`, `ONE_ORIGIN_PREFIX_PORT` and
-`ONE_ORIGIN_DEFAULT_PORT`, **defaulting to exactly the topology above** — so `node …/serveOneOrigin.mjs`
+`ONE_ORIGIN_DEFAULT_PORT`, **defaulting to exactly the topology above** (`ONE_ORIGIN_PREFIX` is a comma-separated list since D-273) — so `node …/serveOneOrigin.mjs`
 with no environment is this table. The overrides exist because `S-00`'s test drives the real script,
 and a suite that must bind 4004 would either collide with a running dev server or, worse, get answered
 by it.

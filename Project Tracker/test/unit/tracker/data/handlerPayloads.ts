@@ -20,6 +20,16 @@ export const COMPLETION_PAYLOADS = {
   },
   COMPLETE_WITHOUT_TAG: { status_code: "Complete", mergeCommit: "abc1234" },
   COMPLETE_WITHOUT_COMMIT: { status_code: "Complete", tag: "v1.2" },
+  COMPLETE_WITH_BLANK_TAG: {
+    status_code: "Complete",
+    mergeCommit: "abc1234",
+    tag: "   ",
+  },
+  COMPLETE_WITH_BLANK_COMMIT: {
+    status_code: "Complete",
+    mergeCommit: "   ",
+    tag: "v1.2",
+  },
 } as const;
 
 /** A defect with each combination of the two links it may carry. */
@@ -95,7 +105,10 @@ export const EXPANDED_READS = {
       ],
     },
   ],
-  WITHOUT_TREE: [{ ID: "workspace-1" }, { ID: "workspace-2", initiatives: [{}] }],
+  WITHOUT_TREE: [
+    { ID: "workspace-1" },
+    { ID: "workspace-2", initiatives: [{}] },
+  ],
 } as const;
 
 /** Chain rows spread across two stories, for the grouping. */

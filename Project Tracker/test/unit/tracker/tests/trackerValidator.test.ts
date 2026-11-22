@@ -122,4 +122,30 @@ describe("the handler-layer input rules", () => {
       "tracker.initiative.completionFieldsRequired",
     );
   });
+
+  /** The Complete action refuses a blank git fact, so a CRUD update setting Complete must too, or the two paths disagree. */
+  it("refuses a whitespace-only merge commit or tag on completion", () => {
+    const blankTag = buildRequestDouble(
+      COMPLETION_PAYLOADS.COMPLETE_WITH_BLANK_TAG,
+    );
+    const blankCommit = buildRequestDouble(
+      COMPLETION_PAYLOADS.COMPLETE_WITH_BLANK_COMMIT,
+    );
+
+    validator.validateInitiativeCompletion(
+      blankTag.request,
+      COMPLETION_PAYLOADS.COMPLETE_WITH_BLANK_TAG,
+    );
+    validator.validateInitiativeCompletion(
+      blankCommit.request,
+      COMPLETION_PAYLOADS.COMPLETE_WITH_BLANK_COMMIT,
+    );
+
+    expect(blankTag.errors[0]?.code).toBe(
+      "tracker.initiative.completionFieldsRequired",
+    );
+    expect(blankCommit.errors[0]?.code).toBe(
+      "tracker.initiative.completionFieldsRequired",
+    );
+  });
 });

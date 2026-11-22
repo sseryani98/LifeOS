@@ -14,7 +14,9 @@ import {
 describe("the next-action tier", () => {
   /** Resuming started work must outrank starting fresh, so a started story with blocking work left is the top tier. */
   it("ranks a story with blocking work left and something started at tier 1", () => {
-    expect(NextActionResolver.deriveTier([...CHAINS.BUILD_IN_PROGRESS])).toBe(1);
+    expect(NextActionResolver.deriveTier([...CHAINS.BUILD_IN_PROGRESS])).toBe(
+      1,
+    );
   });
 
   /** "Started" is anything not Not Started, so a closed stage counts as much as a running one. */
@@ -29,13 +31,19 @@ describe("the next-action tier", () => {
 
   /** Optional work must never outrank blocking work, so a story whose only open stage is Recommended sits at the bottom. */
   it("ranks a story whose only open stage is Recommended at tier 3, running or not", () => {
-    expect(NextActionResolver.deriveTier([...CHAINS.BLOCKING_COMPLETE])).toBe(3);
-    expect(NextActionResolver.deriveTier([...CHAINS.RECOMMENDED_RUNNING_ONLY])).toBe(3);
+    expect(NextActionResolver.deriveTier([...CHAINS.BLOCKING_COMPLETE])).toBe(
+      3,
+    );
+    expect(
+      NextActionResolver.deriveTier([...CHAINS.RECOMMENDED_RUNNING_ONLY]),
+    ).toBe(3);
   });
 
   /** A materialised Conditional stage blocks like a Required one, or a UI story drops to optional before its UX test. */
   it("treats an open Conditional stage as blocking work", () => {
-    expect(NextActionResolver.deriveTier([...CHAINS.CONDITIONAL_LEFT_OPEN])).toBe(1);
+    expect(
+      NextActionResolver.deriveTier([...CHAINS.CONDITIONAL_LEFT_OPEN]),
+    ).toBe(1);
   });
 
   /** The started test spans every stage, so a running Recommended stage lifts an otherwise untouched story out of tier 2. */
@@ -66,7 +74,8 @@ describe("the next-action walk within a story", () => {
   /** The first open stage by position is the next action, or a caller is sent past work a guard will make them come back for. */
   it("resolves to the first open stage in position order", () => {
     expect(
-      NextActionResolver.resolveWithinStory([...CHAINS.BUILD_COMPLETE])?.step_code,
+      NextActionResolver.resolveWithinStory([...CHAINS.BUILD_COMPLETE])
+        ?.step_code,
     ).toBe(STAGE_CODE.CODE_QUALITY);
   });
 
@@ -81,28 +90,33 @@ describe("the next-action walk within a story", () => {
   /** A running stage is still open, so the walk stops at it rather than moving to the next untouched one. */
   it("resolves to a stage already in progress", () => {
     expect(
-      NextActionResolver.resolveWithinStory([...CHAINS.BUILD_IN_PROGRESS])?.step_code,
+      NextActionResolver.resolveWithinStory([...CHAINS.BUILD_IN_PROGRESS])
+        ?.step_code,
     ).toBe(STAGE_CODE.BUILD);
   });
 
   /** A reopen sends work back; the walk follows position, not which stage changed last. */
   it("resolves to a reopened stage ahead of a later one closed before it", () => {
     expect(
-      NextActionResolver.resolveWithinStory([...CHAINS.REOPENED_BEHIND_LATER_WORK])
-        ?.step_code,
+      NextActionResolver.resolveWithinStory([
+        ...CHAINS.REOPENED_BEHIND_LATER_WORK,
+      ])?.step_code,
     ).toBe(STAGE_CODE.CODE_QUALITY);
   });
 
   /** Rows reach the engine from more than one reader, so the walk must order by position itself rather than trust arrival order. */
   it("walks by position even when the rows arrive out of order", () => {
     expect(
-      NextActionResolver.resolveWithinStory([...BUILD_COMPLETE_REVERSED])?.step_code,
+      NextActionResolver.resolveWithinStory([...BUILD_COMPLETE_REVERSED])
+        ?.step_code,
     ).toBe(STAGE_CODE.CODE_QUALITY);
   });
 
   /** Nothing open is an answer, not a fault, so the walk returns empty instead of throwing. */
   it("resolves to nothing when every stage is closed or there is no chain", () => {
-    expect(NextActionResolver.resolveWithinStory([...CHAINS.ALL_COMPLETE])).toBeNull();
+    expect(
+      NextActionResolver.resolveWithinStory([...CHAINS.ALL_COMPLETE]),
+    ).toBeNull();
     expect(NextActionResolver.resolveWithinStory([...CHAINS.EMPTY])).toBeNull();
   });
 });
@@ -131,7 +145,9 @@ describe("the candidate order", () => {
       ...STORY_SETS.TIER_AGAINST_POSITION,
     ]);
 
-    expect(ranked.map(story => story.storyId)).toEqual(EXPECTED_RANKS.TIER_AGAINST_POSITION);
+    expect(ranked.map(story => story.storyId)).toEqual(
+      EXPECTED_RANKS.TIER_AGAINST_POSITION,
+    );
   });
 
   /** Within a tier the sprint decides first, so an earlier sprint's last story beats a later sprint's first. */
@@ -140,14 +156,20 @@ describe("the candidate order", () => {
       ...STORY_SETS.SPRINT_AGAINST_STORY,
     ]);
 
-    expect(ranked.map(story => story.storyId)).toEqual(EXPECTED_RANKS.SPRINT_AGAINST_STORY);
+    expect(ranked.map(story => story.storyId)).toEqual(
+      EXPECTED_RANKS.SPRINT_AGAINST_STORY,
+    );
   });
 
   /** Story position is the last key, which is what makes the order total inside one sprint. */
   it("orders by story position within one sprint and tier", () => {
-    const ranked = NextActionResolver.sortCandidates([...STORY_SETS.ONE_SPRINT]);
+    const ranked = NextActionResolver.sortCandidates([
+      ...STORY_SETS.ONE_SPRINT,
+    ]);
 
-    expect(ranked.map(story => story.storyId)).toEqual(EXPECTED_RANKS.ONE_SPRINT);
+    expect(ranked.map(story => story.storyId)).toEqual(
+      EXPECTED_RANKS.ONE_SPRINT,
+    );
   });
 
   /** Only a story with an open stage is a candidate, so finished and chainless stories never appear in the order. */
@@ -156,12 +178,16 @@ describe("the candidate order", () => {
       ...STORY_SETS.WITH_NON_CANDIDATES,
     ]);
 
-    expect(ranked.map(story => story.storyId)).toEqual(EXPECTED_RANKS.WITH_NON_CANDIDATES);
+    expect(ranked.map(story => story.storyId)).toEqual(
+      EXPECTED_RANKS.WITH_NON_CANDIDATES,
+    );
   });
 
   /** An empty candidate set is the "nothing left" state, which must be a value and not a fault. */
   it("returns no candidates when nothing is open", () => {
-    expect(NextActionResolver.sortCandidates([...STORY_SETS.NOTHING_OPEN])).toEqual([]);
+    expect(
+      NextActionResolver.sortCandidates([...STORY_SETS.NOTHING_OPEN]),
+    ).toEqual([]);
   });
 });
 

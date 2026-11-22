@@ -47,8 +47,8 @@ export class TrackerDataService {
     const rows = (await SELECT.from(ENTITIES.MILESTONE)
       .columns("ID")
       .where({ storyId, "initiative.workspace_ID": workspaceId })) as Array<{
-        ID: string;
-      }>;
+      ID: string;
+    }>;
     return rows.filter(row => row.ID !== excludeId).length;
   }
 
@@ -158,7 +158,14 @@ export class TrackerDataService {
     testRunId: string,
   ): Promise<TestRunPayload | undefined> {
     const rows = (await SELECT.from(ENTITIES.TEST_RUN)
-      .columns("task_ID", "initiative_ID", "total", "passed", "failed", "pending")
+      .columns(
+        "task_ID",
+        "initiative_ID",
+        "total",
+        "passed",
+        "failed",
+        "pending",
+      )
       .where({ ID: testRunId })) as TestRunPayload[];
     return rows[0];
   }

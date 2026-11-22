@@ -33,17 +33,42 @@ export const STAGE_CODE = {
 /** The backend chain as the seeded library materialises it, in position order. */
 const BACKEND_STAGES = [
   { step_code: STAGE_CODE.BUILD, stepKind: KIND.REQUIRED, stepPosition: 10 },
-  { step_code: STAGE_CODE.CODE_QUALITY, stepKind: KIND.REQUIRED, stepPosition: 20 },
-  { step_code: STAGE_CODE.TEST_QUALITY, stepKind: KIND.REQUIRED, stepPosition: 30 },
-  { step_code: STAGE_CODE.FUNCTIONAL_TEST, stepKind: KIND.REQUIRED, stepPosition: 40 },
-  { step_code: STAGE_CODE.HUMAN_REVIEW, stepKind: KIND.REQUIRED, stepPosition: 60 },
-  { step_code: STAGE_CODE.DOCUMENTATION, stepKind: KIND.RECOMMENDED, stepPosition: 70 },
-  { step_code: STAGE_CODE.PM_UPDATE, stepKind: KIND.REQUIRED, stepPosition: 80 },
+  {
+    step_code: STAGE_CODE.CODE_QUALITY,
+    stepKind: KIND.REQUIRED,
+    stepPosition: 20,
+  },
+  {
+    step_code: STAGE_CODE.TEST_QUALITY,
+    stepKind: KIND.REQUIRED,
+    stepPosition: 30,
+  },
+  {
+    step_code: STAGE_CODE.FUNCTIONAL_TEST,
+    stepKind: KIND.REQUIRED,
+    stepPosition: 40,
+  },
+  {
+    step_code: STAGE_CODE.HUMAN_REVIEW,
+    stepKind: KIND.REQUIRED,
+    stepPosition: 60,
+  },
+  {
+    step_code: STAGE_CODE.DOCUMENTATION,
+    stepKind: KIND.RECOMMENDED,
+    stepPosition: 70,
+  },
+  {
+    step_code: STAGE_CODE.PM_UPDATE,
+    stepKind: KIND.REQUIRED,
+    stepPosition: 80,
+  },
   { step_code: STAGE_CODE.COMMIT, stepKind: KIND.REQUIRED, stepPosition: 90 },
 ] as const;
 
 /** Where the last stage sits in the chain, so every stage ahead of it is judged. */
-export const COMMIT_POSITION = BACKEND_STAGES[BACKEND_STAGES.length - 1].stepPosition;
+export const COMMIT_POSITION =
+  BACKEND_STAGES[BACKEND_STAGES.length - 1].stepPosition;
 
 /** The one stage a UI story's chain adds, materialised because the story ships UI. */
 const UX_STAGE = {
@@ -169,7 +194,12 @@ const buildStory = (
   initiativePosition: number,
   milestonePosition: number,
   tasks: StageFacts[],
-): CandidateStory & { storyId: string } => ({ storyId, initiativePosition, milestonePosition, tasks });
+): CandidateStory & { storyId: string } => ({
+  storyId,
+  initiativePosition,
+  milestonePosition,
+  tasks,
+});
 
 /** Story sets for the ordering rules, each listed out of the order expected back. */
 export const STORY_SETS = {

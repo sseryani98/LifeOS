@@ -1,6 +1,6 @@
 import type cds from "@sap/cds";
 
-import { STORE_TABLES } from "../data/storeTables.js";
+import { STORE_TABLES } from "../../../shared/data/storeTables.js";
 
 /** The service entity whose read fills the derived story status. */
 const MILESTONES_ENTITY = "TrackerService.Milestones";

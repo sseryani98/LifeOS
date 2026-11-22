@@ -16,9 +16,10 @@ export const DEAD_ORIGIN_PORTS = {
   DEFAULT_UPSTREAM: 14104,
 } as const;
 
-/** The prefix under test and one path either side of it. */
+/** The prefixes under test (the service, then the page's own files) and paths either side of them. */
 export const ORIGIN_ROUTES = {
-  PREFIX: "/service/trackerSvcs",
+  PREFIX: "/service/trackerSvcs,/project-view",
+  COMPONENT_PATH: "/project-view/webapp/manifest.json",
   PREFIXED_PATH: "/service/trackerSvcs/$metadata",
   UNPREFIXED_PATH: "/index.html",
   BATCH_PATH: "/service/trackerSvcs/$batch",

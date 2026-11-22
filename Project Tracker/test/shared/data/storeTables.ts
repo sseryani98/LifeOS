@@ -1,7 +1,7 @@
 /**
- * Database-level names the migration specs read and tamper with directly. The
- * entity map is keyed by the names the tie-out reports in, so a row read here
- * lines up with a reconciliation line by name.
+ * Database-level names the specs read, seed and tamper with directly. The
+ * entity map is keyed by the names the migration tie-out reports in, so a row
+ * read here lines up with a reconciliation line by name.
  */
 export const STORE_TABLES = {
   ENTITY: {

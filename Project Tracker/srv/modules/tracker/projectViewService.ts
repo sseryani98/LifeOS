@@ -89,7 +89,9 @@ export class ProjectViewService {
    */
   detachSectionPage(req: object, query: SectionQuery): void {
     // A bare count has no stages to rank, so the after-READ must leave it alone.
-    if (query.SELECT?.columns?.some(column => column.as === SECTION_COUNT.ALIAS)) {
+    if (
+      query.SELECT?.columns?.some(column => column.as === SECTION_COUNT.ALIAS)
+    ) {
       this.bareCounts.add(req);
     }
     const limit = query.SELECT?.limit;

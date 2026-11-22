@@ -136,6 +136,10 @@ export const buildFormatterHost = (): FormatterHost => {
     }),
   } as unknown as ManagedObject;
   return Object.assign(control, {
+    formatGateSubheader: formatter.formatGateSubheader,
+    formatHealthText: formatter.formatHealthText,
+    formatIncompleteWorkText: formatter.formatIncompleteWorkText,
+    formatInitiativeStatusText: formatter.formatInitiativeStatusText,
     formatKindText: formatter.formatKindText,
     formatStageText: formatter.formatStageText,
     formatStatusText: formatter.formatStatusText,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { MilestoneStatus } from "../../srv/modules/tracker/milestoneStatus.js";
+import { WorkspaceHealthService } from "../../srv/modules/tracker/workspaceHealthService.js";
 
 import { HTTP, READ_LIMITS, VERB_KEYS } from "./shared/constants.js";
 import { Envelope } from "./shared/envelope.js";
@@ -54,6 +55,9 @@ export class ProjectViewVerb implements VerbDefinition {
       const workspace = await this._selectWorkspace(gateway, input.workspace);
       const initiatives = await this._buildInitiatives(gateway, workspace.ID);
       const nextAction = this._resolveNextAction(workspace.slug, initiatives);
+      const health = await new WorkspaceHealthService().evaluateWorkspace(
+        workspace.ID,
+      );
       const [taskQueue, defects, decisions, activities] = await Promise.all([
         gateway.readTaskQueue(workspace.ID),
         gateway.readDefects(workspace.ID),
@@ -68,10 +72,10 @@ export class ProjectViewVerb implements VerbDefinition {
               slug: workspace.slug,
               name: workspace.name,
               currentFocus: workspace.currentFocus,
-              // Calculated health is an engine of its own and lands with the
-              // story that owns it; the field is here so nothing has to be added
-              // to the payload shape when it does.
-              health: null,
+              // The same engine the page reads through, so the agent and the
+              // page can never disagree on a band.
+              health: health.band,
+              healthReasons: health.reasons,
             },
             nextAction,
             taskQueue,

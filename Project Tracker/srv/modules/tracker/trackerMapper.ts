@@ -2,6 +2,7 @@ import { CODES } from "../shared/constants.js";
 
 import type {
   ChainTaskRow,
+  ExpandedInitiativeRow,
   LibraryStepRow,
   MilestoneRow,
   SubtaskInsertRow,
@@ -30,6 +31,22 @@ export class TrackerMapper {
       }
     }
     return milestones;
+  }
+
+  /**
+   * Walks a project-view read result and returns every sprint row an expand
+   * brought with it.
+   * @param rows The project-view rows a read returned.
+   * @returns The expanded sprint rows, flattened across workspaces.
+   */
+  static listExpandedInitiatives(
+    rows: Record<string, unknown>[],
+  ): ExpandedInitiativeRow[] {
+    return rows.flatMap(row =>
+      Array.isArray(row.initiatives)
+        ? (row.initiatives as ExpandedInitiativeRow[])
+        : [],
+    );
   }
 
   /**

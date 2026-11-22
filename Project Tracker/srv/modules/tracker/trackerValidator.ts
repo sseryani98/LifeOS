@@ -37,9 +37,12 @@ export class TrackerValidator {
    * @param req Request the error accumulates on.
    * @param data The Initiative payload being written.
    */
-  validateInitiativeCompletion(req: cds.Request, data: InitiativePayload): void {
+  validateInitiativeCompletion(
+    req: cds.Request,
+    data: InitiativePayload,
+  ): void {
     if (data.status_code !== CODES.INITIATIVE_STATUS.COMPLETE) return;
-    if (!data.mergeCommit || !data.tag) {
+    if (!data.mergeCommit?.trim() || !data.tag?.trim()) {
       req.error({
         code: HANDLER_KEYS.INITIATIVE_COMPLETION_FIELDS,
         message: HANDLER_KEYS.INITIATIVE_COMPLETION_FIELDS,
