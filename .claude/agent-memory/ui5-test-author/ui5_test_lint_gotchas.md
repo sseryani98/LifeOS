@@ -71,6 +71,18 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   **Parallel authors (test-quality workflow) share port 4104 and the tree**: your run gets `EADDRINUSE`, then tests the
   other run's server, and its exit code reflects their in-flight reds — read the per-suite table, not the exit. Never
   mutate tree source then; prove reds by running scratch copies of the class (type imports stripped) under `tsx` with the fakes' logic.
+- **Red for a class that does not exist yet** (PT SPEC-06, 2026-12-08): a static import of a missing module kills the
+  whole `unit/unitTests` entry (it imports every spec), so existing tests vanish too. Load the new class per test with
+  async `sap.ui.require([mod], ok, err)` behind a cached promise in `support/` (`import type` for the class; Babel
+  strips it) — each test then fails by name with "X did not load". PT `project-view/.../support/sprintPlanningFakes.ts`.
+  `naming-convention` rejects `const Form = await load()`; write `new (await load())(args)`. **Delete the loader and
+  import statically once the class exists**: after green the controller imports it, so the isolation is gone and the
+  loader's re-declared types drift.
+- **Prove a red-phase spec is satisfiable and discriminating without touching the tree**: shim `globalThis.QUnit`
+  (module/test collectors) and `sap.ui.require` in a scratch `run.ts`, map the app namespace to a scratch copy via a
+  scratch `tsconfig.json` `paths`, and run the *real* `*.qunit.ts` under `tsx --tsconfig` against a scratch correct
+  implementation, then one env-switched mutant per rule. Works when the spec's imports are pure TS (data, support,
+  type-only); a spec importing `sap/*` or a controller needs a trimmed copy.
 - **Prove a backfill red** by mutating a copy kept in the scratchpad, never `/tmp` (Git Bash `/tmp` ≠ the scratchpad
   path); restore and re-run green before returning.
 - **`lint:tracking-ids` bans decision/defect ids (`D-014`), `§` and SPEC/BR/FUT ids in every `app/**/test` file, JSDoc

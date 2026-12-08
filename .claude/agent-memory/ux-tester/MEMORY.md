@@ -1,6 +1,5 @@
 # ux-tester memory
 
-
 Earned on real UX passes, not theory. Apply them to every module that runs on UI5 Horizon.
 
 - **Never trust the rubric's own contrast numbers — compute them.** Planner THEME.md claimed
@@ -43,7 +42,6 @@ contract (no SAP blue, 0 radius, DM Sans). Note any element that legitimately ne
 and sibling pages built on the same template you did not open. Report them as unreached and name
 the findings likely to repeat there.
 
-
 ## Contrast — every state, every surface (from the D-316 contrast ruling, 2026-10-30)
 
 - Measure button text contrast at **rest, hover and pressed** — the worst planner failure was the
@@ -79,6 +77,7 @@ the findings likely to repeat there.
   manifest override that Human Review reverted (2026-11-04); `lint:default-attrs` now bans it.
 
 ## Project Tracker
+
 - `app/project-view/webapp/index.html` boots the component standalone (no shell), so FP `theme-overrides.css` is NOT loaded: card radius 16px, canvas `#F5F6F7`, font 72. Theme (THEME.md §7) cannot be judged there; report it as unverifiable, not as defects. Server port is 4005 (`npm start`), URL `/project-view/webapp/index.html`.
 - Shell run recipe: PT `CDS_ENV=journey npx cds serve --port P1` (seeded in-memory, Workspace "Journey Board", no Defects/TestRuns), FP `CDS_ENV=development npx cds serve --port P2` (SQLite, no Postgres needed), proxy `ONE_ORIGIN_PORT=P3 ONE_ORIGIN_PREFIX_PORT=P1 ONE_ORIGIN_DEFAULT_PORT=P2 node serveOneOrigin.mjs`. Load `/index.html#ProjectView` first, then JS-click the `.sapTntNLISecondLevel` "Project View" (scrollIntoView first); a bare `/index.html` load + click does not navigate. Seed Defects/TestRuns by POST to `/service/trackerSvcs/Defects|TestRuns` (need `workspace_ID`, `description`) for reason list + gate tile.
 - Playwright viewport defaults to 354px tall: MessageToast (bottom-centre of viewport) then overlaps header content. Resize to 1440x900 before judging toast/overlap claims — the "toast overlaps reason list" claim was an artifact.
@@ -87,4 +86,5 @@ the findings likely to repeat there.
 - Force UI state for review via `sap.ui.getCore().byId(layoutId).getModel('ui').setProperty('/readFailed', true)`; the OData context is read-only (setProperty throws). The error MessageStrip sits in ObjectPage `headerContent`, so it vanishes when the header snaps.
 - Ports 4000/4004/4005 may be held by other sessions (4000 is NOT the proxy: shell 404s). Use own ports 4013-4015 per the recipe; `netstat`+`taskkill` them after. Seed `Defects` needs `title`+`description`+`severity_code`+`status_code`; `TestRuns` has no `description` (needs `total,passed,failed,linesPct,branchesPct,executedAt`). Seed BEFORE page load, then reload with a new `?x=N` query — a hash-only navigate does not reload the shell.
 - UI5 `Button` JS `.click()` on the root does not fire `press`; use `browser_click` with `[id$="idXxxButton"]` to open dialogs. Dialogs/strips/inputs measured 0 radius, DM Sans, labels 5.71:1 — dialog theme was clean on SPEC-05.
+- Dialog review recipe (SPEC-06): `CDS_ENV=journey` is in-memory, so no throwaway DB needed. Open via `browser_click [id$="idPlanSprintButton"]`; UI5 table-cell controls repeat ids, so target `[id*="idStoryIdInput"] input` or `[id$="idRowsTable-0-arrow"]`, and `getByRole('option',{name})` for Select items. MessageBox refusals/successes are `.sapMDialog` too, so read them from `innerText`.
 - SPEC-05 build: UI text says "Sprint" where spec/DS say "Initiative" (statusSectionTitle, completeInitiative=Complete Sprint); header (reason chain + tile wrapping) pushes Next Action below the fold at 1100x800 (DS §7.2).

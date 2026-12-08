@@ -46,3 +46,5 @@ Checks that caught real defects in a test-quality review (ingestion, 2026-11-02)
   formatter export through `grep -c` against `formatter.qunit.ts` — a 0 is a finding the 95% number hides.
 - **"Most recent X" rules need a fixture holding two X's.** PT SPEC-05 health picks the newest Task-linked run via
   `.find` on an `executedAt desc` read; every fixture held one run, so flipping the order or using `.some` stayed green.
+- **A two-element move test cannot see a from/to swap.** PT SPEC-06 `ProjectViewPlanning.qunit.ts` dropped row 1 on row 0 with two rows; `moveRow(1,0)` and `moveRow(0,1)` both swap, so passing dragged/dropped reversed stays green. Any reorder spec needs ≥3 rows and a non-adjacent move.
+- **A D-nn ruling that a FUT is a Browser/OPA5 journey is not proof the journey exists.** PT SPEC-06 FUT-012 (D-277) shipped with the journey file untouched (`git status` on `test/integration/`). On every UI-story review, grep the journey for the ruled FUT's controls (`idRowsTable`, the save button id).

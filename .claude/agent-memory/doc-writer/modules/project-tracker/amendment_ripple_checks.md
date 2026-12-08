@@ -27,8 +27,15 @@ workshop record will not list them. Grep before handing back.
   `srv/modules/tracker/trackerService.ts` `checkMilestoneWrite` are all per-**Initiative**. Returned a gap;
   Sandro ruled workspace-wide (D-246) and the code became a named build defect in SPEC-02 §2 am. 9.
   Grep the constraint across DM-001 §9, the schema and the handler before writing the BR.
+- **A ruling that rejects a mechanism can orphan a BR that relies on it.** SPEC-06 am. (D-276,
+  2026-12-08) rejected deep-insert POST for the page, but BR-18 says "Plan Sprint arrives as one deep
+  insert" and hangs BR-12 (no stories) and BR-22 (atomicity) on it. Also `Initiative.milestones` is an
+  `Association to many`, not a Composition, so CAP deep insert never could fire, and `plan_sprint`
+  inserts rows one by one. Returned a gap. **How to apply:** grep the spec for every mechanism the
+  record rejects (`deep insert`, `PATCH`, `POST`), and check the schema (`Composition` vs `Association`)
+  before you trust a deep-insert claim.
 - **Spec behaviour cited by DM-001:** `design/DATA_MODEL.md` §9's constraints table quotes specs'
-  mechanisms (e.g. "SPEC-02 §3.1 rejects the _load_"). Changing a spec's mechanism breaks that row.
+  mechanisms (e.g. "SPEC-02 §3.1 rejects the *load*"). Changing a spec's mechanism breaks that row.
 
 - **Logging new D-nn trips `lint:design-counts` on `PLAN.md:10`** ("decisions run to D-256"). Run
   `npm run -s lint:design-counts` from the module after appending; PLAN.md is the host's, so report

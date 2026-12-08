@@ -21,3 +21,8 @@ Measured 2026-11-06 (SPEC-05 UI5 red, `app/project-view/`).
   on one scratch server: a journey that writes goes last, and a red proof that writes needs a fresh server.
 - **Section 2's empty-state text is keyed on `currentFocusChangedAt`, not `currentFocus`** (`ProjectView.view.xml`
   `idNoFocusSetYetText`); a seed with a focus but no `focusChange` Activity shows the text *and* "No focus set yet".
+- **`test/data/constants.ts` already holds two loose top-level arrays** (`QUEUE_COLUMNS`, `COMPLETIONS_COLUMNS`), so
+  any third loose const fails `lint:grouped-constants` — add new fixtures as `as const` objects (2026-12-08).
+- **Controller planning handlers were the coverage hole (2026-12-08, 45% -> 100%).** Stub
+  `DialogManager.prototype.readModel` to return a JSONModel and layer on `buildWriteHarness`
+  (`support/planningControllerFakes.ts`).

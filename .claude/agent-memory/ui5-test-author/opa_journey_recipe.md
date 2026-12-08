@@ -35,5 +35,14 @@ Measured 2026-11-04 on FP `connection-manager/webapp/test/integration/` (first O
   `as unknown as Matcher`). A write no section renders: in a waitFor matcher, latch one
   `control.getModel().bindList(path, undefined, undefined, [Filter]).requestContexts()` into a closure and poll it.
   All three proven red by fragment/constant page.route mutations.
+- **Rows of a dialog table bound to a JSON model** (PT planning dialog 2026-12-08): find a cell by `controlType` +
+  `searchOpenDialogs: true` + `new BindingPath({ modelName, path: "/rows/<i>" })` + an id-`includes(templateId)` fn
+  matcher (clones carry the template id). **`sap/ui/test/actions/Drag` then `Drop` on two `ColumnListItem`s fires a
+  `DragDropInfo` `drop`** (UI5 1.136) — proven red by deleting the fragment's `drop=` via page.route. A MessageBox:
+  `sap.m.Dialog` with `getType() === "Message"`, then Press a `sap.m.Button` with `Ancestor(dialog)`. Page-object
+  verbs: `acknowledgeX` fails `naming-convention`, `closeX` passes.
+- **Batch every mutant in one Playwright script** (one context per mutant, `[name, glob, from, to, suite]` table, print
+  `#qunit-testresult` + failing `li.fail strong`): 10 unit+journey reds in ~2 min on one scratch server; put the
+  writing journey's mutant last. Instrumented `.js` keeps `else { cov_x().b[n][1]++; }` — append to it to inject an else.
 - **Port 4104 is shared by parallel authors:** a concurrent `test:ui5` hits EADDRINUSE and the runner reuses the
   other run's server, so another tree's in-progress spec can red your run. Read the per-suite table, not the exit code.

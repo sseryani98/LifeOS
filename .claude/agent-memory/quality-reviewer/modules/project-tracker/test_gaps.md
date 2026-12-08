@@ -58,6 +58,8 @@ metadata:
   `expect.stringMatching(/\S/)` placeholders: next-action `description` was pinned only by that.
   SPEC-05 repeat (2026-11-08): the verb header gained `health` + `healthReasons`; the parity helper
   `readVerbHeaderHealth` (`arrangeHealthSignals.ts`) projects only `.health`, so verb `healthReasons` was unasserted.
+  Migrated sprint positions are 10/20/30, so max+10 == (count+1)*10 — a position test on that world is blind to
+  count-vs-max; seed a gap (2026-12-08).
   Diff every field a verb copies from an OData virtual against what its parity helper actually returns.
 
 **Why:** these were the only real gaps a 99.5%-coverage suite still had; the numbers point elsewhere.
@@ -128,3 +130,10 @@ sort against the entity's read handler before accepting it.
   (2) Unit specs call the test-only `evaluate`, so `healthSummary` clauses (gate, stalled, singular, cap) are asserted
   only for plural defects in integration. (3) readPath's direct `/Milestones` read *executes* the health after-READ
   (coverage green) but asserts only `status` — executed-but-unasserted virtuals look 100% covered.
+
+- **SPEC-06 seams (2026-12-08):** in the migrated world only the Backlog story has a chain, so any Task-based query's
+  `initiative.status_code = active` / `workspace_ID` filter is unpinned (Complete sprints hold no stages). Seed an open
+  chain on `completeSprintId` with `seedExtraStory` (the Milestone create guard does not check sprint status) to pin it.
+  Also `readActivityLog` returns `target`+`payload`, but form specs assert only kind/actor — grep each new Activity
+  emitter's target/payload for an assert. A new bound action's own not-found guard (`checkWorkspaceTarget` on planSprint)
+  is facade-registered, so coverage cannot show it is untested — grep `UNKNOWN_TARGET_ID` per action.

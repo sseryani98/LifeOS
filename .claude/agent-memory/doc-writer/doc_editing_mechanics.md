@@ -5,9 +5,10 @@ metadata:
   type: reference
 ---
 
-- **Line endings differ per file.** `design/TECH_STACK.md` and `design/DATA_MODEL.md` are CRLF;
-  specs, `DECISIONS_LOG.md` and `TEST_STRATEGY.md` are LF (checked with `file`, 2026-11-02). A
-  multi-line exact-match replace fails on CRLF unless normalised first.
+- **Line endings differ per file, and they flip.** 2026-11-02: `TECH_STACK.md`, `DATA_MODEL.md`
+  CRLF; specs, `DECISIONS_LOG.md`, `TEST_STRATEGY.md` LF. 2026-12-08: `DECISIONS_LOG.md` was CRLF
+  and `DATA_MODEL.md` LF. Run `file` on each target every time; never trust this list. A multi-line
+  exact-match replace fails on CRLF unless normalised first.
 - **Run `npx prettier --check` (from the repo root) before `--write`.** `DECISIONS_LOG.md`,
   `TECH_STACK.md` and `DATA_MODEL.md` were already prettier-unclean, so `--write` would churn the
   whole file; there, add table rows unpadded or pad by hand. Specs and `TEST_STRATEGY.md` were clean,

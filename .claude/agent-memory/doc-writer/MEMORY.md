@@ -2,7 +2,7 @@
 
 ## Project Tracker
 
-- [Amendment ripple checks](modules/project-tracker/amendment_ripple_checks.md) — new FUT/BR drifts TST-001 §14.2, BP-001, PLAN.md totals; DM-001 §9 quotes spec mechanisms; new D-nn trips lint:design-counts on PLAN.md; two R-nn registers
+- [Amendment ripple checks](modules/project-tracker/amendment_ripple_checks.md) — new FUT/BR drifts TST-001 §14.2, BP-001, PLAN.md totals; DM-001 §9 quotes spec mechanisms; new D-nn trips lint:design-counts on PLAN.md; two R-nn registers; a rejected mechanism orphans BRs
 
 ## Record fidelity
 
