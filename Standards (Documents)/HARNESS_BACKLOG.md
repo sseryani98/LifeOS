@@ -26,10 +26,11 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 | H-18 | Line endings pinned to LF                    | Open   |
 | H-19 | Backup and restore drill                     | Open   |
 | H-20 | Tests for the shared linters                 | Open   |
+| H-21 | Comment-quality gate                         | Open   |
 
 ## Prioritization
 
-**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-20 before
+**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-21 before
 starting any. Proposed scoring, not yet agreed: value (what it stops or shows), effort, and what
 it unblocks. H-10 measures whether the others worked, which is a case for doing it early.
 
@@ -536,3 +537,48 @@ went unlinted under ESLint. They enforce the standards, and nothing enforces the
 **Open:**
 
 - Where fixtures live so the module linters and `eslint .` do not scan them.
+
+## H-21 Comment-quality gate
+
+**Gap.** Comment quality is mostly judgment, and judgment has no gate. `lint:comment-length`
+catches length and dividers only. The rest (comment the why, no framework teaching) is prose the
+implementer is trusted to follow, and Human Review is the first reader who checks it. Evidence,
+SPEC-06 Human Review (2026-12-08): a comment that counted the actions below it and one that
+opened by restating its type's name both reached Sandro. A count lint was tried on paper and
+dropped: of 25 comments holding a spelled-out count, about 9 were stale-prone inventories and the
+rest were real logic, so it needs an allowlist on day one.
+
+**Idea (Sandro, 2026-12-08).** A third quality gate, `/comment-quality`, beside `/code-quality`
+and `/test-quality`:
+
+- **A. Code extracts, an agent judges.** A script pulls every comment the diff added or changed,
+  each with its file, line and the code it sits on. The agent never hunts for comments.
+- **B. Checklist verdict.** The agent runs each comment against a fixed checklist and returns
+  pass or fail per item with a proposed rewrite. Starting checklist: states a why; names what
+  breaks if the code changes; does not open by restating the identifier; holds no count or list
+  of what sits below it; teaches no CAP or UI5 behaviour; no tracking IDs.
+- **C. The comment standards move to that agent** as its checklist.
+
+**Interim (2026-12-08).** Three of the checklist items are written down as prose now, in the
+`CODING_STANDARDS.md` Do NOT line on comments and the user memory `feedback_comment_why_not_what`:
+no counts or lists of what sits below, no opener restating the identifier, a why names what
+breaks. The existing count comments were swept the same day. The gate replaces that prose when
+it is built.
+
+**Proposed, not decided:**
+
+- **D. One checklist file, two readers, instead of C as worded.** The implementer writes the
+  comments, so it needs the rules before coding. If only the gate holds them, every comment is
+  written blind and fixed afterwards. Keep one tracked checklist that the implementer reads and
+  the gate enforces, and cut the comment prose in `CODING_STANDARDS.md` down to a pointer.
+- **E. Lint keeps what code can decide** (length, dividers, tracking IDs). The agent takes only
+  the judgment items, so no rule is checked twice.
+
+**Open:**
+
+- Position in the chain. The idea places it after the functional and UX tests and also beside
+  the two quality gates, which today run before those tests. H-15 owns the stage order.
+- Whether it applies its rewrites or only reports, as `/code-quality` does.
+- Scope: source comments only, or JSDoc in tests too (`lint:test-data` already requires a why
+  there).
+- Its score under H-10: seeded bad comments give a recall number, the same way as seeded defects.
