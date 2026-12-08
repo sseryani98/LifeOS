@@ -118,8 +118,9 @@ catch-all `ignores` entry, or `no-restricted-syntax` fails the build.
 roots at the repo rather than a module: every `.claude/agents/*.md` must carry the memory block in
 `Standards (Technical + Linting)/agentMemoryBlock.md` verbatim (`--write` restamps all of them), no
 harness file may name a drive-letter path, every prose count of the linters must equal the
-`lint*.ts` files on disk, and every `` `path.md` §Heading `` citation must name a heading that file
-has. That last rule is what lets the build brief carry `layers` (`cap`, `ui5`) and every agent read
+`lint*.ts` files on disk, every `` `path.md` §Heading `` citation must name a heading that file
+has, and no `.codex/`, `.agents/` or `AGENTS.md` may exist at the root or in a module (the Codex
+desktop app's import sync rebuilds them from `.claude/`). That last rule is what lets the build brief carry `layers` (`cap`, `ui5`) and every agent read
 only the standards sections for the layers a story ships — the layer → section map in
 `.claude/workflows/build.js` is checked against the headings, so a renamed section fails the build
 rather than sending an agent to read the whole file. Rules about the codebase live in CLAUDE.md files only; an agent file is role,

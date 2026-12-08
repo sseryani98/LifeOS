@@ -55,6 +55,12 @@ const SECTION_REF = /§(\d+|[A-Za-z][A-Za-z0-9 ]*?)(?=\s*[,;:)`'"]|\s+[—(]|\.(
 const HEADING = /^#{1,6}\s+(.+?)\s*$/;
 
 /**
+ * What another agent harness leaves behind. The Codex desktop app rebuilds all three from .claude/
+ * when its import sync is on, which puts a second, stale copy of the rules in every session.
+ */
+const FOREIGN_HARNESS_PATHS = [".codex", ".agents", "AGENTS.md"];
+
+/**
  * Where linter-count claims live: the harness, and the CLAUDE.md files that describe the suite.
  */
 const CLAIM_FILES = [
@@ -247,6 +253,18 @@ function checkSectionCitations(filePath: string, violations: Violation[]): void 
 }
 
 /**
+ * Checks the repo root and every module folder for another harness's files.
+ */
+function checkForeignHarness(violations: Violation[]): void {
+  for (const folder of [ROOT_DIR, ...moduleFolders().map(name => join(ROOT_DIR, name))]) {
+    for (const name of FOREIGN_HARNESS_PATHS) {
+      const filePath = join(folder, name);
+      if (existsSync(filePath)) violations.push({ filePath, message: "belongs to another agent harness; Claude Code is the only one. Delete it" });
+    }
+  }
+}
+
+/**
  * Compiles a workflow script the way the runtime does — as an async function body with the
  * runtime's globals — so a backtick inside a prompt template breaks here, not on the next /build.
  * `node --check` cannot do this: the scripts use top-level `return`.
@@ -264,7 +282,8 @@ function checkWorkflowSyntax(filePath: string, violations: Violation[]): void {
 /**
  * Lints the shared harness under .claude/: every agent carries the canonical memory block, no
  * prose misstates the linter count, nothing names one machine's path, every workflow script
- * compiles as the runtime would run it, and every `path` §Heading citation names a real heading.
+ * compiles as the runtime would run it, every `path` §Heading citation names a real heading, and
+ * no other harness's files sit in the repo.
  * Exits with code 1 if violations found.
  */
 function main(): void {
@@ -284,6 +303,7 @@ function main(): void {
   }
   for (const file of workflows) checkWorkflowSyntax(file, violations);
   for (const file of CLAIM_FILES) checkSectionCitations(file, violations);
+  checkForeignHarness(violations);
 
   console.log(`Checked ${agents.length} agent(s), ${CLAIM_FILES.length} file(s) for linter-count claims (${count} on disk)...`);
 

@@ -24,6 +24,14 @@ does not specify, or cannot pass against any correct implementation — **stop a
 Being blocked by a wrong test is a real outcome; quietly relaxing an assertion to get green is
 the failure this whole workflow exists to prevent.
 
+## Implement the rule, not the assertion
+
+The tests are examples of a business rule, not the rule. Write the general solution the BR
+describes, correct for every valid input and not only the fixtures. Never hardcode an expected
+value, branch on a fixture's ID or data, or add a code path that exists only so a test passes.
+
+A test you can only satisfy that way is a wrong test: return a `testDispute`, as above.
+
 ## Build to the standards
 
 The shared standards are in `Standards (Documents)/CODING_STANDARDS.md` — the handler split (Facade → Service →

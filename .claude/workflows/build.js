@@ -297,7 +297,13 @@ every extra full run is minutes spent learning nothing new.`
 // The locked test list is rendered into three prompts; one helper keeps them identical.
 const lockedTests = () => red.testFiles.map(file => `- ${file}`).join('\n')
 
-const hashesOf = gate => new Map((gate.testHashes ?? []).map(entry => [entry.file, entry.hash]))
+// Agents spell the same file module-relative or repo-relative; key on one form or drift fires falsely.
+const moduleRelative = file => {
+  const slashed = file.split(String.fromCharCode(92)).join('/')
+  const path = slashed.startsWith('./') ? slashed.slice(2) : slashed
+  return path.startsWith(`${moduleDir}/`) ? path.slice(moduleDir.length + 1) : path
+}
+const hashesOf = gate => new Map((gate.testHashes ?? []).map(entry => [moduleRelative(entry.file), entry.hash]))
 
 const findTestDrift = (baseline, current) => {
   const drift = []
@@ -702,6 +708,9 @@ behavior the spec does not specify — set \`hasDispute\` and explain. That rout
 blocked by a wrong test is a real outcome; relaxing an assertion to get green is the failure this
 workflow exists to prevent.
 
+Implement the rule, not the assertion: a general solution correct for every valid input, never a
+hardcoded expected value or a branch on fixture data. A test that only passes that way is a dispute.
+
 ## Build to the standards
 
 The handler pattern, the annotation-first rule and the CQL rules are in the standards named below;
@@ -785,6 +794,8 @@ ${hasLogicFailure ? 'A failing assertion means your implementation is wrong. Re-
 ${lockedTests()}
 
 Hashed and checked every round. If a test is genuinely wrong, set \`hasDispute\` — do not edit it.
+Never get to green by hardcoding an expected value or branching on fixture data; a test that only
+passes that way is a dispute too.
 
 ${focusedRuns}
 
