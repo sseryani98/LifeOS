@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { parseEnv } from "node:util";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -115,6 +117,7 @@ export class TrackerMcpServer {
     process.env.CDS_TYPESCRIPT ??= "true";
     // A client spawns this from wherever it is open; the project must load from the module root.
     process.chdir(join(dirname(process.argv[1] ?? ""), ".."));
+    TrackerMcpServer._loadModuleEnv();
     const cds = (await import("@sap/cds")).default as CdsRuntime;
     TrackerMcpServer.setupStderrLogging(cds);
     await TrackerMcpServer.startRuntime(cds);
@@ -144,6 +147,20 @@ export class TrackerMcpServer {
       | { url?: string }
       | undefined;
     return credentials?.url === ":memory:";
+  }
+
+  /**
+   * Lets the module's `.env` beat an inherited variable. The host that spawns this
+   * server can carry Financial Planner's DB password, and CAP ranks the process env
+   * above `.env`, so the login fails and surfaces only as a pool timeout.
+   */
+  private static _loadModuleEnv(): void {
+    if (existsSync(BOOTSTRAP.ENV_FILE)) {
+      Object.assign(
+        process.env,
+        parseEnv(readFileSync(BOOTSTRAP.ENV_FILE, "utf8")),
+      );
+    }
   }
 
   /**

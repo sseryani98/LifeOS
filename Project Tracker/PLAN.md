@@ -7,8 +7,8 @@ twelve Approved**; `IA-001`, `DS-001`, `TH-001`, `DM-001`, `TS-001` and `TST-001
 `BP-001` **Approved**). **All five open items are closed; R1 is executed and R9's proxy
 residual is executed.** **Build is under way: `S-00 Module Bootstrap` and `SPEC-01 MCP Intent-Verb
 Layer` are both DONE (2026-08-16) — the module has a model, a service and eleven verbs — `SPEC-02`
-is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is built, tested and reviewed (2026-11-22). Next: `SPEC-06`.** Decisions run **D-01 … D-273**.
-**Last updated:** 2026-11-22
+is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). Next: `SPEC-06`.** Decisions run **D-01 … D-273**.
+**Last updated:** 2026-12-08
 **Purpose:** The continuity document. Anyone (or any fresh chat) picking up Project Tracker
 starts here. Read this, then `design/PROBLEM_STATEMENT_AND_VISION.md` (PSV-001),
 `design/BUSINESS_ARCHITECTURE.md` (BA-001) and `design/DECISIONS_LOG.md` for the full
@@ -690,6 +690,17 @@ Sandro ruled it a defect.
 ---
 
 ## 8. Session log
+
+### 2026-12-08 — `SPEC-05` recorded as committed; verb server stops inheriting the planner's password
+
+- **`SPEC-05` committed** (`5470dcb`, 2026-11-22): ENH-003, RPT-001, FRM-001; D-270 … D-273. The
+  page is mounted in the shared shell in the same day's `e5b215b` (D-273). The Status line had still
+  read "built, tested and reviewed".
+- **Verb server fix:** every verb answered `500 verb.internal.failure`. Cause: the host that spawns
+  `mcp/server.ts` carried Financial Planner's `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD`, CAP ranks the
+  process env above `.env`, and the auth failure (`28P01`) surfaced only as a 1 s pool timeout.
+  `mcp/server.ts` now loads the module's `.env` over the inherited env before CAP loads.
+- **Next:** `SPEC-06` — `/build "Project Tracker/SPEC-06"`.
 
 ### 2026-11-06 — `SPEC-04` committed (`3599f6d`): docs refreshed, three rulings, UI5 gate inside `npm test`
 

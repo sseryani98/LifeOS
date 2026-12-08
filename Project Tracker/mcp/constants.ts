@@ -6,6 +6,8 @@ export const BOOTSTRAP = {
   DATABASE_SERVICE: "db",
   /** Where the calling agent declares who it is. */
   ACTOR_VARIABLE: "PROJECT_TRACKER_ACTOR",
+  /** The module's own credentials, relative to the module root. */
+  ENV_FILE: ".env",
   /**
    * Logged once the transport is live. The stdout-purity test
    * (test/protocol/tests/stdoutGuard.test.ts) asserts this exact line lands on
