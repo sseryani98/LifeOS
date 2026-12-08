@@ -24,6 +24,7 @@ Information Architecture stage, 2026-08-06 (D-140, D-141).** ~~**Not Approved-fo
 | 2026-08-15 | Sandro & Claude | **§2 amendment 3 corrected at the Data Model stage (D-172).** An empty `branch` surfaces as **`ASSERT_MANDATORY`**, not `ASSERT_NOT_NULL` — measured against the pinned runtime while executing R1; `ASSERT_NOT_NULL` belongs to a bare `not null` column, a different declaration. **The ruling is unchanged, only the key it names**, and BR-11 and §5 are unaffected since neither mints a `frm.*` key for this case. Status stays **Approved**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2026-11-04 | Claude          | Doc refresh: R1 marked executed and closed (D-170) in the header and wherever this spec gated on it; CDS Service named (`TrackerService`). No rule, FUT or count changed. Status unchanged. |
 | 2026-11-05 | Claude          | `/refresh-docs`: §2's "no DM-001 yet" annotated — DM-001 exists. |
+| 2026-12-08 | Claude          | **Amended before `/build`, which stopped at the brief on five blockers (D-274 … D-277).** Decided by Claude on Sandro's delegation. (1) A duplicate sprint name rejects 409 **`verb.initiative.duplicate`**, which the shared handler already raises. `frm.sprint.nameDuplicate` is withdrawn (D-274). (2) A missing `branch` or `shipsUi` is **`ASSERT_MANDATORY`**, not `ASSERT_NOT_NULL` (D-172 applied to §5, FUT-009 and FUT-015). A `fricewType` outside the code list is a **shared-handler** check that rejects 400 `verb.value.notInCodeList`, so it is no longer `ASSERT_ENUM` (D-275). (3) FRM-002 writes through two bound actions, `Workspaces.planSprint` and `Initiatives.addStory`. Warnings travel in `sap-messages`, and the on-open notice reads a new `ProjectView.priorSprintOpenWork` virtual (D-276; DM-001 v1.6). BR-18's deep-insert sentence is struck, because `Initiative.milestones` is an Association and CAP never deep-inserts it. BR-12 becomes the action's own check, and BR-22's atomicity comes from the action's transaction. (4) FUT tiers: FUT-012 Browser, FUT-014 Protocol, the other 13 OData. FUT-009 and FUT-013 run their verb leg in-process (D-277). §2 am. 2, §3.1, BR-10, BR-12, BR-18, BR-20, BR-26, BR-27, BR-31, §5, §7's preamble, FUT-004, FUT-008, FUT-009, FUT-010 and FUT-015 are amended. Counts are unchanged: 31 BRs, 15 FUTs. Status stays **Approved**. |
 
 ---
 
@@ -61,7 +62,7 @@ double-count. This spec adds no new attribute — it adds two code-list values a
 | #   | Amendment                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **`Activity.kind` gains two values — `sprintPlanned` and `storyAdded`** — joining `checkpoint`, `migration`, `statusUpdate`, `focusChange`, `initiativeStatus` and `lesson`. **Extends SPEC-05 §2 amendment 3 to eight values.** camelCase, following the convention already standing on the SPEC-05 kinds; SPEC-05 §2 amendment 6's casing divergence is not settled here (D-81).                                                                                                                                                                                                              |
-| 2   | **`Initiative.name` is unique within its Workspace** — a constraint, not a new attribute (BR-10). **Enforced by the shared create-handler, not by `@assert.unique`**, so it rejects 409 with a named key exactly as `storyId` does (BR-19). An annotation would surface as `ASSERT_UNIQUE`/400 passing through verbatim under D-46, which is the wrong treatment for "that name is taken, pick another".                                                                                                                                                                                        |
+| 2   | **`Initiative.name` is unique within its Workspace** — a constraint, not a new attribute (BR-10). **Enforced by the shared create-handler, not by `@assert.unique`**, so it rejects 409 with a named key exactly as `storyId` does (BR-19). **The key is `verb.initiative.duplicate`**, the one the shared handler already raises for `plan_sprint`, reused (D-274). An annotation would surface as `ASSERT_UNIQUE`/400 passing through verbatim under D-46, which is the wrong treatment for "that name is taken, pick another".                                                                                                                                                                                        |
 | 3   | **`Initiative.branch` is mandatory** (`@mandatory`); `goal` stays nullable (SPEC-03 §2 amendment 3). **No format assertion on `branch`** — see BR-11. Because this one **is** an annotation, an empty `branch` surfaces as a CAP assertion key verbatim and mints no `frm.*` key (§5). ~~`ASSERT_NOT_NULL`~~ **The key is `ASSERT_MANDATORY`** — measured against the pinned runtime at the Data Model stage (D-172, [DM-001](../DATA_MODEL.md) §9.1); `ASSERT_NOT_NULL` belongs to a bare `not null` column, which is a different declaration. The ruling is unchanged, only the key it names. |
 | 4   | **No `Initiative.syncPoint` attribute exists.** Recorded as an amendment because "no column" is a Data Model instruction, not an omission. The live board header carries `Sync point: #4 — Categorization engine trained` (`Financial Planner/project/SPRINT_BOARD.md:7`) and nothing in slice 1 reads it — no Report renders it, no verb writes it, no rule turns on it. D-22: an unreachable value is specification without a test. **SPEC-03 owes nothing.**                                                                                                                                 |
 
@@ -100,7 +101,7 @@ writer.
 
 #### Actions
 
-**Plan Sprint · Add Story.** Two writes, two Activity rows, one each (BR-23).
+**Plan Sprint · Add Story.** Two writes, two Activity rows, one each (BR-23). Each is a bound action (D-276): **`Workspaces.planSprint(name, goal, branch, stories: many SprintStoryRow)`** returns the created Initiative, and **`Initiatives.addStory(storyId, fricewType, description, shipsUi)`** returns the created Milestone. `SprintStoryRow` is `{storyId, fricewType, description, shipsUi}`. The page never issues an entity POST or PATCH.
 
 #### Layout, navigation, Fiori Elements vs freestyle
 
@@ -169,9 +170,9 @@ open work — and **FRM-001, not FRM-002, is what closes the prior sprint** (SPE
 - **BR-07** A created Initiative is born **Active**. There is no Planned state (SPEC-03 §2 amendment 2, D-62).
 - **BR-08** `mergeCommit` and `tag` are null at creation, and FRM-002 never writes either (SPEC-05 BR-27).
 - **BR-09** `Initiative.position` is the Workspace's current maximum **+ 10** — the same rule `plan_sprint` uses (SPEC-04 BR-34). Any other rule points SPEC-05 BR-20's header at the wrong sprint.
-- **BR-10** `Initiative.name` is unique within its Workspace.
+- **BR-10** `Initiative.name` is unique within its Workspace. A duplicate is rejected **409 `verb.initiative.duplicate`**, SPEC-01's key reused (D-274).
 - **BR-11** `goal` is optional. `branch` is required and non-empty, with **no format assertion** — `sprint/W{n}-S{n}` is Financial Planner's convention, not a constraint this module owns.
-- **BR-12** A sprint carries at least one story. Zero story rows is rejected.
+- **BR-12** A sprint carries at least one story. Zero story rows is rejected. **`planSprint` rejects an empty `stories` with 400 `frm.sprint.noStories`, before any write** (D-276). On the verb path, `plan_sprint`'s zod `.min(1)` refuses it at the MCP schema (SPEC-01).
 
 **The Milestones**
 
@@ -183,9 +184,9 @@ open work — and **FRM-001, not FRM-002, is what closes the prior sprint** (SPE
 
 **Shared validation**
 
-- **BR-18** BR-07 … BR-17 are enforced in a **CAP create-handler on `Initiative` and `Milestone`** — not in FRM-002's UI and not in a caller-invoked Validator. FRM-002 and `plan_sprint` therefore hit identical checks structurally and neither can skip them, which is what D-20's "validation is shared rather than duplicated" means mechanically (D-58's precedent). **Plan Sprint arrives as one deep insert** — the Initiative carrying its Milestones — which is what puts the story rows in the handler's own payload; BR-12 counts them there rather than on the committed Initiative, where at creation there are none and the check would be vacuous over an empty set, the trap D-64 names. The deep insert is also what makes BR-22's atomicity the default rather than something to arrange.
+- **BR-18** BR-07 … BR-17, **except BR-12** (the action's own check, D-276), are enforced in a **CAP create-handler on `Initiative` and `Milestone`** — not in FRM-002's UI and not in a caller-invoked Validator. FRM-002 and `plan_sprint` therefore hit identical checks structurally and neither can skip them, which is what D-20's "validation is shared rather than duplicated" means mechanically (D-58's precedent). ~~**Plan Sprint arrives as one deep insert** — the Initiative carrying its Milestones — which is what puts the story rows in the handler's own payload; BR-12 counts them there rather than on the committed Initiative, where at creation there are none and the check would be vacuous over an empty set, the trap D-64 names. The deep insert is also what makes BR-22's atomicity the default rather than something to arrange.~~ **Struck (D-276).** `Initiative.milestones` is an Association, so CAP never deep-inserts it. **`planSprint` inserts the Initiative and then each Milestone through TrackerService**, so the create-handlers fire per row for both callers, as they do for `plan_sprint`. BR-12 is checked by the action before any write, where the story rows are its own input. BR-22's atomicity comes from the action's single transaction, and on the verb path from `runWriteVerb`'s. **BR-15 is a handler rule:** the handler checks `fricewType` against the `FricewType` code list and rejects **400 `verb.value.notInCodeList`** (SPEC-01's key, reused) naming the six accepted values. DB integrity (`assert_integrity: 'DB'`) stays the backstop, and on the verb path zod's enum check sits in front (D-275).
 - **BR-19** Because the check is one check, the duplicate-story rejection **reuses SPEC-01's `verb.story.duplicate` verbatim** rather than minting a Form key. This is the opposite disposition from SPEC-05's `frm.activity.kindNotPermitted`, and correctly so: that rule is FRM-001's own, this one is the shared handler's.
-- **BR-20** Field-level constraints stay CDS annotations and surface as CAP `ASSERT_*` verbatim (D-46) — the `fricewType` code list, `shipsUi` not-null, and both `position` uniqueness constraints (SPEC-03 §2 amendment 12).
+- **BR-20** Field-level constraints stay CDS annotations and surface as CAP `ASSERT_*` verbatim (D-46) — ~~the `fricewType` code list,~~ `shipsUi` not-null, and both `position` uniqueness constraints (SPEC-03 §2 amendment 12). The `fricewType` code list is a handler rule (BR-18, D-275). A missing `shipsUi` or `branch` is **`ASSERT_MANDATORY`** (D-172), and an omitted key, an explicit `null` and, for `branch`, an empty string all count as missing.
 
 **Write contract**
 
@@ -197,15 +198,15 @@ open work — and **FRM-001, not FRM-002, is what closes the prior sprint** (SPE
 
 **Warnings and targeting**
 
-- **BR-26** Plan Sprint **succeeds and warns** when the Workspace already holds an Active Initiative with Milestones carrying incomplete Tasks. The warning names that Initiative, each such Milestone, and the fact that the workspace header now shows the new sprint. It never blocks (SPEC-05 BR-20).
-- **BR-27** Add Story targets an **Active** Initiative chosen explicitly. A Complete Initiative is not offered, and is rejected if submitted.
+- **BR-26** Plan Sprint **succeeds and warns** when the Workspace already holds an Active Initiative with Milestones carrying incomplete Tasks. The warning names that Initiative, each such Milestone, and the fact that the workspace header now shows the new sprint. It never blocks (SPEC-05 BR-20). **Channel (D-276):** `planSprint` issues it as `req.warn` with key `frm.sprint.priorInitiativeOpen`, carried in the `sap-messages` response header and shown through the shared `Messaging` helper. Wherever this spec says "`warnings[]`", it means the `sap-messages` entries on the OData path and the envelope's `warnings` on the verb path.
+- **BR-27** Add Story targets an **Active** Initiative chosen explicitly. A Complete Initiative is not offered, and is rejected if submitted: `addStory` rejects **400 `frm.story.initiativeNotActive`**. The offered list is the Workspace's Active Initiatives, taken from the `initiatives` expansion the page already reads on `ProjectView` (D-276).
 
 **Entry behaviour**
 
 - **BR-28** The Form pre-fills the sprint name (an increment of the current Initiative's name), `branch` as `sprint/{name}`, `shipsUi` ticked on `Form` and `Report` rows, and Add Story's target as the current Initiative. **Every pre-fill is visible, editable, and not a derivation** — `shipsUi` in particular is a tick that may be cleared, because D-47 rejected the type-prefix rule _as a rule_ and SPEC-03 §3.1 records that the true set only coincides with `FRM-*` on the migrated data.
 - **BR-29** Story rows are reorderable before save, and BR-16's positions are computed from the **final** order at save.
 - **BR-30** A duplicate `storyId` is surfaced on the row that caused it, as it is entered. The authoritative rejection remains BR-19's at write time; the live check is an aid and never the enforcement.
-- **BR-31** BR-26's condition is also shown when the Form opens, before anything is entered. Same fact at two moments; the save-time warning is the one recorded in `warnings[]`.
+- **BR-31** BR-26's condition is also shown when the Form opens, before anything is entered. Same fact at two moments; the save-time warning is the one recorded in `warnings[]`. The on-open notice reads **`ProjectView.priorSprintOpenWork`**, which lists each Active Initiative's Milestones that hold incomplete Tasks. Incompleteness is decided by the rule `currentInitiativeIncompleteStories` uses. **One service method computes both the virtual and the save-time warning**, so the two moments are the same fact by construction (D-276).
 
 ---
 
@@ -213,13 +214,13 @@ open work — and **FRM-001, not FRM-002, is what closes the prior sprint** (SPE
 
 | Condition                                                    | Response                                                          | i18n key                         |
 | ------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------- |
-| Plan Sprint submitted with no story rows                     | Reject 400                                                        | `frm.sprint.noStories`           |
+| Plan Sprint submitted with no story rows                     | Reject 400 by `planSprint`, before any write (D-276)              | `frm.sprint.noStories`           |
 | Story ID already used in the Workspace                       | Reject 409                                                        | `verb.story.duplicate` ¹         |
-| Initiative name already used in the Workspace                | Reject 409                                                        | `frm.sprint.nameDuplicate`       |
-| Branch empty                                                 | Reject 400 (`ASSERT_NOT_NULL` surfaced verbatim)                  | — (CAP `ASSERT_*`)               |
+| Initiative name already used in the Workspace                | Reject 409                                                        | ~~`frm.sprint.nameDuplicate`~~ `verb.initiative.duplicate` ¹ (D-274) |
+| Branch empty, omitted or `null`                              | Reject 400 (~~`ASSERT_NOT_NULL`~~ **`ASSERT_MANDATORY`** surfaced verbatim, D-275) | — (CAP `ASSERT_*`)               |
 | Add Story targeting a Complete Initiative                    | Reject 400, naming the Active Initiatives it accepts              | `frm.story.initiativeNotActive`  |
-| `fricewType` outside the code list                           | Reject 400 (`ASSERT_ENUM` surfaced verbatim)                      | `verb.value.notInCodeList` ¹     |
-| `shipsUi` null on a story row                                | Reject 400 (`ASSERT_NOT_NULL` surfaced verbatim)                  | — (CAP `ASSERT_*`)               |
+| `fricewType` outside the code list                           | Reject 400 ~~(`ASSERT_ENUM` surfaced verbatim)~~ by the shared create-handler, naming the six accepted values (D-275) | `verb.value.notInCodeList` ¹     |
+| `shipsUi` omitted or `null` on a story row                   | Reject 400 (~~`ASSERT_NOT_NULL`~~ **`ASSERT_MANDATORY`** surfaced verbatim, D-275) | — (CAP `ASSERT_*`)               |
 | `position` collision within a parent                         | Refused at write time by `@assert.unique`, surfaced verbatim      | — (CAP `ASSERT_*`)               |
 | Plan Sprint while an Active Initiative holds incomplete work | **Succeed**, `warnings[]` names the Initiative and each Milestone | `frm.sprint.priorInitiativeOpen` |
 
@@ -234,15 +235,18 @@ report itself under two names depending on who tripped it. SPEC-05's kind reject
 rule about who may write what, which is why it needed a key of its own. Both readings are D-46's split
 applied correctly to different facts.
 
-**`shipsUi`, `fricewType` and `branch` fail as CAP `ASSERT_*` and pass through verbatim**, because a
-payload missing a mandatory field or carrying a value outside a code list is the caller's own bug (D-46,
-SPEC-01 §5). No `frm.*` key is minted for any of the three.
+**`shipsUi`~~, `fricewType`~~ and `branch` fail as CAP `ASSERT_*` and pass through verbatim**, because a
+payload missing a mandatory field ~~or carrying a value outside a code list~~ is the caller's own bug (D-46,
+SPEC-01 §5). No `frm.*` key is minted for ~~any of the three~~ either. **`fricewType` is a handler
+check** that reuses SPEC-01's `verb.value.notInCodeList`. One rule has one key, which is BR-19's
+argument applied to the code list (D-275).
 
 **Which rules get a named key is decided by which mechanism actually fires, not by which reads better.**
 The two uniqueness rules are both handler checks, so both reject **409** with a key a human can act on —
-`verb.story.duplicate` for `storyId` and `frm.sprint.nameDuplicate` for `Initiative.name` (§2 amendments
-2 and 3). Had either been written as `@assert.unique`, D-46 would send it through as `ASSERT_UNIQUE`/400
-verbatim and the named key could never fire — the same defect SPEC-05 fixed before approval when it
+`verb.story.duplicate` for `storyId` and ~~`frm.sprint.nameDuplicate`~~ **`verb.initiative.duplicate`**
+for `Initiative.name` (§2 amendments 2 and 3). Both keys are reused: each is one check in one shared
+handler (D-274). Had either been written as `@assert.unique`, it would compile to a DB unique index and surface as a raw
+constraint error (there is no `ASSERT_UNIQUE` key, D-172), and the named key could never fire — the same defect SPEC-05 fixed before approval when it
 rejected a legal `Activity.kind` with `ASSERT_ENUM`.
 
 ---
@@ -302,6 +306,9 @@ BR-26/BR-31's warning, delivered inline at the two moments it applies.
 Story IDs entered on a story row are **Financial Planner** IDs; BR-06 supplies the Workspace, so each
 addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 
+A step that saves, submits or plans through FRM-002 calls D-276's bound action: `planSprint` in Plan
+Sprint mode and `addStory` in Add Story mode. Each FUT's tier is ruled in D-277.
+
 ### FUT-001: Plan Sprint creates an Initiative and its stories in one write
 
 **Covers:** FRM-002
@@ -359,8 +366,8 @@ addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 
 **Expected Result:**
 
-- The on-open notice names **W1-S3** and `financial-planner/CNV-001` (BR-31).
-- The save **succeeds**; `warnings[]` names W1-S3, names `financial-planner/CNV-001`, and states that the header now shows W1-S4, key `frm.sprint.priorInitiativeOpen` (BR-26).
+- The on-open notice names **W1-S3** and `financial-planner/CNV-001`, as read from `ProjectView.priorSprintOpenWork` (BR-31, D-276).
+- The save **succeeds**. The warning is carried in `sap-messages` with key `frm.sprint.priorInitiativeOpen`. It names W1-S3 and `financial-planner/CNV-001`, and states that the header now shows W1-S4 (BR-26).
 - W1-S3 and its Milestones are **unchanged**, and nothing is completed — FRM-001 owns that (BR-04, SPEC-05 BR-27).
 
 ### FUT-005: Add Story puts one story onto a live sprint
@@ -418,7 +425,7 @@ addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 
 **Expected Result:**
 
-- Rejected **400** with `ASSERT_ENUM` surfaced verbatim, key `verb.value.notInCodeList` (BR-15, BR-20, D-46) — `Integration` is not one of D-60's six singular values; `Interface` is.
+- Rejected **400**, key `verb.value.notInCodeList`, by the shared create-handler, naming the six accepted values. No `ASSERT_ENUM` is raised (BR-15, BR-18, D-275). `Integration` is not one of D-60's six singular values; `Interface` is.
 - No Initiative and no Milestone is created (BR-21, BR-22).
 - This is SPEC-01 FUT-014's guarantee reached through the shared handler rather than through the verb (BR-18).
 
@@ -428,12 +435,12 @@ addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 **Preconditions:** CNV-001 and CNV-002 have run — Workspace `financial-planner` exists.
 **Steps:**
 
-1. Call `plan_sprint` with a story row omitting `shipsUi`.
+1. Call `plan_sprint` **in-process against the `cds.test` server** with a story row omitting `shipsUi`. `verb.run` does no zod parse, so the row reaches the `@mandatory` annotation (D-277).
 2. Submit through FRM-002 a story row whose **Ships UI has not been set**. BR-14 gives the field no default, so an untouched row carries null rather than false — which is what makes this step reachable through the Form at all, and is the whole point of refusing a default.
 
 **Expected Result:**
 
-- **Both** rejected **400** with `ASSERT_NOT_NULL` surfaced verbatim (BR-14, BR-20).
+- **Both** rejected **400** with ~~`ASSERT_NOT_NULL`~~ **`ASSERT_MANDATORY`** surfaced verbatim (BR-14, BR-20, D-275). Each path is asserted twice, once with the key omitted and once with an explicit `null`.
 - This is the constraint SPEC-03 BR-16 asserts over the migrated rows, enforced in the create-handler so it binds every caller (BR-18) — and it is why the field was added to the verb (D-76).
 
 ### FUT-010: A sprint with no stories is refused
@@ -442,7 +449,7 @@ addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 **Preconditions:** CNV-001 and CNV-002 have run — Workspace `financial-planner` exists.
 **Steps:**
 
-1. Submit Plan Sprint with a name and a branch and **no** story rows.
+1. Submit Plan Sprint with a name and a branch and **no** story rows. This FUT covers the `planSprint` action only. A zero-story `plan_sprint` is refused at the MCP schema (SPEC-01) and is not asserted here.
 
 **Expected Result:**
 
@@ -521,11 +528,11 @@ addresses as `financial-planner/{id}` (BA-001 §3.3, D-45).
 
 **Expected Result:**
 
-- Step 1 is rejected **409**, key `frm.sprint.nameDuplicate` (BR-10) — a **handler** check, so it carries a key naming the rule.
-- Step 2 is rejected **400** with `ASSERT_NOT_NULL` surfaced verbatim and **no `frm.*` key** (BR-11, BR-20) — an **annotation**, so D-46 passes it through as the caller's own bug.
+- Step 1 is rejected **409**, key ~~`frm.sprint.nameDuplicate`~~ **`verb.initiative.duplicate`** (BR-10, D-274) — a **handler** check, so it carries a key naming the rule.
+- Step 2 is rejected **400** with ~~`ASSERT_NOT_NULL`~~ **`ASSERT_MANDATORY`** surfaced verbatim and **no `frm.*` key** (BR-11, BR-20, D-275) — an **annotation**, so D-46 passes it through as the caller's own bug.
 - Neither creates an Initiative or a Milestone (BR-21).
 - The two rejections take different shapes on purpose: §2 amendments 2 and 3 choose different mechanisms, and §5 records that the mechanism decides the key rather than the other way round.
 
 ---
 
-_SPEC-06 specifies FRM-002 — the only human path that creates work — per [BA-001 §11 row 06](../BUSINESS_ARCHITECTURE.md). The verb it shares its validation with is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s `plan_sprint`; the chain its Milestones instantiate is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md)'s; the data it plans on top of is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the positions it sets are read by [SPEC-04](SPEC-04-NEXT-ACTION.md), and the sprint it never completes is [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md)'s FRM-001. **Provisional on R1** ([D-39](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); FRM-002 is a dialog launched from the project view, settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-139)._
+_SPEC-06 specifies FRM-002 — the only human path that creates work — per [BA-001 §11 row 06](../BUSINESS_ARCHITECTURE.md). The verb it shares its validation with is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s `plan_sprint`; the chain its Milestones instantiate is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md)'s; the data it plans on top of is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the positions it sets are read by [SPEC-04](SPEC-04-NEXT-ACTION.md), and the sprint it never completes is [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md)'s FRM-001. ~~Provisional on R1~~ — **R1 executed and closed** at Data Model ([D-170](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); FRM-002 is a dialog launched from the project view, settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-139)._

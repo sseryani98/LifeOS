@@ -15,6 +15,7 @@
 | 2026-11-04 | Claude          | Refresh against the inherited file after Financial Planner's D-316 to D-320 (commit `6abcd76`): 391 lines, 102 properties, 29 rule blocks, 6 radius properties; Deep Gold is `#7A5E1B` and clears the canvas; most surfaces are Parchment `#FAFAF8`; every `:line` citation re-measured. §9's Link finding lapses, the Warning finding stands. The exemplar's §6.3 and §9.4 findings are resolved upstream. |
 | 2026-11-04 | Sandro          | Re-approved after the refresh. Status stays Approved.                                                                                                                                                                                                                                                                                                                                                       |
 | 2026-11-05 | Claude          | `/refresh-docs`: `theme-overrides.css` re-measured (503 lines, 111 properties, 33 rule blocks) and its line refs updated; `index.html` refs re-cited; §13.2 heading matches its table (two applied, one owed). |
+| 2026-12-08 | Claude          | Gap raised by `SPEC-06`'s `/ux-test`: §7 records the value-state popup's unset `12px` radius; §13.2 owes the property upstream (D-278). |
 
 ---
 
@@ -227,6 +228,11 @@ defaults:
 | `--sapElement_BorderCornerRadius`        | `.75rem`                 | `0`             | `sap.m.Panel`, `MessageStrip`, generic containers     |
 | `--sapPopover_BorderCornerRadius`        | `.5rem`                  | `0`             | FRM-002's dialog, FRM-001's two dialogs               |
 | `--sapTile_BorderCornerRadius`           | `1rem`                   | `0`             | The gate tile's `GenericTile`, RPT-002's `sap.f.Card` |
+| _(not set — owed)_                       | measured `12px`          | `12px`          | The value-state message popup (`sapMValueStateMessage`) under FRM-002's row inputs |
+
+**The six properties do not reach the value-state popup.** `SPEC-06`'s `/ux-test` (2026-12-08)
+measured it at `12px`, which breaks the 0-radius rule above. The fix is a property in the shared
+`theme-overrides.css`, which §3 makes Financial Planner's to write — owed there, §13.2 (D-278).
 
 **This module makes no radius decision and cannot make a different one** — the properties are set on
 the shared `:root`, so an alternative would require overriding them page-globally, which §3 rules out.
@@ -451,15 +457,16 @@ the boundary in advance, so there is nothing to reach back and change:
 Recorded as a stated "none" on D-134's precedent. **A Theme that amends nothing is evidence the
 boundary was drawn correctly, not evidence the stage found nothing.**
 
-### 13.2 To documents outside this module — two applied, one owed
+### 13.2 To documents outside this module — two applied, two owed
 
 | Document                                               | Finding                                                                                                                               | Disposition                                                                                   |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `.claude/agents/ux-tester.md:21-23`                    | Told the agent Financial Planner's theme is "Warm Charcoal (`#3D3A38`)". Superseded by that module's own D-317                        | **Applied this session.** It is a live rubric — a wrong palette there produces wrong findings |
 | `Financial Planner/design/THEME.md` §6.3 and its D-312 | Both described a `<link>` in `index.html`; the repo injects via `Component.ts:20` (§10.2)                                             | **Applied 2026-11-04** by `/refresh-docs`. The Decisions Log entry keeps its original wording |
 | `Financial Planner/design/DESIGN_SYSTEM.md:17`, `:29`  | Change History and Summary still name Warm Charcoal `#3D3A38` as the brand, which that module's own TH-001 §3.2 records as superseded | **Owed.** Raised, not applied                                                                 |
+| `Financial Planner/app/shared/css/theme-overrides.css` `:root` | Sets no radius for the value-state message popup; it renders at `12px` (§7, D-278)                                     | **Owed.** Raised 2026-12-08, not applied                                                      |
 
-The remaining owed item is Financial Planner's to fix and belongs to a `/refresh-docs` sweep of that
+The remaining owed items is Financial Planner's to fix and belongs to a `/refresh-docs` sweep of that
 module. They are named here because §4 and §10 of this document are the reason they were found.
 
 ---

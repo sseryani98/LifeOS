@@ -15,6 +15,7 @@
 | 2026-08-06 | Sandro          | Approved at the opening of the Theme stage. Status Draft → Approved.                                                                                                                                                                                                                                                                             |
 | 2026-11-04 | Claude          | `/refresh-docs` after SPEC-03 build: the slice-1 volume in the chart ruling is 27 Defects (7 open), not 4 (SPEC-03 re-baseline, D-249). No ruling changed. |
 | 2026-11-05 | Claude          | `/refresh-docs`: Financial Planner `index.html` line refs re-measured (`:18`, `:26`, `:47`). |
+| 2026-12-08 | Claude          | Gaps raised by `SPEC-06`'s `/ux-test`, closed at Sandro's request (D-278): §8.6 gains the unset-`Ships UI` cue, the refusal treatment and the save confirmation; §9 and §10 gain a row for a materialised `Conditional` step. |
 
 ---
 
@@ -369,6 +370,9 @@ default (`lint:default-attrs`).
 | On-open notice       | `sap.m.MessageStrip`                                                                                                                             | SPEC-06 BR-31; IA-001 §6.4 |
 | Prior-sprint warning | `sap.m.MessageStrip` type `Warning`, naming the **consequence** and not only the condition                                                       | SPEC-06 BR-26; D-80        |
 | Duplicate story ID   | Flagged on the row as it is entered — row-level `valueState` `Error`                                                                             | SPEC-06 BR-30              |
+| Unset `Ships UI`     | The column header `Label` is `required` (asterisk); an unset box carries `valueState` `Warning` **and** a tooltip naming the choice — never the border colour alone | SPEC-06 BR-14; D-278 |
+| Refusal              | **Inline, and the dialog stays open.** A refusal with a `target` sets that row's control to `valueState` `Error` with `valueStateText` naming the field; one without a `target` shows a `MessageStrip` type `Error` at the dialog's top. **No `MessageBox`** for a refusal | D-278 |
+| Successful save      | No warning → the dialog closes and a `MessageToast`-style success message names the sprint. With a `sap-messages` warning (BR-26) → the dialog closes and a **Warning** message box names the consequence | SPEC-06 BR-26; D-278 |
 
 **Why the page controller and not an `ExtensionAPI`.** The shared standards describe `DialogManager`
 as constructible "from a Controller _or_ an ExtensionAPI", and the ExtensionAPI is the surface a
@@ -416,6 +420,7 @@ grammar while each module owns its own words.
 | Task status       | `Not Started`                             | None                         | SPEC-02              |
 | Step kind         | `Recommended`                             | Information                  | SPEC-07 BR-12        |
 | Step kind         | `Required`                                | None — the default rendering | SPEC-07 BR-12        |
+| Step kind         | `Conditional` (materialised)              | None — renders as `Required` | SPEC-07 BR-10; D-278 |
 | Defect severity   | `Critical`, `High`                        | Error                        | SPEC-05 BR-07        |
 | Defect severity   | `Medium`, `Low`                           | Warning                      | SPEC-05 BR-08        |
 | Defect status     | `Closed`                                  | None                         | SPEC-07 BR-21        |
@@ -473,6 +478,7 @@ table has no row for a health band or a defect severity.
 | Task status       | In Progress     | `ObjectStatus`                    | Information     | `sap-icon://process`            |
 | Task status       | Not Started     | `ObjectStatus`                    | None            | `sap-icon://pending`            |
 | Step kind         | Recommended     | `ObjectStatus`                    | Information     | `sap-icon://hint`               |
+| Step kind         | Conditional     | `ObjectStatus`                    | None            | — (as Required: once materialised it blocks like one) |
 | Defect severity   | Critical / High | `ObjectStatus`                    | Error           | `sap-icon://error`              |
 | Defect severity   | Medium / Low    | `ObjectStatus`                    | Warning         | `sap-icon://alert`              |
 | Defect status     | Closed          | `ObjectStatus`                    | None            | `sap-icon://decline`            |

@@ -7,7 +7,7 @@ twelve Approved**; `IA-001`, `DS-001`, `TH-001`, `DM-001`, `TS-001` and `TST-001
 `BP-001` **Approved**). **All five open items are closed; R1 is executed and R9's proxy
 residual is executed.** **Build is under way: `S-00 Module Bootstrap` and `SPEC-01 MCP Intent-Verb
 Layer` are both DONE (2026-08-16) — the module has a model, a service and eleven verbs — `SPEC-02`
-is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). Next: `SPEC-06`.** Decisions run **D-01 … D-273**.
+is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). Next: `SPEC-06`.** Decisions run **D-01 … D-278**.
 **Last updated:** 2026-12-08
 **Purpose:** The continuity document. Anyone (or any fresh chat) picking up Project Tracker
 starts here. Read this, then `design/PROBLEM_STATEMENT_AND_VISION.md` (PSV-001),
@@ -149,7 +149,7 @@ mechanism needs a construction step.
 | 10  | Tech Stack         | `/generate-tech-stack` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `TS-001` **Approved**; **the proxy executed**, the loader ruled, the credential homed, **R11 minted** (D-176 … D-185)                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | Test Strategy      | `/generate-test-strategy` → `doc-writer`            | Authored     | **Done** — 2026-08-15. `TST-001` **Approved**; **the harness question executed and the exemplar's belief reversed**; 181 FUTs classified (D-186 … D-197)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 12  | Project Planning   | `/generate-build-plan` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `BP-001` **Approved**; **13 stories, 3 sprints**; story zero resolves the eight "first build story" items (D-198 … D-209)                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` built and reviewed 2026-11-22 (D-270 … D-273); **`SPEC-06` next** in sprint `PT-W2` (BP-001 §3, §6) |
+| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-277); **`SPEC-06` next** in sprint `PT-W2` (BP-001 §3, §6) |
 | 14  | **Rewire tooling** | `lintNoMarkdownState` + PreToolUse hook             | Not authored | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 15  | Cutover            | —                                                   | —            | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 16  | Back to FP         | —                                                   | —            | Blocked on cutover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -686,6 +686,79 @@ Observed but not logged:
 400 when `passed + failed + (pending ?? 0) > total`, or when any count is negative, and write no
 TestRun and no Activity. **Severity: medium.** Found 2026-11-03 by the `SPEC-02` functional re-run;
 Sandro ruled it a defect.
+
+Found by `SPEC-06`'s `/functional-test` (15/15 FUTs pass; scratch Postgres `ft_spec_06_202612081529`
+plus `_b`, `_c`, `_d`, all dropped) and `/ux-test` (no blocking finding), 2026-12-08. Sandro asked for
+every finding to be logged, suggestions included. Items 18–22 are functional, 23–27 break a written
+standard, 28–32 are reviewer suggestions with no standard behind them. The store holds only the
+`financial-planner` workspace, so `log_defect` cannot target `SPEC-06` before cutover.
+
+**18. OPEN — Two mandatory failures on one write return 500, not 400 (BR-20).** `srv/modules/shared/baseFacade.ts:63`:
+`planSprint` with a row carrying `{fricewType: "", shipsUi: null}` raises CAP's `MULTIPLE_ERRORS`,
+which the facade swallows into 500 `tracker.handler.failed` ("The request could not be processed").
+A fresh Form row with Type unset and Ships UI untouched hits it at once. One failure alone returns
+the correct 400 `ASSERT_MANDATORY`. Nothing is written. **Severity: medium.**
+
+**19. OPEN — Ships UI looks unticked but sends `null`, and the refusal names no field (BR-14, BR-28).**
+FRM-002, Enhancement or Interface row: the untouched checkbox reads as `false`, Save sends
+`shipsUi: null`, and the dialog says only "Not saved: Provide the missing value." It saves only after
+the box is ticked and unticked. The server is correct per BR-14; the form gives no cue. See DS-001
+§8.6 (2026-12-08 amendment). **Severity: medium.**
+
+**20. OPEN — Concurrent `planSprint` calls leak a raw `23505` (BR-09).** Two simultaneous calls (W1-S6,
+W1-S7): one returns 200 at position 60, the other a raw 500 unique violation on `initiative_position`.
+It rolls back cleanly — no orphan Milestone, Activity rows match. The key is not user-facing.
+**Severity: low.**
+
+**21. OPEN — FUT-015's duplicate-name fixture does not match the migrated data (BR-10).** The migration
+seeds `W1-S3 — Transaction Processing`, so planning `W1-S3` returns 200, not the 409 FUT-015 expects;
+the FUT passes only with the full name. Spec fixture or migrated names must change. **Severity: low.**
+
+**22. OPEN — `plan_sprint` gives no prior-sprint signal (BR-26).** With W1-S3 holding open work the verb
+envelope returns `warnings: []`. BR-26 and FUT-014 require the warning on the Form path only, so this
+is a gap, not a contract break. **Severity: low.**
+
+**23. OPEN — The on-open warning names the condition, not the consequence.** FRM-002 strip: "Open work
+remains on an Active sprint". DS-001 §8.6 and SPEC-06 BR-26 require the consequence; the post-save
+message does name it, so the two disagree. **Severity: low.**
+
+**24. OPEN — Save has no `busy` state.** FRM-002: no `busy` binding in the fragment,
+`model/SprintPlanningForm.ts` or the controller. DS-001 §12 "Long write (FRM-001, FRM-002)".
+**Severity: low.**
+
+**25. OPEN — Dialog fields are `sap.m` controls, not `sap.fe.macros.Field`.** FRM-002 uses `Input`,
+`Select` and `TextArea`; DS-001 §8.6 names `sap.fe.macros.Field`. If deliberate, amend DS-001 instead.
+**Severity: low.**
+
+**26. OPEN — The unset Ships UI state is conveyed by colour alone.** The checkbox shows only an orange
+2px border (`sapMCbWarn`, `rgb(221,97,0)`, 3.4:1), no text, and row inputs carry no required marker.
+TH-001 §5.4's "nothing by colour alone" principle; DS-001 §8.6 (2026-12-08 amendment) now rules the
+cue. **Severity: low.**
+
+**27. OPEN — The value-state popup has a 12px radius.** Duplicate-ID popup (`sapMValueStateMessage`)
+computes `border-radius: 12px`; TH-001 §7 rules 0 on all containers. The inherited CSS sets none of
+the property it reads — owed upstream, TH-001 §7 and §13.2. **Severity: low.**
+
+**28. OPEN (suggestion) — Refusals never name the row or field.** The empty-row refusal reads "Not saved:
+The request could not be processed" (item 18's 500). Validate empty rows and missing required fields
+client-side, with row-level value states naming the field; DS-001 §8.6 now rules the treatment.
+**Severity: low.**
+
+**29. OPEN (suggestion) — Every refusal and save opens a box titled "Warning".** `Messaging.showWarning`
+is the dialog's only path, so a refusal reads as a warning. DS-001 §8.6 now rules refusals inline and
+a clean save as a toast. **Severity: low.**
+
+**30. OPEN (suggestion) — Plan mode prefills Sprint Name "Sprint" and Branch "sprint/Sprint".** Easy to
+save unchanged; the header then shows "Sprint" beside "Sprint One". In Add Story mode the target
+Select is labelled "Sprint" and lists "Sprint", which is ambiguous. **Severity: low.**
+
+**31. OPEN (suggestion) — The title repeats the mode switch, and the open-work list has no caption.** "Plan
+Sprint" heads a "Plan Sprint | Add Story" switch; the on-open list of story refs and sprint names does
+not say what it lists. **Severity: low.**
+
+**32. OPEN (suggestion) — Focus stays on the old segment after a mode switch.** The focus ring sits on
+the previous segment while the new one is selected, and the selected segment is the paler one. Not
+measured numerically. **Severity: low.**
 
 ---
 
@@ -2493,7 +2566,7 @@ stores them under the user's home directory, which the bridge cannot access.
 | `Project Tracker/design/BUILD_PLAN.md`                   | BP-001 — the story list, story zero, the sprint plan, the definition of done, per-story test obligations, cross-story contracts, the deferred change docket, progress tracking and enforcement. **Approved.**                                                     |
 | `Project Tracker/design/BUILD_PLAN.md` §4                | Story zero — the eight things three documents assigned to "the first build story", each resolved to `S-00` or to a named human prerequisite.                                                                                                                      |
 | `Project Tracker/design/BUILD_PLAN.md` §12               | The deferred change docket — eight owed changes, four of them sharing one unblocking event that is downstream of this plan.                                                                                                                                       |
-| `Project Tracker/design/DECISIONS_LOG.md`                | D-01 … D-273 with full rationale. (`IDEATE_KICKOFF.md` was scratch — absorbed and deleted 2026-07-26.)                                                                                                                                                            |
+| `Project Tracker/design/DECISIONS_LOG.md`                | D-01 … D-278 with full rationale. (`IDEATE_KICKOFF.md` was scratch — absorbed and deleted 2026-07-26.)                                                                                                                                                            |
 | `Standards (Documents)/METHODOLOGY_BLUEPRINT.md`         | The methodology→tooling map. **§7 is partly superseded** — the module is real, not a generator, and it writes rather than only reads.                                                                                                                             |
 | `Financial Planner/design/`                              | The artifact set this module's design phase mirrors.                                                                                                                                                                                                              |
 | `Financial Planner/design/DESIGN_PHASE_TIMELINE.md`      | How the design phase actually ran, step by step.                                                                                                                                                                                                                  |

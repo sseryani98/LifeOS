@@ -717,6 +717,13 @@ Three consequences, each deliberate:
 > `GET ProjectView?$expand=initiatives($expand=milestones)` per read and D-271's bound actions. Verb
 > calls are arrange steps; FUT-013 asserts through `start_stage` and `next_action`.
 
+> **`SPEC-06`'s split, ruled 2026-12-08 (D-277):** FUT-012 is the Browser FUT, an OPA5 journey under
+> D-261, and its positions are also read at OData. FUT-014 is Protocol. The other 13 are OData (B),
+> writing through D-276's `planSprint` and `addStory` actions. FUT-004's notice is the
+> `priorSprintOpenWork` read, and its warning is the `sap-messages` entry. FUT-009 and FUT-013 run
+> `plan_sprint` in-process against the same `cds.test` server, because their verb leg is the subject
+> under test. Every other verb call is an arrange step.
+
 **Two findings the table makes unavoidable.**
 
 **The script tier holds 59 of 181 — the largest single destination until `SPEC-02` FUT-019 put verb
