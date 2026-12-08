@@ -27,10 +27,11 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 | H-19 | Backup and restore drill                     | Open   |
 | H-20 | Tests for the shared linters                 | Open   |
 | H-21 | Comment-quality gate                         | Open   |
+| H-22 | Cut the token cost of /commit-diff           | Open   |
 
 ## Prioritization
 
-**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-21 before
+**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-22 before
 starting any. Proposed scoring, not yet agreed: value (what it stops or shows), effort, and what
 it unblocks. H-10 measures whether the others worked, which is a case for doing it early.
 
@@ -582,3 +583,52 @@ it is built.
 - Scope: source comments only, or JSDoc in tests too (`lint:test-data` already requires a why
   there).
 - Its score under H-10: seeded bad comments give a recall number, the same way as seeded defects.
+
+## H-22 Cut the token cost of /commit-diff
+
+**Gap.** Sandro observed (2026-12-08) that `/commit-diff` spends about 100K tokens to write one
+commit message. The figure is his observation; nothing has measured where the tokens go.
+
+**Likely causes, from reading the skill, not measured:**
+
+- **The bundle is large by design.** The driver emits up to 90K characters of diff plus the last
+  8 commit messages, and the skill quotes a real bundle at about 59KB.
+- **The drafting subagent pays full start-up context.** A fresh Haiku agent loads the CLAUDE.md
+  chain, the coding standards, memory and the tool schemas before it reads the bundle, and none
+  of that helps it write a commit message. It then pays for it again on each of its turns (read
+  the bundle, write the file, reply).
+- **The diff is the wrong input for the why.** The skill itself says Haiku "saw the diff, not the
+  intent", so the main agent rewrites the rationale sentence anyway.
+
+**Proposed, not decided:**
+
+- **A. Measure first.** One run with token counts split into subagent start-up, bundle and
+  turns. H-10 stores it. Pick between B, C and D on that split.
+- **B. The session that did the work writes the message.** It already holds the why. The driver
+  gives it the diffstat and the exemplars only, and still validates and commits. No subagent and
+  no diff. A cold session, with no memory of the change, falls back to C.
+- **C. Draft outside the agent harness.** The driver calls Haiku directly with the bundle and
+  the prompt: one request, no start-up context, no tools. Same idea as H-13, and it fits the
+  H-14 orchestrator.
+- **D. Shrink the bundle.** Three exemplars instead of eight, hunk headers and changed symbol
+  names instead of full hunks, and test data, design docs and generated files as names only.
+
+**Plan (recommended order, 2026-12-08; not yet approved):**
+
+1. **Measure one run** (A) on a real mid-size commit: tokens for subagent start-up, bundle and
+   turns. Record the split in this entry.
+2. **Warm path** (B). Add a driver mode that emits the diffstat and three exemplars only. The
+   skill tells the session that made the change to write the message from that and its own
+   knowledge of the why. `check` and `commit` stay as they are.
+3. **Cold path.** The skill picks it when the session did not make the change. It keeps the
+   Haiku subagent on the shrunk bundle (D) until the direct call (C) is decided.
+4. **Refresh the skill text** in the same change: trailer from the harness, scopes for every
+   module.
+5. **Measure again** on the same commit and record before and after. Done when the warm path
+   costs under a tenth of the first measurement and the driver still refuses a bad message.
+
+**Open:**
+
+- Whether a direct model call from the driver is acceptable (API key, cost outside the plan).
+- The skill is stale in places and needs a pass in the same change: its prompt pins an old
+  model name in the trailer, and its scope list names Financial Planner areas only.
