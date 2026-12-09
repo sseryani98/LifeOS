@@ -971,7 +971,7 @@ is which is this section's whole job.** _Annotated 2026-12-08:_ §17.1 now lists
 
 | Rule                                                            | Script                           | Status                                                                                                         |
 | --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| The `{data,support,tests}` contract (§12)                       | `lint:test-structure`            | **Live** — runs in this module's 23-linter block                                                               |
+| The `{data,support,tests}` contract (§12)                       | `lint:test-structure`            | **Live** — runs in this module's 24-linter block                                                               |
 | Imports + AAA, no inline payloads, one-line JSDoc (§11)         | `lint:test-data`                 | **Live**                                                                                                       |
 | No CQL in a spec (§11)                                          | `lint:test-cql`                  | **Live**                                                                                                       |
 | The coverage **numbers** (§13.1)                                | `jest` `coverageThreshold`       | **Live** — `test` script and `coverageThreshold` since `S-00`                                                  |

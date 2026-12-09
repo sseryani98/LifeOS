@@ -196,7 +196,6 @@
                     <uxap:ObjectPageSubSection
                         id="idNextActionObjectPageSubSection"
                         title="{i18n>nextActionTitle}"
-                        titleUppercase="false"
                         showTitle="false"
                     >
                         <VBox id="idNextActionVBox">
@@ -271,7 +270,6 @@
                     <uxap:ObjectPageSubSection
                         id="idTaskQueueObjectPageSubSection"
                         title="{i18n>taskQueueTitle}"
-                        titleUppercase="false"
                         showTitle="false"
                     >
                         <macros:Table
@@ -327,7 +325,6 @@
                     <uxap:ObjectPageSubSection
                         id="idRecentCompletionsObjectPageSubSection"
                         title="{i18n>recentCompletionsTitle}"
-                        titleUppercase="false"
                         showTitle="false"
                     >
                         <macros:Table
@@ -344,6 +341,14 @@
                     </uxap:ObjectPageSubSection>
                 </uxap:subSections>
             </uxap:ObjectPageSection>
+            <core:Fragment
+                fragmentName="com.lifeos.projecttracker.projectview.view.ChainSection"
+                type="XML"
+            />
+            <core:Fragment
+                fragmentName="com.lifeos.projecttracker.projectview.view.RegistersSection"
+                type="XML"
+            />
         </uxap:sections>
     </uxap:ObjectPageLayout>
 </mvc:View>

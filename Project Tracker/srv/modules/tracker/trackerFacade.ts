@@ -42,8 +42,18 @@ export class TrackerFacade extends BaseFacade {
     this._registerReadDerivations();
   }
 
-  /** Registers the handlers that run once a row has been created. */
+  /** A Defect is numbered before its create, a story's chain built after. */
   private _registerCreateEffects(): void {
+    this.srv.before(
+      "CREATE",
+      ENTITIES.DEFECT,
+      this.wrapHandler(
+        this._handleCreateDefect,
+        "before-CREATE",
+        "Defects",
+        "tracker.handler.failed",
+      ),
+    );
     this.srv.after(
       "CREATE",
       ENTITIES.MILESTONE,
@@ -237,6 +247,14 @@ export class TrackerFacade extends BaseFacade {
       Array.isArray(rows) ? rows : [rows],
       req,
     );
+
+  /**
+   * Numbers every Defect a create carries without one.
+   * @param req Request carrying the Defect payload.
+   * @returns Resolves once every row carries its number.
+   */
+  private _handleCreateDefect = (req: cds.Request): Promise<void> =>
+    this.service.applyDefectNumbers(req);
 
   /**
    * Applies the Defect scope rule.

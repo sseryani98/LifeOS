@@ -38,7 +38,7 @@
 | **Deferred docket**    | **Eight items.** Four share one unblocking event, and it is **downstream of `PT-W3`** (D-206)                                                                                     |
 | **Progress tracking**  | **None.** `PLAN.md` §8's session log is the record. This module does not track itself in slice 1 (D-207)                                                                          |
 | **Risks**              | **None assigned.** R4, R7 and R10 gain a story, a sprint and a FUT for the first time; R11 is docketed (D-209)                                                                    |
-| **Enforcement**        | The four gate commands and the **23** `lint:*` scripts. **The story cut, the order, the boundaries, the contracts and the definition of done are enforced by nothing** (§15)      |
+| **Enforcement**        | The four gate commands and the **24** `lint:*` scripts. **The story cut, the order, the boundaries, the contracts and the definition of done are enforced by nothing** (§15)      |
 
 ---
 

@@ -217,7 +217,7 @@ in the existing shell**, not its own shell. Measured on disk this session:
 | Measurement                                       | Value                                                                                                                                                                                                                                                      |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Financial Planner/app/` directories              | **6** — `admin-master-data`, `connection-manager`, `csv-import-wizard`, `transactions`, `shell`, `shared`: **4** hosted app components, **1** shell, **1** shared library                                                                                  |
-| `Financial Planner/app/index.html` resource roots | **7** (`:19-25`), all **relative** (`./…`)                                                                                                                                                                                                                 |
+| `Financial Planner/app/index.html` resource roots | **8** (`:19-26`), all **relative** (`./…`)                                                                                                                                                                                                                 |
 | UI5 runtime                                       | `https://ui5.sap.com/1.136.16/resources/sap-ui-core.js` (`:17`) — pinned **1.136.16**, matched by `minUI5Version` in **5 of the 6** manifests under `app/` — the sixth is `app/shared/manifest.json`, a `"type": "library"` with no `sap.ui5` block at all |
 | `app/shell/constants.ts` (`NAV_CONFIG`)          | **18** entries, counted as object-literal keys, mapping to **4** distinct components                                                                                                                                                                       |
 | `app/shell/view/App.view.xml`                     | **2** top-level nav groups (Transactions, Admin) and **18** leaf entries                                                                                                                                                                                   |
@@ -237,7 +237,7 @@ lives on.
 
 Measured: the shell is namespaced `com.financialplanner.shell` throughout — `app/shell/manifest.json:3`,
 `app/shell/package.json:2`, `app/shell/Component.ts:8`, `app/shell/tsconfig.json:10`, and both
-references in `app/index.html` (`:19`, `:48`). Nothing outside Financial Planner references it.
+references in `app/index.html` (`:19`, `:49`). Nothing outside Financial Planner references it.
 
 **Ruling: the shell stays where it is.** Project Tracker registers its component into
 `Financial Planner/app/index.html`'s resource roots and into `NavConfig.ts`.

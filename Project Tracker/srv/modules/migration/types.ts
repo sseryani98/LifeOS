@@ -87,6 +87,7 @@ export interface MilestoneInsertRow extends InsertRow {
 
 /** One Defect row, as the register rules judge it before the write. */
 export interface DefectInsertRow extends InsertRow {
+  number: number;
   milestone_ID: string | null;
   initiative_ID: string | null;
   status_code: string;

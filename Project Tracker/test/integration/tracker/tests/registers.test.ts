@@ -251,6 +251,24 @@ describe("registers", () => {
     expect(defect.initiative_ID).toBe(world.initiativeId);
   });
 
+  /** Logged at any scope, a defect still takes its workspace's next number. */
+  it("numbers each logged defect one past the workspace's highest", async () => {
+    const first = expectSuccess(
+      await logDefect.run(context, { story: STORY_REFERENCE, ...DEFECT_INPUT }),
+    );
+    const second = expectSuccess(
+      await logDefect.run(context, {
+        workspace: WORLD.WORKSPACE.slug,
+        ...DEFECT_WITHOUT_REFERENCES,
+      }),
+    );
+
+    expect([
+      (await readDefectById(first.defectId as string)).number,
+      (await readDefectById(second.defectId as string)).number,
+    ]).toEqual([1, 2]);
+  });
+
   /** A decision with no inner target belongs to the workspace itself, which is a legal target. */
   it("records a decision against the workspace, the sprint and a story", async () => {
     const onWorkspace = expectSuccess(

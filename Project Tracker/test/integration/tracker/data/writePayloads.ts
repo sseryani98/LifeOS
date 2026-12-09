@@ -93,6 +93,9 @@ export const ORPHAN_DEFECT = {
   description: "No story and no sprint carries it.",
 } as const;
 
+/** Below the sequence's first number, which no workspace ever issues. */
+export const NON_POSITIVE_DEFECT_NUMBER = 0;
+
 /** A test run with neither of the two links a run must carry one of. */
 export const ORPHAN_TEST_RUN = {
   total: 1,

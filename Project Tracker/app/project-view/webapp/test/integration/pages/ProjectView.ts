@@ -2,9 +2,19 @@
 // component. FE generates the tables' inner ids, so a table is found by view,
 // type and the header the page declares, never by an FE-internal id.
 
+import type ColumnListItem from "sap/m/ColumnListItem";
+import type CustomListItem from "sap/m/CustomListItem";
 import type Dialog from "sap/m/Dialog";
+import type HBox from "sap/m/HBox";
+import type List from "sap/m/List";
 import type ObjectAttribute from "sap/m/ObjectAttribute";
 import type ObjectStatus from "sap/m/ObjectStatus";
+import type Panel from "sap/m/Panel";
+import type Select from "sap/m/Select";
+import type Table from "sap/m/Table";
+import type Text from "sap/m/Text";
+import type VBox from "sap/m/VBox";
+import type JSONModel from "sap/ui/model/json/JSONModel";
 import type MacroTable from "sap/fe/macros/Table";
 import type Control from "sap/ui/core/Control";
 import type UI5Element from "sap/ui/core/Element";
@@ -27,12 +37,18 @@ import Properties from "sap/ui/test/matchers/Properties";
 import PropertyStrictEquals from "sap/ui/test/matchers/PropertyStrictEquals";
 
 import {
+  JOURNEY_CHAIN,
   JOURNEY_FOCUS,
   JOURNEY_PAGE,
   JOURNEY_PLANNING,
 } from "../../data/constants";
 import { buildControlWait, buildControlsWait } from "../../support/opaWaitFor";
-import type { JourneyStoryRow } from "../../support/types";
+import type {
+  ChainHeaderFacts,
+  ChainSubtaskRow,
+  ChainTaskRow,
+  JourneyStoryRow,
+} from "../../support/types";
 
 /**
  * Waits for the page's table with the given header, then runs next on it.
@@ -350,6 +366,86 @@ const readSprintStoryIds = (
     });
 };
 
+/**
+ * Reads the chain table's stage rows as they render, cell by cell.
+ * @param table the chain's stage table
+ * @returns one entry per stage row, in row order
+ */
+const readChainTaskRows = (table: Table): ChainTaskRow[] =>
+  table.getItems().map(item => {
+    const cells = (item as ColumnListItem).getCells();
+    const stage = (cells[1] as VBox).getItems();
+    return {
+      position: (cells[0] as Text).getText(),
+      stage: (stage[0] as Text).getText(),
+      described: (stage[1] as Text).getText() !== "",
+      kind: (cells[2] as ObjectStatus).getText(),
+      status: (cells[3] as ObjectStatus).getText(),
+      driver: (cells[4] as Text).getText(),
+    };
+  });
+
+/**
+ * Reads the workflow steps nested in each stage row; a hidden list holds none.
+ * @param table the chain's stage table
+ * @param driver a driver text no step row may show
+ * @returns one list per stage row, in row order
+ */
+const readChainSubtaskRows = (
+  table: Table,
+  driver: string,
+): ChainSubtaskRow[][] =>
+  table.getItems().map(item => {
+    const stage = ((item as ColumnListItem).getCells()[1] as VBox).getItems();
+    const list = stage[2] as List;
+    if (!list.getVisible()) return [];
+    return list.getItems().map(step => {
+      const parts = ((step as CustomListItem).getContent()[0] as HBox).getItems();
+      const named = (parts[1] as VBox).getItems();
+      const texts = step
+        .findAggregatedObjects(true, control => control.isA("sap.m.Text"))
+        .map(control => (control as Text).getText());
+      return {
+        position: (parts[0] as Text).getText(),
+        step: (named[0] as Text).getText(),
+        described: (named[2] as Text).getText() !== "",
+        status: (named[1] as ObjectStatus).getText(),
+        showsDriver: texts.includes(driver),
+      };
+    });
+  });
+
+/**
+ * Waits until the table reads as expected before asserting, since it renders
+ * after the read lands.
+ * @param opa the running page object
+ * @param read reads the table into comparable rows
+ * @param expected the rows the table must render
+ * @param label what is read, for the messages
+ */
+const checkChainTable = (
+  opa: Opa5,
+  read: (table: Table) => unknown,
+  expected: unknown,
+  label: string,
+): void => {
+  const holdsRows = (control: UI5Element): boolean =>
+    JSON.stringify(read(control as Table)) === JSON.stringify(expected);
+  opa.waitFor(
+    buildControlWait(
+      {
+        id: JOURNEY_CHAIN.TABLE_ID,
+        viewName: JOURNEY_PAGE.VIEW_NAME,
+        matchers: [holdsRows],
+        errorMessage: `The chain never rendered the expected ${label}`,
+      },
+      control => {
+        Opa5.assert.deepEqual(read(control as Table), expected, `The chain renders its ${label}`);
+      },
+    ),
+  );
+};
+
 Opa5.createPageObjects({
   onTheProjectViewPage: {
     actions: {
@@ -510,8 +606,152 @@ Opa5.createPageObjects({
           errorMessage: "Save Focus could not be pressed",
         });
       },
+      selectChainStory(this: Opa5, storyRef: string): void {
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_CHAIN.SELECT_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              actions: new Press(),
+              errorMessage: "The chain's story picker could not be opened",
+            },
+            select => {
+              this.waitFor({
+                controlType: "sap.ui.core.Item",
+                searchOpenDialogs: true,
+                // Both are matchers at runtime; their typing omits that.
+                matchers: [
+                  new Ancestor(select) as unknown as Matcher,
+                  new Properties({ key: storyRef }) as unknown as Matcher,
+                ],
+                actions: new Press(),
+                errorMessage: `The story "${storyRef}" could not be picked`,
+              });
+            },
+          ),
+        );
+      },
     },
     assertions: {
+      checkChainStory(
+        this: Opa5,
+        storyRef: string,
+        stories: readonly string[],
+      ): void {
+        checkProperty(this, JOURNEY_CHAIN.SELECT_ID, "selectedKey", storyRef);
+        checkProperty(this, JOURNEY_CHAIN.HEADER_PANEL_ID, "headerText", storyRef);
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_CHAIN.SELECT_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              errorMessage: "The chain's story picker did not render",
+            },
+            select => {
+              Opa5.assert.deepEqual(
+                (select as Select).getItems().map(item => item.getKey()),
+                stories,
+                "The picker offers every story of the workspace",
+              );
+            },
+          ),
+        );
+        checkHidden(
+          this,
+          JOURNEY_CHAIN.READ_FAILED_STRIP_ID,
+          "The chain read failure strip",
+        );
+      },
+      checkChainReadWhole(this: Opa5, stagesPerStory: readonly string[]): void {
+        // One page read holds every story's chain.
+        const readStages = (control: UI5Element): string[] =>
+          (
+            (control.getModel(JOURNEY_CHAIN.MODEL) as JSONModel).getProperty(
+              "/page/initiatives",
+            ) as { milestones: { storyId: string; tasks: unknown[] }[] }[]
+          )
+            .flatMap(initiative => initiative.milestones)
+            .map(story => `${story.storyId}:${story.tasks.length}`)
+            .sort();
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_CHAIN.SELECT_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              errorMessage: "The chain's story picker did not render",
+            },
+            select => {
+              Opa5.assert.deepEqual(
+                readStages(select),
+                stagesPerStory,
+                "The page read carries every story's chain",
+              );
+            },
+          ),
+        );
+      },
+      checkChainHeader(
+        this: Opa5,
+        facts: ChainHeaderFacts,
+        titles: readonly string[],
+      ): void {
+        checkProperty(this, JOURNEY_CHAIN.HEADER_PANEL_ID, "headerText", facts.storyRef);
+        checkProperty(this, JOURNEY_CHAIN.TYPE_ID, "text", facts.type);
+        checkProperty(this, JOURNEY_CHAIN.DESCRIPTION_ID, "text", facts.description);
+        checkProperty(this, JOURNEY_CHAIN.SHIPS_UI_ID, "text", facts.shipsUi);
+        checkProperty(this, JOURNEY_CHAIN.TASK_COUNT_ID, "text", facts.taskCount);
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_CHAIN.HEADER_PANEL_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              errorMessage: "The chain header did not render",
+            },
+            panel => {
+              Opa5.assert.deepEqual(
+                (panel as Panel)
+                  .getContent()
+                  .map(
+                    control =>
+                      (control as ObjectAttribute).getTitle?.() ??
+                      control.getMetadata().getName(),
+                  ),
+                titles,
+                "The chain header states its facts and no derived status",
+              );
+            },
+          ),
+        );
+      },
+      checkChainTaskRows(this: Opa5, rows: readonly ChainTaskRow[]): void {
+        checkChainTable(this, readChainTaskRows, rows, "stage rows");
+      },
+      checkChainSubtaskRows(
+        this: Opa5,
+        rows: readonly (readonly ChainSubtaskRow[])[],
+      ): void {
+        checkChainTable(
+          this,
+          table => readChainSubtaskRows(table, JOURNEY_CHAIN.BUILD_DRIVER),
+          rows,
+          "workflow steps",
+        );
+      },
+      checkChainNeverRecorded(this: Opa5): void {
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_CHAIN.NEVER_RECORDED_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              errorMessage: "The never-recorded state never showed",
+            },
+            () => {
+              Opa5.assert.ok(true, "The chain reads as never recorded");
+            },
+          ),
+        );
+        checkHidden(this, JOURNEY_CHAIN.TABLE_ID, "The chain's stage table");
+      },
       checkCompletionDialogClosed(this: Opa5): void {
         checkDialogOpen(this, JOURNEY_PAGE.COMPLETION_DIALOG_ID, false);
       },

@@ -1,5 +1,11 @@
 import I18n from "com/lifeos/shared/I18n";
+import ChainStorySelector from "com/lifeos/projecttracker/projectview/model/ChainStorySelector";
 import {
+  ACTOR_ORIGIN,
+  CHAIN,
+  DEFECT_NUMBER,
+  DEFECT_SEVERITY,
+  DEFECT_STATUS,
   GATE_COLOR,
   HEALTH_BAND,
   INITIATIVE_STATUS,
@@ -11,12 +17,141 @@ import type ManagedObject from "sap/ui/base/ManagedObject";
 import DateFormat from "sap/ui/core/format/DateFormat";
 
 /**
- * Code-to-display formatters the header, the next-action card and the queue
- * share, so a code renders the same everywhere. Referenced from the view via core:require;
- * the text formatters need the control for the i18n lookup, so the view must
- * reference them as `formatter.formatXxxText.bind($control)`.
+ * Text formatters read i18n through the control: bind them in the view as
+ * `formatter.formatXxxText.bind($control)`, or the lookup fails.
  */
 export default {
+  /**
+   * Icon per actor kind, so human and machine differ without colour.
+   * @param actorKind The row's actor's kind code, never the event kind.
+   * @returns The icon URI.
+   */
+  formatActorIcon(actorKind: string): string {
+    return actorKind === ACTOR_ORIGIN.HUMAN_KIND
+      ? ACTOR_ORIGIN.ICON.HUMAN
+      : ACTOR_ORIGIN.ICON.MACHINE;
+  },
+
+  /**
+   * Only a human row is highlighted.
+   * @param actorKind The row's actor's kind code, never the event kind.
+   * @returns The value state.
+   */
+  formatActorState(actorKind: string): string {
+    return actorKind === ACTOR_ORIGIN.HUMAN_KIND
+      ? ACTOR_ORIGIN.STATE.HUMAN
+      : ACTOR_ORIGIN.STATE.MACHINE;
+  },
+
+  /**
+   * Reads the actor, never the event kind: one kind has human and agent
+   * writers, so the kind would misfile one of them.
+   * @param actorKind The row's actor's kind code, never the event kind.
+   * @returns The label.
+   */
+  formatActorText(this: ManagedObject, actorKind: string): string {
+    return I18n.getText(
+      this,
+      actorKind === ACTOR_ORIGIN.HUMAN_KIND
+        ? ACTOR_ORIGIN.TEXT_KEY.HUMAN
+        : ACTOR_ORIGIN.TEXT_KEY.MACHINE,
+    );
+  },
+
+  /**
+   * Story first, in the form the chain is selected by, so the Scope link
+   * opens it. Else the sprint, else the workspace.
+   * @param slug The workspace slug.
+   * @param storyId The linked story's ID, if any.
+   * @param initiativeName The linked sprint's name, if any.
+   * @returns The scope.
+   */
+  formatDefectScope(
+    slug: string,
+    storyId: string | null,
+    initiativeName: string | null,
+  ): string {
+    if (storyId) return ChainStorySelector.formatStoryReference(slug, storyId);
+    return initiativeName ?? slug;
+  },
+
+  /**
+   * Stored bare, padded only here to match the planner's log.
+   * @param value The stored number, absent when a read left it out.
+   * @returns The display form, or "" for no number.
+   */
+  formatDefectNumber(value: number | null | undefined): string {
+    if (typeof value !== "number") return "";
+    return (
+      DEFECT_NUMBER.PREFIX +
+      String(value).padStart(DEFECT_NUMBER.DIGITS, DEFECT_NUMBER.PAD)
+    );
+  },
+
+  /**
+   * Icon per tier, so severity reads without colour.
+   * @param severity The severity code.
+   * @returns The icon URI, or "" for a code no tier holds.
+   */
+  formatDefectSeverityIcon(severity: string | null): string {
+    return DEFECT_SEVERITY.ICON[String(severity)] ?? "";
+  },
+
+  /**
+   * Maps a Defect severity to its tier's value state.
+   * @param severity The severity code.
+   * @returns The value state; neutral for a code no tier holds.
+   */
+  formatDefectSeverityState(severity: string | null): string {
+    return DEFECT_SEVERITY.STATE[String(severity)] ?? "None";
+  },
+
+  /**
+   * Severity label; an unknown code borrows no tier's word.
+   * @param severity The severity code.
+   * @returns The label, or "" for a code no tier holds.
+   */
+  formatDefectSeverityText(this: ManagedObject, severity: string | null): string {
+    return I18n.getText(this, DEFECT_SEVERITY.TEXT_KEY[String(severity)] ?? "");
+  },
+
+  /**
+   * Maps a Defect status to its icon, so the status reads without colour.
+   * @param status The status code.
+   * @returns The icon URI, or "" for none.
+   */
+  formatDefectStatusIcon(status: string | null): string {
+    return DEFECT_STATUS.ICON[String(status)] ?? "";
+  },
+
+  /**
+   * Maps a Defect status to its value state; only Open is highlighted.
+   * @param status The status code.
+   * @returns The value state.
+   */
+  formatDefectStatusState(status: string | null): string {
+    return DEFECT_STATUS.STATE[String(status)] ?? "None";
+  },
+
+  /**
+   * Maps a Defect status to its label; an unknown code reads as neither status.
+   * @param status The status code.
+   * @returns The label, or "" for an unknown code.
+   */
+  formatDefectStatusText(this: ManagedObject, status: string | null): string {
+    return I18n.getText(this, DEFECT_STATUS.TEXT_KEY[String(status)] ?? "");
+  },
+
+  /**
+   * Says so when no rationale was recorded, or the blank looks like a field
+   * the page failed to load.
+   * @param rationale The decision's rationale, null when the source had none.
+   * @returns The rationale, or the not-recorded text.
+   */
+  formatRationaleText(this: ManagedObject, rationale: string | null): string {
+    return rationale ?? I18n.getText(this, CHAIN.RATIONALE_NOT_RECORDED);
+  },
+
   /**
    * Names the sprint a run describes and the day it ran, so an old run never
    * reads as today's.
@@ -174,7 +309,7 @@ export default {
   },
 
   /**
-   * Maps an open stage's status to its icon, reading anything else as Not Started.
+   * Stage status icon; an unknown status reads as Not Started.
    * @param status The stage status code.
    * @returns The icon URI.
    */
@@ -183,7 +318,7 @@ export default {
   },
 
   /**
-   * Maps an open stage's status to its value state; only In Progress is highlighted.
+   * Maps a stage's status to its value state; Not Started is not highlighted.
    * @param status The stage status code.
    * @returns The value state.
    */
@@ -192,7 +327,7 @@ export default {
   },
 
   /**
-   * Maps an open stage's status to its label, reading anything else as Not Started.
+   * Stage status label; an unknown status reads as Not Started.
    * @param status The stage status code.
    * @returns The label.
    */

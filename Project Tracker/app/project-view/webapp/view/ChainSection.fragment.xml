@@ -1,0 +1,229 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:uxap="sap.uxap"
+>
+    <uxap:ObjectPageSection
+        id="idChainObjectPageSection"
+        title="{i18n>chainSectionTitle}"
+        titleUppercase="false"
+    >
+        <uxap:subSections>
+            <uxap:ObjectPageSubSection
+                id="idChainObjectPageSubSection"
+                title="{i18n>chainSectionTitle}"
+                showTitle="false"
+            >
+                <VBox id="idChainVBox">
+                    <Select
+                        id="idStoriesChainSelect"
+                        selectedKey="{chain>/storyRef}"
+                        items="{ path: 'chain>/stories', templateShareable: false }"
+                        visible="{= !!${chain>/storyRef} }"
+                        change=".onSelectChainStoryChange"
+                    >
+                        <core:Item
+                            key="{chain>}"
+                            text="{chain>}"
+                        />
+                    </Select>
+                    <Text
+                        id="idTheWorkspaceHoldsNoStoryYetText"
+                        text="{i18n>chainNoStory}"
+                        visible="{= !!${chain>/page} &amp;&amp; !${chain>/storyRef} }"
+                    />
+                    <Panel
+                        id="idChainHeaderPanel"
+                        headerText="{chain>/storyRef}"
+                        visible="{= !!${chain>/milestone} }"
+                    >
+                        <ObjectAttribute
+                            id="idFricewTypeCodeChainObjectAttribute"
+                            title="{i18n>chainType}"
+                            text="{chain>/milestone/fricewType_code}"
+                        />
+                        <ObjectAttribute
+                            id="idDescriptionChainObjectAttribute"
+                            title="{i18n>chainDescription}"
+                            text="{chain>/milestone/description}"
+                        />
+                        <ObjectAttribute
+                            id="idChainShipsUiObjectAttribute"
+                            title="{i18n>chainShipsUi}"
+                            text="{= ${chain>/milestone/shipsUi} ? ${i18n>chainShipsUiYes} : ${i18n>chainShipsUiNo} }"
+                        />
+                        <ObjectAttribute
+                            id="idChainTaskCountObjectAttribute"
+                            title="{i18n>chainTaskCount}"
+                            text="{= ${chain>/milestone/tasks}.length }"
+                        />
+                    </Panel>
+                    <VBox
+                        id="idChainNeverRecordedVBox"
+                        class="sapUiSmallMarginTopBottom"
+                        visible="{= !!${chain>/milestone} &amp;&amp; ${chain>/milestone/tasks}.length === 0 }"
+                    >
+                        <Title
+                            id="idChainNeverRecordedTitle"
+                            text="{i18n>chainNeverRecordedTitle}"
+                            level="H5"
+                        />
+                        <Text text="{i18n>chainNeverRecorded}" />
+                    </VBox>
+                    <MessageStrip
+                        id="idTheChainCouldNotBeReadMessageStrip"
+                        text="{i18n>chainReadFailed}"
+                        type="Error"
+                        showIcon="true"
+                        visible="{= ${chain>/failed} === true }"
+                    />
+                    <Table
+                        id="idTasksChainTable"
+                        contextualWidth="Auto"
+                        items="{ path: 'chain>/milestone/tasks', templateShareable: false }"
+                        visible="{= !!${chain>/milestone} &amp;&amp; ${chain>/milestone/tasks}.length > 0 }"
+                    >
+                        <columns>
+                            <Column
+                                id="idPositionColumn"
+                                width="5rem"
+                            >
+                                <Text
+                                    id="idPositionText"
+                                    text="{i18n>columnPosition}"
+                                />
+                            </Column>
+                            <Column id="idStageColumn">
+                                <Text
+                                    id="idStageText"
+                                    text="{i18n>columnStage}"
+                                />
+                            </Column>
+                            <Column
+                                id="idKindColumn"
+                                width="9rem"
+                                minScreenWidth="688px"
+                                demandPopin="true"
+                            >
+                                <Text
+                                    id="idKindText"
+                                    text="{i18n>columnKind}"
+                                />
+                            </Column>
+                            <Column
+                                id="idStatusColumn"
+                                width="9rem"
+                            >
+                                <Text
+                                    id="idStatusText"
+                                    text="{i18n>columnStatus}"
+                                />
+                            </Column>
+                            <Column
+                                id="idDriverColumn"
+                                width="9rem"
+                                minScreenWidth="832px"
+                                demandPopin="true"
+                            >
+                                <Text
+                                    id="idDriverText"
+                                    text="{i18n>columnDriver}"
+                                />
+                            </Column>
+                            <Column
+                                id="idStartedColumn"
+                                width="11rem"
+                                minScreenWidth="1184px"
+                                demandPopin="true"
+                            >
+                                <Text
+                                    id="idStartedText"
+                                    text="{i18n>columnStarted}"
+                                />
+                            </Column>
+                            <Column
+                                id="idCompletedColumn"
+                                width="11rem"
+                                minScreenWidth="1184px"
+                                demandPopin="true"
+                            >
+                                <Text
+                                    id="idCompletedText"
+                                    text="{i18n>columnCompleted}"
+                                />
+                            </Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <Text text="{chain>position}" />
+                                <VBox>
+                                    <Text text="{chain>step/name}" />
+                                    <Text
+                                        text="{chain>step/description}"
+                                        class="sapUiTinyMarginTop"
+                                    />
+                                    <List
+                                        headerText="{i18n>chainSubtasks}"
+                                        items="{ path: 'chain>subtasks', templateShareable: false }"
+                                        visible="{= ${chain>subtasks}.length > 0 }"
+                                        class="sapUiSmallMarginTop"
+                                    >
+                                        <CustomListItem>
+                                            <HBox class="sapUiTinyMargin">
+                                                <Text
+                                                    text="{chain>position}"
+                                                    width="3rem"
+                                                >
+                                                    <layoutData>
+                                                        <FlexItemData shrinkFactor="0" />
+                                                    </layoutData>
+                                                </Text>
+                                                <VBox>
+                                                    <layoutData>
+                                                        <FlexItemData
+                                                            growFactor="1"
+                                                            minWidth="0"
+                                                        />
+                                                    </layoutData>
+                                                    <Text text="{chain>step/name}" />
+                                                    <ObjectStatus
+                                                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                                        text="{ path: 'chain>status_code', formatter: 'formatter.formatStatusText.bind($control)' }"
+                                                        state="{ path: 'chain>status_code', formatter: 'formatter.formatStatusState' }"
+                                                        icon="{ path: 'chain>status_code', formatter: 'formatter.formatStatusIcon' }"
+                                                    />
+                                                    <Text text="{chain>step/description}" />
+                                                </VBox>
+                                            </HBox>
+                                        </CustomListItem>
+                                    </List>
+                                </VBox>
+                                <ObjectStatus
+                                    core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                    text="{ path: 'chain>kind_code', formatter: 'formatter.formatKindText.bind($control)' }"
+                                    state="{ path: 'chain>kind_code', formatter: 'formatter.formatKindState' }"
+                                    icon="{ path: 'chain>kind_code', formatter: 'formatter.formatKindIcon' }"
+                                />
+                                <ObjectStatus
+                                    core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                    text="{ path: 'chain>status_code', formatter: 'formatter.formatStatusText.bind($control)' }"
+                                    state="{ path: 'chain>status_code', formatter: 'formatter.formatStatusState' }"
+                                    icon="{ path: 'chain>status_code', formatter: 'formatter.formatStatusIcon' }"
+                                />
+                                <Text text="{chain>step/driver}" />
+                                <Text
+                                    core:require="{ DateTimeOffset: 'sap/ui/model/odata/type/DateTimeOffset' }"
+                                    text="{ path: 'chain>startedAt', type: 'sap.ui.model.odata.type.DateTimeOffset' }"
+                                />
+                                <Text
+                                    core:require="{ DateTimeOffset: 'sap/ui/model/odata/type/DateTimeOffset' }"
+                                    text="{ path: 'chain>completedAt', type: 'sap.ui.model.odata.type.DateTimeOffset' }"
+                                />
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </VBox>
+            </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+    </uxap:ObjectPageSection>
+</core:FragmentDefinition>

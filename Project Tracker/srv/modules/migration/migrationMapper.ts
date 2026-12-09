@@ -98,7 +98,8 @@ export class MigrationMapper {
 
   /**
    * Maps one log row. The log names no story, so none is inferred, and its dash
-   * placeholder for "no resolution" loads as nothing.
+   * placeholder for "no resolution" loads as nothing. The log ID's number is
+   * kept, so old commits and reviews still cite the right defect.
    * @param defect The log row.
    * @param initiativeId The sprint it was logged against, absent when not loaded.
    * @param workspaceId The Workspace it belongs to.
@@ -110,6 +111,7 @@ export class MigrationMapper {
     workspaceId: string,
   ): DefectInsertRow {
     return {
+      number: Number(defect.id.slice(MIGRATION.DEFECT_ID_PREFIX.length)),
       severity_code: defect.severity,
       status_code: defect.status,
       title: DefectTitle.deriveFromDescription(defect.description),

@@ -14,11 +14,18 @@ using {
   com.lifeos.projecttracker.Workspace
 } from '../hierarchy/schema';
 
+// Not @mandatory: the create handler assigns `number`, so an unnumbered create
+// has to get through to it.
+@assert.unique : {number: [
+  workspace,
+  number
+]}
 @lifeos.sortKey: [
   'createdAt',
   'ID'
 ]
 entity Defect : cuid, managed {
+  number      : Integer not null                        @Common.Label: '{i18n>Defect.number}';
   severity    : Association to DefectSeverity not null  @mandatory  @Common.Label: '{i18n>Defect.severity}';
   status      : Association to DefectStatus not null    @mandatory  @Common.Label: '{i18n>Defect.status}';
   title       : String(200) not null                    @mandatory  @Common.Label: '{i18n>Defect.title}';

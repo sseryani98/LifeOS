@@ -16,7 +16,7 @@ not restated here, because three copies of it drifted apart within a day. The mo
 projection and an MCP verb server, plus a one-time migration (`srv/modules/migration/`, run by
 `npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
 `SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
-and `SPEC-07` (uncommitted, at Human Review).
+and `SPEC-07` (uncommitted; Human Review closed 2026-12-09, D-282).
 
 What this means concretely:
 
@@ -35,7 +35,7 @@ What this means concretely:
   — Validators 100/100, Services 90/85, verbs 90/85. `./scripts/**/*.ts` still has none, and lands
   with `SPEC-09` (D-215, D-224) — though a `.ts` now sits under that glob (`migrateFinancialPlanner.ts`,
   D-251) with no band yet.
-- **`npm run lint` checks real code now.** Twenty-four linters over `srv/`, `mcp/`, `scripts/`, `app/` and the
+- **`npm run lint` checks real code now.** Twenty-five linters over `srv/`, `mcp/`, `scripts/`, `app/` and the
   test tree. `mcp/` was invisible to four of them until `SPEC-01` added it (D-225) — and to ESLint
   itself until 2026-10-30, when the leg became `eslint .` (that claim was phantom until then).
 - **The verb server runs as its own process.** `npm run install-mcp` writes the gitignored
@@ -88,7 +88,7 @@ populated when it is not is the thing most likely to mislead the next agent here
   Standards (Technical + Linting)/
     eslint.config.mjs        The shared rules — this module's eslint.config.mjs re-exports them
     tsconfig.base.json       Shared compilerOptions — this module's tsconfig.json extends it
-    scripts/                 The 24 shared linters, called by path from the lint:* block
+    scripts/                 The 25 shared linters, called by path from the lint:* block
 .gitignore                   CAP generated output, coverage, local Postgres artifacts
 .cdsrc.json                  assert_integrity: 'DB' — without it code-list integrity is imaginary
 .env                         GITIGNORED. The Postgres role's password, and nothing else

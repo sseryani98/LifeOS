@@ -10,6 +10,8 @@ export const MIGRATION = {
   ACTIVITY_KIND: { MIGRATION: "migration", CHECKPOINT: "checkpoint" },
   // The board's own status for a finished story; anything else is created in Backlog.
   BOARD_DONE: "Done",
+  // The log's defect IDs are this prefix plus a zero-padded number.
+  DEFECT_ID_PREFIX: "D-",
   // The log's placeholder for an empty Resolution cell.
   RESOLUTION_PLACEHOLDER: "—",
   // Sprints and stories are positioned in board order, gapped so a later insert fits between.

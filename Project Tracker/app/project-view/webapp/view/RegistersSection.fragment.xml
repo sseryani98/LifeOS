@@ -1,0 +1,200 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:uxap="sap.uxap"
+>
+    <uxap:ObjectPageSection
+        id="idRegistersObjectPageSection"
+        title="{i18n>registersSectionTitle}"
+        titleUppercase="false"
+    >
+        <uxap:subSections>
+            <uxap:ObjectPageSubSection
+                id="idDefectsObjectPageSubSection"
+                title="{i18n>defectsTitle}"
+            >
+                <Table
+                    id="idDefectsTable"
+                    items="{ path: 'chain>/page/defects', templateShareable: false }"
+                >
+                    <columns>
+                        <Column
+                            id="idDefectIdColumn"
+                            width="5rem"
+                        >
+                            <Text
+                                id="idIDText"
+                                text="{i18n>columnDefectId}"
+                            />
+                        </Column>
+                        <Column
+                            id="idSeverityColumn"
+                            width="7rem"
+                        >
+                            <Text
+                                id="idSeverityText"
+                                text="{i18n>columnSeverity}"
+                            />
+                        </Column>
+                        <Column
+                            id="idDefectStatusColumn"
+                            width="6rem"
+                        >
+                            <Text
+                                id="idStatusDefectText"
+                                text="{i18n>columnStatus}"
+                            />
+                        </Column>
+                        <Column
+                            id="idScopeColumn"
+                            width="14rem"
+                        >
+                            <Text
+                                id="idScopeText"
+                                text="{i18n>columnScope}"
+                            />
+                        </Column>
+                        <Column id="idTitleColumn">
+                            <Text
+                                id="idTitleText"
+                                text="{i18n>columnTitle}"
+                            />
+                        </Column>
+                        <Column id="idResolutionColumn">
+                            <Text
+                                id="idResolutionText"
+                                text="{i18n>columnResolution}"
+                            />
+                        </Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem>
+                            <Text
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                text="{ path: 'chain>number', formatter: 'formatter.formatDefectNumber' }"
+                            />
+                            <ObjectStatus
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                text="{ path: 'chain>severity_code', formatter: 'formatter.formatDefectSeverityText.bind($control)' }"
+                                state="{ path: 'chain>severity_code', formatter: 'formatter.formatDefectSeverityState' }"
+                                icon="{ path: 'chain>severity_code', formatter: 'formatter.formatDefectSeverityIcon' }"
+                            />
+                            <ObjectStatus
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                text="{ path: 'chain>status_code', formatter: 'formatter.formatDefectStatusText.bind($control)' }"
+                                state="{ path: 'chain>status_code', formatter: 'formatter.formatDefectStatusState' }"
+                                icon="{ path: 'chain>status_code', formatter: 'formatter.formatDefectStatusIcon' }"
+                            />
+                            <VBox
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                            >
+                                <Link
+                                    text="{ parts: [ 'chain>/page/slug', 'chain>milestone/storyId', 'chain>initiative/name' ], formatter: 'formatter.formatDefectScope' }"
+                                    visible="{= !!${chain>milestone/storyId} }"
+                                    press=".onLinkDefectScopePress"
+                                />
+                                <Text
+                                    text="{ parts: [ 'chain>/page/slug', 'chain>milestone/storyId', 'chain>initiative/name' ], formatter: 'formatter.formatDefectScope' }"
+                                    visible="{= !${chain>milestone/storyId} }"
+                                />
+                            </VBox>
+                            <VBox>
+                                <Text text="{chain>title}" />
+                                <Panel
+                                    headerText="{i18n>defectDescription}"
+                                    expandable="true"
+                                >
+                                    <Text
+                                        text="{chain>description}"
+                                        renderWhitespace="true"
+                                    />
+                                </Panel>
+                            </VBox>
+                            <Text text="{chain>resolution}" />
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </uxap:ObjectPageSubSection>
+            <uxap:ObjectPageSubSection
+                id="idDecisionsObjectPageSubSection"
+                title="{i18n>decisionsTitle}"
+            >
+                <List
+                    id="idDecisionsList"
+                    items="{ path: 'chain>/page/decisions', templateShareable: false }"
+                >
+                    <CustomListItem>
+                        <VBox class="sapUiSmallMargin">
+                            <Text text="{chain>decision}" />
+                            <ObjectAttribute
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                title="{i18n>decisionRationale}"
+                                text="{ path: 'chain>rationale', formatter: 'formatter.formatRationaleText.bind($control)' }"
+                            />
+                            <ObjectAttribute
+                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                title="{i18n>decisionTarget}"
+                                text="{ parts: [ 'chain>/page/slug', 'chain>milestone/storyId', 'chain>initiative/name' ], formatter: 'formatter.formatDefectScope' }"
+                            />
+                            <ObjectAttribute
+                                core:require="{ DateTimeOffset: 'sap/ui/model/odata/type/DateTimeOffset' }"
+                                title="{i18n>decisionDecidedAt}"
+                                text="{ path: 'chain>decidedAt', type: 'sap.ui.model.odata.type.DateTimeOffset' }"
+                            />
+                        </VBox>
+                    </CustomListItem>
+                </List>
+            </uxap:ObjectPageSubSection>
+            <uxap:ObjectPageSubSection
+                id="idActivityObjectPageSubSection"
+                title="{i18n>activityTitle}"
+            >
+                <List
+                    id="idActivitiesList"
+                    items="{ path: 'chain>/page/activities', templateShareable: false }"
+                >
+                    <CustomListItem>
+                        <VBox class="sapUiSmallMargin">
+                            <HBox
+                                alignItems="Center"
+                                wrap="Wrap"
+                            >
+                                <Text
+                                    core:require="{ DateTimeOffset: 'sap/ui/model/odata/type/DateTimeOffset' }"
+                                    text="{ path: 'chain>occurredAt', type: 'sap.ui.model.odata.type.DateTimeOffset', constraints: { precision: 3 } }"
+                                    width="12rem"
+                                />
+                                <Text
+                                    text="{chain>kind_code}"
+                                    width="10rem"
+                                />
+                                <Text
+                                    text="{chain>actor_code}"
+                                    width="9rem"
+                                />
+                                <ObjectStatus
+                                    core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                                    class="sapUiSmallMarginEnd"
+                                    text="{ path: 'chain>actor/kind_code', formatter: 'formatter.formatActorText.bind($control)' }"
+                                    state="{ path: 'chain>actor/kind_code', formatter: 'formatter.formatActorState' }"
+                                    icon="{ path: 'chain>actor/kind_code', formatter: 'formatter.formatActorIcon' }"
+                                />
+                                <Text text="{chain>target}" />
+                            </HBox>
+                            <Panel
+                                headerText="{i18n>activityPayload}"
+                                expandable="true"
+                                visible="{= !!${chain>payload} }"
+                            >
+                                <Text
+                                    text="{chain>payload}"
+                                    renderWhitespace="true"
+                                />
+                            </Panel>
+                        </VBox>
+                    </CustomListItem>
+                </List>
+            </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+    </uxap:ObjectPageSection>
+</core:FragmentDefinition>

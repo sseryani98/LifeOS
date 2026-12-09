@@ -9,6 +9,7 @@ import {
   ADDED_STORY,
   HEADER_INPUT,
   HEADER_ROW,
+  PAGE_READ_EXPAND,
   PLANNING_ACTION_PATH,
   PLANNING_FAILURE,
   PLANNING_ID,
@@ -20,6 +21,7 @@ import {
   WORKSPACE_ROW_PATH,
   WRITE_FAILURE,
 } from "../data/constants";
+import { readExpandOptions, readExpandSelect } from "../support/expandReader";
 import { buildOperationHarness } from "../support/operationFakes";
 import { buildSprintStories } from "../support/sprintPlanningFakes";
 import {
@@ -56,6 +58,16 @@ const readSentParameters = (
 ): Record<string, unknown> | undefined => {
   const [operation] = harness.operations;
   return operation ? Object.fromEntries(operation.parameters) : undefined;
+};
+
+/**
+ * Reads the workspace once and returns the $expand it sent.
+ * @returns the $expand the page read sent
+ */
+const readSentExpand = async (): Promise<string> => {
+  const odata = buildFakeODataModel([]);
+  await new ProjectViewService(odata.model).readWorkspace();
+  return odata.parameters[0]?.$expand ?? "";
 };
 
 QUnit.module("ProjectViewService", () => {
@@ -109,6 +121,71 @@ QUnit.module("ProjectViewService", () => {
         );
 
       assert.strictEqual(outcome, READ_FAILURE.MESSAGE);
+    });
+
+    /** Without $orderby, stages and steps come in store order, unnoticed. */
+    QUnit.test("orders every chain's stages and workflow steps by position", async assert => {
+      const expand = await readSentExpand();
+
+      assert.strictEqual(
+        readExpandOptions(expand, PAGE_READ_EXPAND.TASKS).$orderby,
+        PAGE_READ_EXPAND.POSITION_ORDER,
+      );
+      assert.strictEqual(
+        readExpandOptions(expand, PAGE_READ_EXPAND.SUBTASKS).$orderby,
+        PAGE_READ_EXPAND.POSITION_ORDER,
+      );
+    });
+
+    /** What is never read cannot render: no derived status, no step command. */
+    QUnit.test("never selects a story's status nor a workflow step's driver or human flag", async assert => {
+      const expand = await readSentExpand();
+
+      assert.notOk(
+        readExpandSelect(expand, PAGE_READ_EXPAND.MILESTONES).includes(PAGE_READ_EXPAND.DERIVED_STATUS),
+      );
+      assert.notOk(
+        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASK_STEP).includes(PAGE_READ_EXPAND.DRIVER),
+      );
+      assert.notOk(
+        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASKS).includes(PAGE_READ_EXPAND.REQUIRES_HUMAN),
+      );
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.TASK_STEP).includes(PAGE_READ_EXPAND.DRIVER),
+        "a stage row still reads its driver",
+      );
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.MILESTONES).includes(PAGE_READ_EXPAND.STORY_ID),
+        "the stories are still read",
+      );
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASK_STEP).includes(PAGE_READ_EXPAND.STEP_NAME),
+        "the workflow steps are still read",
+      );
+    });
+
+    /** Without the actor's kind, every human row silently reads as machine. */
+    QUnit.test("expands each activity's actor with its kind", async assert => {
+      const expand = await readSentExpand();
+
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.ACTIVITY_ACTOR).includes(PAGE_READ_EXPAND.ACTOR_KIND),
+      );
+    });
+
+    /** A missing expand blanks the Scope cell and its link opens nothing. */
+    QUnit.test("expands each defect's and decision's story and sprint for its Scope", async assert => {
+      const expand = await readSentExpand();
+
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.DEFECT_MILESTONE).includes(PAGE_READ_EXPAND.STORY_ID),
+      );
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.DEFECT_INITIATIVE).includes(PAGE_READ_EXPAND.SPRINT_NAME),
+      );
+      assert.ok(
+        readExpandSelect(expand, PAGE_READ_EXPAND.DECISION_MILESTONE).includes(PAGE_READ_EXPAND.STORY_ID),
+      );
     });
   });
 

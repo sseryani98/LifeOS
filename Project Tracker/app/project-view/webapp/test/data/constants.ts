@@ -81,8 +81,8 @@ export const JOURNEY_FOCUS = {
 } as const;
 
 /**
- * What the journey seed puts on the page: one workspace, one story closed and
- * one resumed, whose running build is the next action.
+ * One story closed, one resumed (its running build is the next action), one
+ * never recorded.
  */
 export const JOURNEY_SEED = {
   WORKSPACE_NAME: "Journey Board",
@@ -147,6 +147,24 @@ export const DISPLAY_CODE = {
   UNKNOWN: "retired",
   TIER_RESUMING: 1,
   TIER_FRESH: 2,
+} as const;
+
+export const DEFECT_CODE = {
+  CRITICAL: "Critical",
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
+  OPEN: "Open",
+  CLOSED: "Closed",
+} as const;
+
+/** Either side of the three-digit pad, with the planner log's names. */
+export const DEFECT_NUMBER = {
+  FIRST: 1,
+  TWO_DIGIT: 21,
+  THREE_DIGIT: 427,
+  FOUR_DIGIT: 1024,
+  DISPLAY: ["D-001", "D-021", "D-427", "D-1024"],
 } as const;
 
 /** A stage as the next-action card receives it: its name and its code. */
@@ -437,4 +455,202 @@ export const MISSING_FIELDS = {
   },
   EXPECTED_UNANSWERED: "Row 2: Type, Ships UI",
   EXPECTED_BLANK_SPRINT: "Sprint: Sprint Name, Branch",
+} as const;
+
+/**
+ * Out of position order on purpose, and the earlier sprint holds the highest
+ * story position, so neither the last row nor the top one passes as newest.
+ */
+export const CHAIN_SOURCE = {
+  slug: "financial-planner",
+  nextActionStory: "financial-planner/CNV-001",
+  initiatives: [
+    {
+      position: 3,
+      milestones: [
+        { storyId: "CNV-001", position: 2 },
+        { storyId: "FRM-004", position: 4 },
+        { storyId: "ENH-012", position: 1 },
+      ],
+    },
+    { position: 1, milestones: [{ storyId: "ENH-001", position: 1 }] },
+    { position: 2, milestones: [{ storyId: "RPT-001", position: 9 }] },
+  ],
+} as const;
+
+/** A sprint planned after the newest story's, holding no story yet. */
+export const CHAIN_SPRINT = {
+  NEWEST_EMPTY: { position: 4, milestones: [] },
+} as const;
+
+export const CHAIN_STORY = {
+  NEXT_ACTION: "financial-planner/CNV-001",
+  NEWEST: "financial-planner/FRM-004",
+  CHAINLESS: "financial-planner/ENH-001",
+  UNKNOWN: "financial-planner/ENH-099",
+  OTHER_WORKSPACE: "project-tracker/CNV-001",
+  NEXT_ACTION_ID: "CNV-001",
+  CHAINLESS_ID: "ENH-001",
+  /** Oldest sprint first, story order within each. */
+  ORDER: [
+    "financial-planner/ENH-001",
+    "financial-planner/RPT-001",
+    "financial-planner/ENH-012",
+    "financial-planner/CNV-001",
+    "financial-planner/FRM-004",
+  ],
+} as const;
+
+/** Story ID and sprint name differ: a sprint-keyed link opens nothing. */
+export const CHAIN_DEFECT = {
+  ROWS: [
+    {
+      severity_code: "High",
+      status_code: "Open",
+      milestone: { storyId: "ENH-001" },
+      initiative: { name: "W1-S1" },
+    },
+  ],
+  ROW_PATH: "/page/defects/0",
+  SECTION_ID: "projectView--idChainObjectPageSection",
+} as const;
+
+/** Where each chain and register rule sits in the page read's $expand. */
+export const PAGE_READ_EXPAND = {
+  MILESTONES: ["initiatives", "milestones"],
+  TASKS: ["initiatives", "milestones", "tasks"],
+  TASK_STEP: ["initiatives", "milestones", "tasks", "step"],
+  SUBTASKS: ["initiatives", "milestones", "tasks", "subtasks"],
+  SUBTASK_STEP: ["initiatives", "milestones", "tasks", "subtasks", "step"],
+  ACTIVITY_ACTOR: ["activities", "actor"],
+  DEFECT_MILESTONE: ["defects", "milestone"],
+  DEFECT_INITIATIVE: ["defects", "initiative"],
+  DECISION_MILESTONE: ["decisions", "milestone"],
+  POSITION_ORDER: "position",
+  DERIVED_STATUS: "status",
+  DRIVER: "driver",
+  REQUIRES_HUMAN: "requiresHuman",
+  ACTOR_KIND: "kind_code",
+  STORY_ID: "storyId",
+  SPRINT_NAME: "name",
+  STEP_NAME: "name",
+} as const;
+
+/**
+ * The resumed story is the next action, so the chain opens on it. Only its
+ * build stage has steps, seeded out of position order.
+ */
+export const JOURNEY_CHAIN = {
+  SELECT_ID: "idStoriesChainSelect",
+  HEADER_PANEL_ID: "idChainHeaderPanel",
+  TYPE_ID: "idFricewTypeCodeChainObjectAttribute",
+  DESCRIPTION_ID: "idDescriptionChainObjectAttribute",
+  SHIPS_UI_ID: "idChainShipsUiObjectAttribute",
+  TASK_COUNT_ID: "idChainTaskCountObjectAttribute",
+  NEVER_RECORDED_ID: "idChainNeverRecordedVBox",
+  TABLE_ID: "idTasksChainTable",
+  READ_FAILED_STRIP_ID: "idTheChainCouldNotBeReadMessageStrip",
+  MODEL: "chain",
+  BUILD_DRIVER: "/build",
+  STORIES: [
+    "journey-board/STORY-1",
+    "journey-board/STORY-2",
+    "journey-board/STORY-3",
+  ],
+  /** Read for every story, rendered or not. */
+  STAGES_PER_STORY: ["STORY-1:2", "STORY-2:2", "STORY-3:0"],
+  /** The header's attributes in order; a derived status would add one. */
+  HEADER_TITLES: ["Type", "Description", "Ships UI", "Materialised stages"],
+  RESUMED: {
+    storyRef: "journey-board/STORY-2",
+    type: "Report",
+    description: "A story resumed mid-chain",
+    shipsUi: "Yes",
+    taskCount: "2",
+  },
+  CHAINLESS: {
+    storyRef: "journey-board/STORY-3",
+    type: "Conversion",
+    description: "A story whose chain was never recorded",
+    shipsUi: "No",
+    taskCount: "0",
+  },
+  RESUMED_TASK_ROWS: [
+    {
+      position: "10",
+      stage: "Sprint Build",
+      described: true,
+      kind: "Required",
+      status: "In Progress",
+      driver: "/build",
+    },
+    {
+      position: "70",
+      stage: "Documentation",
+      described: true,
+      kind: "Recommended",
+      status: "Not Started",
+      driver: "/refresh-docs",
+    },
+  ],
+  /** Only the build stage has steps. */
+  RESUMED_SUBTASK_ROWS: [
+    [
+      { position: "10", step: "Brief", described: true, status: "Complete", showsDriver: false },
+      { position: "20", step: "Red", described: true, status: "Complete", showsDriver: false },
+      { position: "30", step: "Implement", described: true, status: "Not Started", showsDriver: false },
+    ],
+    [],
+  ],
+} as const;
+
+export const ACTOR_KIND = {
+  HUMAN: "human",
+  AGENT: "agent",
+  SYSTEM: "system",
+} as const;
+
+/** The migration's two day-one rows, then one sprintPlanned row per writer. */
+export const TIMELINE_ROWS = {
+  DAY_ONE: [
+    { kind: "migration", actor: "migration", actorKind: "system" },
+    { kind: "checkpoint", actor: "migration", actorKind: "system" },
+  ],
+  SPRINT_PLANNED: [
+    { kind: "sprintPlanned", actor: "implementer", actorKind: "agent" },
+    { kind: "sprintPlanned", actor: "sandro", actorKind: "human" },
+  ],
+} as const;
+
+export const DEFECT_SCOPE = {
+  SLUG: "financial-planner",
+  STORY_ID: "CNV-001",
+  STORY_REF: "financial-planner/CNV-001",
+  INITIATIVE_NAME: "W1-S2",
+} as const;
+
+/** The bare hash's query names no story. */
+export const CHAIN_ROUTE = {
+  STORY_REF: "financial-planner/CNV-002",
+  HASH: "?story=financial-planner/CNV-002",
+  BARE_HASH: "",
+  CHAINLESS_HASH: "?story=financial-planner/ENH-001",
+  NEWEST_HASH: "?story=financial-planner/FRM-004",
+  HISTORY_DIRECTION: "Unknown",
+  ROUTE_INFO: {
+    "?story=financial-planner/CNV-002": {
+      name: "ProjectView",
+      arguments: { "?query": { story: "financial-planner/CNV-002" } },
+    },
+    "?story=financial-planner/ENH-001": {
+      name: "ProjectView",
+      arguments: { "?query": { story: "financial-planner/ENH-001" } },
+    },
+    "": { name: "ProjectView", arguments: {} },
+  } as Record<string, { name: string; arguments: Record<string, unknown> }>,
+} as const;
+
+export const DECISION_RATIONALE = {
+  RECORDED:
+    "Same-card statements arrive as one batch, so one upload covers them",
 } as const;

@@ -265,7 +265,7 @@ three Reports are anchor-bar sections in resume order.**
 
 ### 7.1 Why `sap.uxap`
 
-- It is **already preloaded page-globally** (`Financial Planner/app/index.html:26`), so the page
+- It is **already preloaded page-globally** (`Financial Planner/app/index.html:27`), so the page
   shell costs no new library.
 - Its **snapping header** is exactly the shape of a header read on arrival and scrolled past.
 - Its **anchor bar** gives in-page jumps, which is **in-page disclosure, not navigation** —
@@ -577,7 +577,7 @@ Stage 8 has real work: no concrete value in this module has been decided.
 
 **And it inherits a question Financial Planner's own Theme stage never had to answer.** D-146 puts
 this module inside **one `<body>` at one origin**, with `data-sap-ui-xx-cssVariables="true"` set
-page-globally (`Financial Planner/app/index.html:26`) and
+page-globally (`Financial Planner/app/index.html:27`) and
 `Financial Planner/app/shared/css/theme-overrides.css` loaded once for the whole page. **Two THEME
 documents writing CSS custom properties into that one page would collide.**
 
@@ -644,7 +644,7 @@ artifacts if you need them to be true.
 | --------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **D-144** | Fiori Elements FPM for all six surfaces, on non-draft entity sets                          | Uniform across all 6 objects. **Drafts off** — measured against the repo's only FPM app, which runs on a non-draft entity set. Closes SPEC-11 BR-06's open clause.                        |
 | **D-145** | The browser read path is a read-only OData projection of `project_view`                    | INT-001 is MCP stdio and a browser cannot call it. One handler, two transports; the projection is read-only, so D-05 stands. Places a real requirement on Data Model.                     |
-| **D-146** | Theme and density are inherited, not chosen                                                | `sap_horizon` + Compact. One `<body>`, one theme attribute (`Financial Planner/app/index.html:18`, `:47`). A second theme is not expressible in that page.                                |
+| **D-146** | Theme and density are inherited, not chosen                                                | `sap_horizon` + Compact. One `<body>`, one theme attribute (`Financial Planner/app/index.html:18`, `:48`). A second theme is not expressible in that page.                                |
 | **D-147** | The shared UI5 library dependency extends D-143's shell dependency                         | The shared standards mandate the `Messaging`/`DialogManager` helpers, now in `com.lifeos.shared` (`Shared/app`); `BaseController`/`BasePageController` stay in `com.financialplanner.shared`. Accepted for slice 1, attached to D-143's existing owner. **Narrowed by D-268:** no `com.financialplanner.shared` import.                                     |
 | **D-148** | The project view is one `ObjectPageLayout` — RPT-001 as header, 3 sections in resume order | `sap.uxap` is already preloaded. A `GridContainer` grid was rejected: the four Reports are not peer cards, because one of them is a page header.                                          |
 | **D-149** | Project Tracker owns its domain vocabulary over the shared semantic states                 | 17 mappings, 2 stated "none". The grammar aligns with Financial Planner's DS-001 §6 on all five states, which is what makes an own-vocabulary ruling safe in one shell.                   |

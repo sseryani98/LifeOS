@@ -94,6 +94,7 @@ export const readActivityLog = async (
  * @returns The defect row.
  */
 export const readDefectById = async (defectId: string): Promise<{
+  number: number;
   status_code: string;
   resolution: string | null;
   milestone_ID: string | null;
@@ -101,6 +102,7 @@ export const readDefectById = async (defectId: string): Promise<{
   createdBy: string;
 }> => {
   const rows = (await SELECT.from(TABLE.DEFECT).where({ ID: defectId })) as {
+    number: number;
     status_code: string;
     resolution: string | null;
     milestone_ID: string | null;

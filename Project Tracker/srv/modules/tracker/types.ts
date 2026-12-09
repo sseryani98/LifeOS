@@ -9,6 +9,8 @@ export interface ChainTaskRow {
 /** The payload a Defect create or update carries. */
 export interface DefectPayload {
   ID?: string;
+  number?: number | null;
+  workspace_ID?: string;
   milestone_ID?: string | null;
   initiative_ID?: string | null;
 }
@@ -143,7 +145,33 @@ export interface NextActionFields {
 export interface ProjectViewRow {
   ID?: string;
   taskQueue?: QueueItemRow[];
+  defects?: RegisterDefectRow[];
+  decisions?: RegisterDecisionRow[];
+  activities?: RegisterActivityRow[];
   recentCompletions?: CompletedItemList;
+  [element: string]: unknown;
+}
+
+/** An expanded Defect register row, with the columns its order reads. */
+export interface RegisterDefectRow {
+  ID: string;
+  number?: number;
+  status_code?: string;
+  severity_code?: string;
+  [element: string]: unknown;
+}
+
+/** An expanded Decision register row, with the columns its order reads. */
+export interface RegisterDecisionRow {
+  ID: string;
+  decidedAt?: string;
+  [element: string]: unknown;
+}
+
+/** An expanded Activity timeline row, with the columns its order reads. */
+export interface RegisterActivityRow {
+  ID: string;
+  occurredAt?: string;
   [element: string]: unknown;
 }
 

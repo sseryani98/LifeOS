@@ -67,6 +67,18 @@ describe("seeding the registers from the planner's ledgers", () => {
     }
   });
 
+  /** Reviews and commits cite the log ID, so the register must keep it. */
+  it("numbers every defect with its log ID's own sequence number", async () => {
+    const paired = pairDefectsWithLog(await readMigratedDefects());
+
+    for (const { logId, matches } of paired) {
+      expect({ logId, number: matches[0].number }).toEqual({
+        logId,
+        number: Number(logId.slice(2)),
+      });
+    }
+  });
+
   /** The totals are what the health banding reads, so they must be the log's own. */
   it("totals twenty closed and seven open defects, two high, thirteen medium and twelve low", async () => {
     const rows = await readMigratedDefects();

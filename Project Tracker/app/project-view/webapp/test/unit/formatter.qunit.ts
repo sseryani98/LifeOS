@@ -3,6 +3,8 @@ import formatter from "com/lifeos/projecttracker/projectview/model/formatter";
 import DateFormat from "sap/ui/core/format/DateFormat";
 
 import {
+  DEFECT_CODE,
+  DEFECT_NUMBER,
   DISPLAY_CODE,
   GATE_RUN,
   HEADER_CODE,
@@ -63,16 +65,16 @@ QUnit.module("formatter", () => {
   });
 
   QUnit.module("stage status", () => {
-    /** The queue holds open stages only, so anything but In Progress must look Not Started rather than iconless. */
+    /** An unknown code must look Not Started, not iconless. */
     QUnit.test(
-      "gives In Progress its icon and reads anything else as Not Started",
+      "gives In Progress its icon and reads an unknown status as Not Started",
       assert => {
         assert.strictEqual(
           formatter.formatStatusIcon(DISPLAY_CODE.STATUS_IN_PROGRESS),
           "sap-icon://process",
         );
         assert.strictEqual(
-          formatter.formatStatusIcon(DISPLAY_CODE.STATUS_COMPLETE),
+          formatter.formatStatusIcon(DISPLAY_CODE.UNKNOWN),
           "sap-icon://pending",
         );
       },
@@ -237,6 +239,154 @@ QUnit.module("formatter", () => {
       );
       assert.strictEqual(formatter.formatInitiativeStatusState(null), "None");
       assert.strictEqual(formatter.formatInitiativeStatusIcon(null), "");
+    });
+  });
+
+  QUnit.module("defect number", () => {
+    /** The register must cite a defect the way the planner's log does. */
+    QUnit.test("renders a number as D- and at least three digits", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectNumber(DEFECT_NUMBER.FIRST),
+          formatter.formatDefectNumber(DEFECT_NUMBER.TWO_DIGIT),
+          formatter.formatDefectNumber(DEFECT_NUMBER.THREE_DIGIT),
+          formatter.formatDefectNumber(DEFECT_NUMBER.FOUR_DIGIT),
+        ],
+        [...DEFECT_NUMBER.DISPLAY],
+      );
+    });
+
+    /** No number shows blank, not a zero the sequence never issues. */
+    QUnit.test("renders nothing for a missing number", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectNumber(null),
+          formatter.formatDefectNumber(undefined),
+        ],
+        ["", ""],
+      );
+    });
+  });
+
+  QUnit.module("defect severity", () => {
+    /** Severity shows as words, never the stored code. */
+    QUnit.test("labels each of the four severities", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatDefectSeverityText(DEFECT_CODE.CRITICAL),
+          host.formatDefectSeverityText(DEFECT_CODE.HIGH),
+          host.formatDefectSeverityText(DEFECT_CODE.MEDIUM),
+          host.formatDefectSeverityText(DEFECT_CODE.LOW),
+        ],
+        [
+          "defectSeverityCritical",
+          "defectSeverityHigh",
+          "defectSeverityMedium",
+          "defectSeverityLow",
+        ],
+      );
+    });
+
+    /** One swapped tier would hide a blocking defect. */
+    QUnit.test("gives each severity its semantic state", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectSeverityState(DEFECT_CODE.CRITICAL),
+          formatter.formatDefectSeverityState(DEFECT_CODE.HIGH),
+          formatter.formatDefectSeverityState(DEFECT_CODE.MEDIUM),
+          formatter.formatDefectSeverityState(DEFECT_CODE.LOW),
+        ],
+        ["Error", "Error", "Warning", "Warning"],
+      );
+    });
+
+    /** Severity must read without colour too. */
+    QUnit.test("gives each severity its tier's icon", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectSeverityIcon(DEFECT_CODE.CRITICAL),
+          formatter.formatDefectSeverityIcon(DEFECT_CODE.HIGH),
+          formatter.formatDefectSeverityIcon(DEFECT_CODE.MEDIUM),
+          formatter.formatDefectSeverityIcon(DEFECT_CODE.LOW),
+        ],
+        [
+          "sap-icon://error",
+          "sap-icon://error",
+          "sap-icon://alert",
+          "sap-icon://alert",
+        ],
+      );
+    });
+
+    /** An unknown severity must not borrow a tier it was never given. */
+    QUnit.test("invents no tier for an unknown or missing severity", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatDefectSeverityText(DISPLAY_CODE.UNKNOWN),
+          formatter.formatDefectSeverityState(DISPLAY_CODE.UNKNOWN),
+          formatter.formatDefectSeverityIcon(DISPLAY_CODE.UNKNOWN),
+          host.formatDefectSeverityText(null),
+          formatter.formatDefectSeverityState(null),
+          formatter.formatDefectSeverityIcon(null),
+        ],
+        ["", "None", "", "", "None", ""],
+      );
+    });
+  });
+
+  QUnit.module("defect status", () => {
+    /** Status shows as words, never the stored code. */
+    QUnit.test("labels Open and Closed", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatDefectStatusText(DEFECT_CODE.OPEN),
+          host.formatDefectStatusText(DEFECT_CODE.CLOSED),
+        ],
+        ["defectStatusOpen", "defectStatusClosed"],
+      );
+    });
+
+    /** Error or Warning on Open would read as a second severity. */
+    QUnit.test("marks Open as information and leaves Closed neutral", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectStatusState(DEFECT_CODE.OPEN),
+          formatter.formatDefectStatusState(DEFECT_CODE.CLOSED),
+        ],
+        ["Information", "None"],
+      );
+    });
+
+    /** Open and Closed must differ without colour. */
+    QUnit.test("gives Open the in-process icon and Closed the decline icon", assert => {
+      assert.deepEqual(
+        [
+          formatter.formatDefectStatusIcon(DEFECT_CODE.OPEN),
+          formatter.formatDefectStatusIcon(DEFECT_CODE.CLOSED),
+        ],
+        ["sap-icon://status-in-process", "sap-icon://decline"],
+      );
+    });
+
+    /** An unknown status must not read as Open or Closed. */
+    QUnit.test("invents no status for an unknown or missing code", assert => {
+      const host = buildFormatterHost();
+
+      assert.deepEqual(
+        [
+          host.formatDefectStatusText(DISPLAY_CODE.UNKNOWN),
+          formatter.formatDefectStatusState(null),
+          formatter.formatDefectStatusIcon(null),
+          host.formatDefectStatusText(null),
+        ],
+        ["", "None", "", ""],
+      );
     });
   });
 

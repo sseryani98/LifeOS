@@ -55,6 +55,7 @@ export interface ChainRow {
 
 /** One Defect, with the name of the sprint it links to. */
 export interface DefectRow {
+  number: number;
   severity_code: string;
   status_code: string;
   title: string;
@@ -227,6 +228,7 @@ export const readChainRows = async (): Promise<{
  */
 export const readMigratedDefects = async (): Promise<DefectRow[]> => {
   return (await SELECT.from(STORE_TABLES.ENTITY.Defect).columns(
+    "number",
     "severity_code",
     "status_code",
     "title",

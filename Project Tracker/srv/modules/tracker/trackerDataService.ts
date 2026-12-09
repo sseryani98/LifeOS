@@ -134,6 +134,18 @@ export class TrackerDataService {
   }
 
   /**
+   * Reads the highest Defect number a workspace holds.
+   * @param workspaceId The workspace whose sequence is read.
+   * @returns The highest number, or 0 when the workspace holds no Defect.
+   */
+  async readHighestDefectNumber(workspaceId: string): Promise<number> {
+    const rows = (await SELECT.from(ENTITIES.DEFECT)
+      .columns("coalesce(max(number), 0) as highest")
+      .where({ workspace_ID: workspaceId })) as Array<{ highest: number }>;
+    return Number(rows[0].highest);
+  }
+
+  /**
    * Reads the two links a Defect is scoped by, so a patch nulling one is judged
    * against the other as stored.
    * @param defectId The Defect being written.

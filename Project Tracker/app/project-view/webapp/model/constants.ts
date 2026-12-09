@@ -12,14 +12,66 @@ export const PROJECT_VIEW = {
 /** How a stage status code renders: its i18n text key, value state and icon. */
 export const TASK_STATUS = {
   TEXT_KEY: {
+    complete: "statusComplete",
     inProgress: "statusInProgress",
     notStarted: "statusNotStarted",
   } as Record<string, string>,
-  STATE: { inProgress: "Information" } as Record<string, string>,
+  STATE: { complete: "Success", inProgress: "Information" } as Record<
+    string,
+    string
+  >,
   ICON: {
+    complete: "sap-icon://accept",
     inProgress: "sap-icon://process",
     notStarted: "sap-icon://pending",
   } as Record<string, string>,
+} as const;
+
+/** Keyed by actor kind: an agent and the migration both read as machine. */
+export const ACTOR_ORIGIN = {
+  HUMAN_KIND: "human",
+  TEXT_KEY: { HUMAN: "actorHuman", MACHINE: "actorMachine" },
+  STATE: { HUMAN: "Information", MACHINE: "None" },
+  ICON: { HUMAN: "sap-icon://person-placeholder", MACHINE: "sap-icon://machine" },
+} as const;
+
+/** History direction Unknown, so a story pick adds no back step. */
+export const CHAIN = {
+  STORY_SEPARATOR: "/",
+  STORY_PARAMETER: "story",
+  QUERY_PARAMETER: "?query",
+  HISTORY_DIRECTION: "Unknown",
+  RATIONALE_NOT_RECORDED: "rationaleNotRecorded",
+  MODEL: "chain",
+  SECTION_ID: "idChainObjectPageSection",
+  LAYOUT_ID: "idProjectViewObjectPageLayout",
+  DEFAULTS: {
+    page: null,
+    stories: [],
+    storyRef: null,
+    milestone: null,
+    failed: false,
+  },
+} as const;
+
+/**
+ * Registers carry no $orderby: the service sorts them, as project_view does.
+ * No derived story status: a chainless story would derive a false Done.
+ */
+export const PAGE_READ = {
+  PARAMETERS: {
+    $select: "ID,slug,nextActionStory",
+    $expand:
+      "initiatives($select=ID,name,position;$orderby=position;" +
+      "$expand=milestones($select=ID,storyId,fricewType_code,description,shipsUi,position;$orderby=position;" +
+      "$expand=tasks($select=ID,step_code,kind_code,position,status_code,startedAt,completedAt;$orderby=position;" +
+      "$expand=step($select=code,name,description,driver)," +
+      "subtasks($select=ID,step_code,position,status_code;$orderby=position;" +
+      "$expand=step($select=code,name,description))))),"
+      + "defects($expand=initiative($select=ID,name),milestone($select=ID,storyId)),"
+      + "decisions($select=ID,decision,rationale,decidedAt;$expand=initiative($select=ID,name),milestone($select=ID,storyId)),"
+      + "activities($select=ID,kind_code,actor_code,target,payload,occurredAt;$expand=actor($select=code,kind_code))",
+  },
 } as const;
 
 /** How a step kind code renders: its i18n text key, value state and icon. */
@@ -86,6 +138,47 @@ export const INITIATIVE_STATUS = {
     Active: "sap-icon://play",
     Complete: "sap-icon://accept",
   } as Record<string, string>,
+} as const;
+
+export const DEFECT_SEVERITY = {
+  TEXT_KEY: {
+    Critical: "defectSeverityCritical",
+    High: "defectSeverityHigh",
+    Medium: "defectSeverityMedium",
+    Low: "defectSeverityLow",
+  } as Record<string, string>,
+  STATE: {
+    Critical: "Error",
+    High: "Error",
+    Medium: "Warning",
+    Low: "Warning",
+  } as Record<string, string>,
+  ICON: {
+    Critical: "sap-icon://error",
+    High: "sap-icon://error",
+    Medium: "sap-icon://alert",
+    Low: "sap-icon://alert",
+  } as Record<string, string>,
+} as const;
+
+/** Open takes Information: Error and Warning already belong to severity. */
+export const DEFECT_STATUS = {
+  TEXT_KEY: {
+    Open: "defectStatusOpen",
+    Closed: "defectStatusClosed",
+  } as Record<string, string>,
+  STATE: { Open: "Information", Closed: "None" } as Record<string, string>,
+  ICON: {
+    Open: "sap-icon://status-in-process",
+    Closed: "sap-icon://decline",
+  } as Record<string, string>,
+} as const;
+
+/** Same form as the planner's defect log, so old citations still match. */
+export const DEFECT_NUMBER = {
+  PREFIX: "D-",
+  DIGITS: 3,
+  PAD: "0",
 } as const;
 
 /** The gate tile's figure colours: a run with failures is the gate failing. */

@@ -1,10 +1,31 @@
-// Shapes the planning dialog reads from the page and keeps while it is open.
-
 export interface PlanningInitiative {
   ID: string;
   name: string;
   status_code: string;
   milestones: { storyId: string }[];
+}
+
+export interface ChainStoryEntry {
+  storyId: string;
+  position: number;
+}
+
+export interface ChainSelectionSource {
+  slug: string;
+  nextActionStory: string | null;
+  initiatives: { position: number; milestones: ChainStoryEntry[] }[];
+}
+
+export interface ChainPageData extends ChainSelectionSource {
+  [element: string]: unknown;
+}
+
+export interface ChainSectionData {
+  page: ChainPageData | null;
+  stories: string[];
+  storyRef: string | null;
+  milestone: ChainStoryEntry | null;
+  failed: boolean;
 }
 
 export interface PriorSprintOpenItem {

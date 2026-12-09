@@ -1,5 +1,8 @@
 // Shapes of the Project View test fakes and the journey's page object.
 
+import type ProjectView from "com/lifeos/projecttracker/projectview/controller/ProjectView.controller";
+import type ChainRoute from "com/lifeos/projecttracker/projectview/model/ChainRoute";
+import type ChainStorySelector from "com/lifeos/projecttracker/projectview/model/ChainStorySelector";
 import type formatter from "com/lifeos/projecttracker/projectview/model/formatter";
 import type ManagedObject from "sap/ui/base/ManagedObject";
 import type JSONModel from "sap/ui/model/json/JSONModel";
@@ -16,7 +19,47 @@ export interface ListRead {
 export interface FakeODataModel {
   model: ODataModel;
   reads: ListRead[];
+  parameters: Record<string, string>[];
   rejectNextRead(message: string): void;
+}
+
+export interface ExpandNode {
+  options: Record<string, string>;
+  children: Record<string, ExpandNode>;
+}
+
+export interface ChainControllerHarness {
+  controller: ProjectView;
+  hashWrites: HashWrite[];
+  scrolledTo: string[];
+  readChain(): JSONModel;
+  readPageState(): JSONModel;
+  restore(): void;
+}
+
+export interface ChainTaskRow {
+  position: string;
+  stage: string;
+  described: boolean;
+  kind: string;
+  status: string;
+  driver: string;
+}
+
+export interface ChainSubtaskRow {
+  position: string;
+  step: string;
+  described: boolean;
+  status: string;
+  showsDriver: boolean;
+}
+
+export interface ChainHeaderFacts {
+  storyRef: string;
+  type: string;
+  description: string;
+  shipsUi: string;
+  taskCount: string;
 }
 
 export interface FakeView {
@@ -35,6 +78,8 @@ export interface ControllerHarness {
 export type FormatterHost = ManagedObject &
   Pick<
     typeof formatter,
+    | "formatDefectSeverityText"
+    | "formatDefectStatusText"
     | "formatGateSubheader"
     | "formatHealthText"
     | "formatIncompleteWorkText"
@@ -44,6 +89,21 @@ export type FormatterHost = ManagedObject &
     | "formatStatusText"
     | "formatTierText"
   >;
+
+export type ChainFormatterHost = FormatterHost &
+  Pick<typeof formatter, "formatActorText" | "formatRationaleText">;
+
+export type ChainSource = ConstructorParameters<typeof ChainStorySelector>[0];
+
+export interface HashWrite {
+  hash: string;
+  direction: string;
+}
+
+export interface ChainRouteHarness {
+  route: ChainRoute;
+  writes: HashWrite[];
+}
 
 export interface FakeOperation {
   path: string;
@@ -83,6 +143,12 @@ export interface ProjectViewAssertions {
   checkNarrativeEntryStored(kind: string, text: string): void;
   checkSprintUnchanged(name: string, status: string): void;
   checkSprintStoriesStored(sprintName: string, storyIds: readonly string[]): void;
+  checkChainStory(storyRef: string, stories: readonly string[]): void;
+  checkChainReadWhole(stagesPerStory: readonly string[]): void;
+  checkChainHeader(facts: ChainHeaderFacts, titles: readonly string[]): void;
+  checkChainTaskRows(rows: readonly ChainTaskRow[]): void;
+  checkChainSubtaskRows(rows: readonly (readonly ChainSubtaskRow[])[]): void;
+  checkChainNeverRecorded(): void;
 }
 
 export interface JourneyStoryRow {
@@ -108,6 +174,7 @@ export interface ProjectViewActions {
   saveSprintPlanning(): void;
   writeSprintHeader(name: string, branch: string): void;
   writeStoryRow(index: number, row: JourneyStoryRow): void;
+  selectChainStory(storyRef: string): void;
 }
 
 export interface JourneyThen extends Opa5 {

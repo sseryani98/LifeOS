@@ -26,6 +26,7 @@ Architecture stage, 2026-08-06 (D-140, D-141).** ~~**Not Approved-for-build unti
 | 2026-11-05 | Claude          | `/refresh-docs`: §2's "no DM-001 yet" annotated — DM-001 exists. |
 | 2026-12-08 | Claude          | `/refresh-docs` after the SPEC-07 build: the remaining R1 lines (§6 provisional-dependencies heading and bullet, footer) struck as executed and closed (D-170); §6 rows to SPEC-01, SPEC-03, SPEC-05 and SPEC-06 marked applied. D-279 ruled the FUT tiers (1 Verb / 9 OData / 8 Browser). No rule, FUT or count changed. |
 | 2026-12-09 | Sandro & Claude | **D-280:** BR-20's ID column is `Defect.number`, the per-workspace defect sequence, rendered `D-001`; the 27 migrated defects carry their log ID's number. BR-22's "then by ID" and FUT-010's "D-001 above D-003" therefore hold by rule, no longer by the stored UUID (D-279 amended). **D-281:** an Open Defect's status renders Information with `sap-icon://status-in-process` (BR-21; DS-001 §9, §10). No rule or FUT count changed. |
+| 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07 Human Review: §2's Defect row gains `number` and the "one attribute" note names D-280's addition. No rule, FUT or count changed. |
 
 ---
 
@@ -57,13 +58,13 @@ a requirement this spec places on the Data Model stage.
 | **Task**            | A chain row                                               | `stepCode`, `status`, `startedAt`, `completedAt`                                                                             |
 | **Subtask**         | A chain row nested under `sprint-build`                   | `stepCode`, `status`, `completedAt`                                                                                          |
 | **MethodologyStep** | Supplies every label, order and kind a chain row displays | `code`, `name`, `description`, `kind`, `position`, `conditional`, `driver`                                                   |
-| **Defect**          | The Defect register                                       | `severity`, `status`, `title`, `description`, `resolution`, plus its links to Milestone (nullable) and Initiative (nullable) |
+| **Defect**          | The Defect register                                       | **`number`** (D-280), `severity`, `status`, `title`, `description`, `resolution`, plus its links to Milestone (nullable) and Initiative (nullable) |
 | **Decision**        | The Decision register                                     | `target`, `decision`, `rationale`, **`decidedAt`** (new)                                                                     |
 | **Activity**        | The combined timeline                                     | `kind`, `actor`, `target`, `payload`, `occurredAt`                                                                           |
 | **Initiative**      | Read only as a Defect's or Decision's scope label         | `name`                                                                                                                       |
 
 **Everything above is already required by SPEC-01 … SPEC-06; the Data Model stage should not
-double-count. This spec adds exactly one attribute and one code-list widening.**
+double-count. This spec adds exactly one attribute and one code-list widening; D-280 later added `Defect.number` (DM-001).**
 
 **Amendments flagged for Data Model**
 

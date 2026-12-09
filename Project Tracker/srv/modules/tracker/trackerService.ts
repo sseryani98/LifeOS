@@ -186,6 +186,25 @@ export class TrackerService {
   }
 
   /**
+   * Counts rows earlier in the same batch, or a multi-row insert gives two
+   * rows one number. A supplied number is kept: the migration carries the
+   * planner's log IDs.
+   * @param req Request carrying the Defect payload.
+   */
+  async applyDefectNumbers(req: cds.Request): Promise<void> {
+    const issued = new Map<string, number>();
+    for (const data of PayloadList.fromPayload<DefectPayload>(req.data)) {
+      if (typeof data.number === "number") continue;
+      const workspaceId = String(data.workspace_ID);
+      const highest =
+        issued.get(workspaceId) ??
+        (await this.data.readHighestDefectNumber(workspaceId));
+      data.number = highest + 1;
+      issued.set(workspaceId, data.number);
+    }
+  }
+
+  /**
    * Guards a Defect write: it is scoped to a story or to a sprint. A patch that
    * names neither link is not an orphan — it is a patch of something else, and
    * rejecting it would make closing a defect impossible. The rule judges the

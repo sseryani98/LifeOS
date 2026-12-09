@@ -144,6 +144,7 @@ export interface SubtaskRow {
 /** A Defect as the verb layer reads it. */
 export interface DefectRow {
   ID: string;
+  number: number;
   status_code: string;
   severity_code: string;
   title: string;

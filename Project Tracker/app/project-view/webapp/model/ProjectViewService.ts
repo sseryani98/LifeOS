@@ -6,11 +6,13 @@ import type ODataContextBinding from "sap/ui/model/odata/v4/ODataContextBinding"
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import {
   HEADER_ACTION,
+  PAGE_READ,
   PLANNING_ACTION,
   PROJECT_VIEW,
   SPRINT_PLANNING,
 } from "com/lifeos/projecttracker/projectview/model/constants";
 import type {
+  ChainPageData,
   PlanningSource,
   SprintPlan,
   SprintStory,
@@ -31,14 +33,26 @@ export default class ProjectViewService {
 
   /**
    * Reads the workspace the page renders. Slice 1 holds one workspace, so the
-   * first row of the view is the page.
+   * first row of the view is the page. The chain and registers ride on this
+   * read, so neither section makes its own call.
    * @returns the workspace's context, or undefined when the store holds none
    */
   public async readWorkspace(): Promise<Context | undefined> {
     const [context] = await this.model
-      .bindList(PROJECT_VIEW.PATH)
+      .bindList(PROJECT_VIEW.PATH, undefined, undefined, undefined, {
+        ...PAGE_READ.PARAMETERS,
+      })
       .requestContexts(0, 1);
     return context;
+  }
+
+  /**
+   * Fetches nothing new: the page read already holds chains and registers.
+   * @param page the page's project-view row
+   * @returns the row with its chains and registers
+   */
+  public async readChainSource(page: Context): Promise<ChainPageData> {
+    return (await page.requestObject()) as ChainPageData;
   }
 
   /**

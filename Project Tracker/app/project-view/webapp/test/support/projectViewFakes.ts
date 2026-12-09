@@ -9,6 +9,9 @@ import type JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 
+import { CHAIN_ROUTE } from "../data/constants";
+
+import { buildFakeRouter } from "./chainRouteFakes";
 import type {
   ControllerHarness,
   FakeODataModel,
@@ -26,18 +29,26 @@ export const buildFakeContext = (path: string): Context =>
   ({ getPath: () => path }) as unknown as Context;
 
 /**
- * Builds an OData V4 model stand-in whose list bindings record the window they
- * are asked for and resolve with that window of the given rows.
+ * Bindings record their window and query options, so a test can assert what
+ * the read asked for.
  * @param rows the contexts the store holds, first row first
  * @returns the fake model and its records
  */
 export const buildFakeODataModel = (rows: Context[]): FakeODataModel => {
   const reads: ListRead[] = [];
+  const parameters: Record<string, string>[] = [];
   const failure: { message: string | null } = { message: null };
   const model = {
-    bindList: (path: string) => {
+    bindList: (
+      path: string,
+      _context?: unknown,
+      _sorters?: unknown,
+      _filters?: unknown,
+      options?: Record<string, string>,
+    ) => {
       const read: ListRead = { path, start: undefined, length: undefined };
       reads.push(read);
+      parameters.push({ ...options });
       const binding: Record<string, unknown> = {};
       // Assigned, not a literal method: the name mirrors the V4 binding API.
       binding.requestContexts = (start: number, length: number) => {
@@ -55,6 +66,7 @@ export const buildFakeODataModel = (rows: Context[]): FakeODataModel => {
   return {
     model,
     reads,
+    parameters,
     rejectNextRead: message => {
       failure.message = message;
     },
@@ -104,7 +116,10 @@ export const buildController = (odataModel: ODataModel): ControllerHarness => {
   // need a live AppComponent; the prototype method is this page's own init.
   Object.assign(controller, {
     getView: () => harness.view,
-    getAppComponent: () => ({ getModel: () => odataModel }),
+    getAppComponent: () => ({
+      getModel: () => odataModel,
+      getRouter: () => buildFakeRouter({ hash: CHAIN_ROUTE.BARE_HASH }),
+    }),
     onInit: ProjectView.prototype.onInit,
   });
   controller.onInit();
@@ -136,6 +151,8 @@ export const buildFormatterHost = (): FormatterHost => {
     }),
   } as unknown as ManagedObject;
   return Object.assign(control, {
+    formatDefectSeverityText: formatter.formatDefectSeverityText,
+    formatDefectStatusText: formatter.formatDefectStatusText,
     formatGateSubheader: formatter.formatGateSubheader,
     formatHealthText: formatter.formatHealthText,
     formatIncompleteWorkText: formatter.formatIncompleteWorkText,

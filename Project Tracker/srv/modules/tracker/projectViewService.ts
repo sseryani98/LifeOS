@@ -2,6 +2,7 @@ import { NEXT_ACTION, SECTION_COUNT } from "./constants.js";
 import { NextActionResolver } from "./nextActionResolver.js";
 import { ProjectViewDataService } from "./projectViewDataService.js";
 import { ProjectViewMapper } from "./projectViewMapper.js";
+import { RegisterOrder } from "./registerOrder.js";
 import type {
   CompletedItemList,
   CompletedItemRow,
@@ -140,6 +141,7 @@ export class ProjectViewService {
           ProjectViewMapper.toNextActionFields(resolved.task, resolved.tier),
         );
       }
+      RegisterOrder.applyRegisterOrder(row);
       if (row.taskQueue) await this.applyQueueDerivations(row.taskQueue);
       if (row.recentCompletions) {
         await this.applyCompletionDerivations(row.recentCompletions);

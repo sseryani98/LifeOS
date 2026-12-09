@@ -29,6 +29,12 @@ export const NEXT_ACTION = {
   ],
 } as const;
 
+/** Defects: actionable rows first, then the worst severity. */
+export const REGISTER_ORDER = {
+  STATUS_RANK: [CODES.DEFECT_STATUS.OPEN, CODES.DEFECT_STATUS.CLOSED] as readonly string[],
+  SEVERITY_RANK: CODES.DEFECT_SEVERITIES as readonly string[],
+} as const;
+
 /** How a bare `$count` read names its one column. */
 export const SECTION_COUNT = {
   ALIAS: "$count",

@@ -11,8 +11,8 @@ export interface PairedDefect {
 
 /**
  * Pairs every row of the defect log with the stored Defects carrying its exact
- * description. The log's identifier is not a column, so the description is
- * the only key a stored row can be found by.
+ * description. Pairs without the stored number, so a test can check it
+ * against the log ID.
  * @param rows The stored Defects.
  * @returns One pairing per log row, in log order.
  */

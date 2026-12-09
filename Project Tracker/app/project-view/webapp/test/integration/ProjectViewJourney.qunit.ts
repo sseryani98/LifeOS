@@ -4,6 +4,7 @@ import opaTest from "sap/ui/test/opaQunit";
 
 import {
   COMPLETIONS_COLUMNS,
+  JOURNEY_CHAIN,
   JOURNEY_COMPLETION,
   JOURNEY_FOCUS,
   JOURNEY_NARRATIVE,
@@ -108,6 +109,60 @@ opaTest(
     then.onTheProjectViewPage.checkTableRowCount(
       JOURNEY_PAGE.COMPLETIONS_TABLE_ID,
       JOURNEY_SEED.COMPLETED_ROWS,
+    );
+  },
+);
+
+QUnit.module("Project View — chain");
+
+/** The chain must agree with the next-action card on the same page. */
+opaTest(
+  "opens the chain on the next action's story with every story on offer",
+  (_given: Opa5, _when: unknown, then: JourneyThen) => {
+    then.onTheProjectViewPage.checkChainStory(
+      JOURNEY_CHAIN.RESUMED.storyRef,
+      JOURNEY_CHAIN.STORIES,
+    );
+    then.onTheProjectViewPage.checkChainReadWhole(JOURNEY_CHAIN.STAGES_PER_STORY);
+  },
+);
+
+/** A derived status would claim a state nobody recorded. */
+opaTest(
+  "states the story's facts and stage count, and no derived status",
+  (_given: Opa5, _when: unknown, then: JourneyThen) => {
+    then.onTheProjectViewPage.checkChainHeader(
+      JOURNEY_CHAIN.RESUMED,
+      JOURNEY_CHAIN.HEADER_TITLES,
+    );
+  },
+);
+
+/** A step has no command of its own, only its stage carries the driver. */
+opaTest(
+  "lists the stages in position order with workflow steps under the build stage only",
+  (_given: Opa5, _when: unknown, then: JourneyThen) => {
+    then.onTheProjectViewPage.checkChainTaskRows(JOURNEY_CHAIN.RESUMED_TASK_ROWS);
+    then.onTheProjectViewPage.checkChainSubtaskRows(
+      JOURNEY_CHAIN.RESUMED_SUBTASK_ROWS,
+    );
+  },
+);
+
+/** No stage means never recorded, not skipped or pending work. */
+opaTest(
+  "shows the never-recorded state for a picked story with no stage",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.selectChainStory(JOURNEY_CHAIN.CHAINLESS.storyRef);
+
+    then.onTheProjectViewPage.checkChainStory(
+      JOURNEY_CHAIN.CHAINLESS.storyRef,
+      JOURNEY_CHAIN.STORIES,
+    );
+    then.onTheProjectViewPage.checkChainNeverRecorded();
+    then.onTheProjectViewPage.checkChainHeader(
+      JOURNEY_CHAIN.CHAINLESS,
+      JOURNEY_CHAIN.HEADER_TITLES,
     );
   },
 );

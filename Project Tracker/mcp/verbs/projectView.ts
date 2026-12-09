@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 import { MilestoneStatus } from "../../srv/modules/tracker/milestoneStatus.js";
+import { RegisterOrder } from "../../srv/modules/tracker/registerOrder.js";
+import type {
+  RegisterActivityRow,
+  RegisterDecisionRow,
+} from "../../srv/modules/tracker/types.js";
 import { WorkspaceHealthService } from "../../srv/modules/tracker/workspaceHealthService.js";
 
 import { HTTP, READ_LIMITS, VERB_KEYS } from "./shared/constants.js";
@@ -80,9 +85,15 @@ export class ProjectViewVerb implements VerbDefinition {
             nextAction,
             taskQueue,
             initiatives,
-            defects,
-            decisions,
-            activities: activities.rows,
+            // The page sorts with the same rule, so agent and page never
+            // list one register in two orders.
+            defects: defects.sort(RegisterOrder.sortDefectPair),
+            decisions: (decisions as RegisterDecisionRow[]).sort(
+              RegisterOrder.sortDecisionPair,
+            ),
+            activities: (activities.rows as RegisterActivityRow[]).sort(
+              RegisterOrder.sortActivityPair,
+            ),
             // Stated rather than implied: a reader that cannot tell a whole
             // register from its newest page will draw conclusions from a feed
             // that stops where the ceiling is, not where the history does.

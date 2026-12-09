@@ -10,6 +10,10 @@ import type Event from "sap/ui/base/Event";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 
+import { CHAIN_ROUTE } from "../data/constants";
+
+import { buildFakeRouter } from "./chainRouteFakes";
+
 /**
  * Builds the controller on a fake view that echoes i18n keys, with every
  * collaborator that would reach the backend or the DOM recorded instead.
@@ -93,7 +97,10 @@ export const buildWriteHarness = (focus: string, refusal: string | null) => {
   const controller = new ProjectView("ProjectView");
   Object.assign(controller, {
     getView: () => view,
-    getAppComponent: () => ({ getModel: () => ({}) as ODataModel }),
+    getAppComponent: () => ({
+      getModel: () => ({}) as ODataModel,
+      getRouter: () => buildFakeRouter({ hash: CHAIN_ROUTE.BARE_HASH }),
+    }),
     onInit: ProjectView.prototype.onInit,
   });
   controller.onInit();

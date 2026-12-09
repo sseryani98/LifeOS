@@ -1,28 +1,35 @@
 import PageController from "sap/fe/core/PageController";
 import type { Button$PressEvent } from "sap/m/Button";
 import type { Input$LiveChangeEvent } from "sap/m/Input";
+import type { Link$PressEvent } from "sap/m/Link";
 import type { SegmentedButton$SelectionChangeEvent } from "sap/m/SegmentedButton";
 import type { Select$ChangeEvent } from "sap/m/Select";
 import type { DropInfo$DropEvent } from "sap/ui/core/dnd/DropInfo";
 import type UI5Element from "sap/ui/core/Element";
 import type JSONContext from "sap/ui/model/Context";
+import HashChanger from "sap/ui/core/routing/HashChanger";
 import JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import DialogManager from "com/lifeos/shared/DialogManager";
 import I18n from "com/lifeos/shared/I18n";
 import Messaging from "com/lifeos/shared/Messaging";
+import ChainRoute from "com/lifeos/projecttracker/projectview/model/ChainRoute";
+import ChainStorySelector from "com/lifeos/projecttracker/projectview/model/ChainStorySelector";
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
 import SprintPlanningForm from "com/lifeos/projecttracker/projectview/model/SprintPlanningForm";
 import {
+  CHAIN,
   HEADER_FORM,
   PROJECT_VIEW,
   SPRINT_PLANNING,
 } from "com/lifeos/projecttracker/projectview/model/constants";
 import type {
+  ChainPageData,
   PlanningDialogData,
   StoryRow,
 } from "com/lifeos/projecttracker/projectview/model/types";
+import type ObjectPageLayout from "sap/uxap/ObjectPageLayout";
 
 /**
  * Project view page controller. Binds the whole page to the one workspace the
@@ -34,9 +41,13 @@ import type {
  */
 export default class ProjectView extends PageController {
   private readonly state = new JSONModel({ busy: true, readFailed: false });
+  private readonly chain = new JSONModel({
+    ...CHAIN.DEFAULTS,
+  });
   private readonly dialogs = new DialogManager(this);
   private readonly messaging = new Messaging(this);
   private service?: ProjectViewService;
+  private route?: ChainRoute;
   private planning?: SprintPlanningForm;
 
   /**
@@ -45,9 +56,12 @@ export default class ProjectView extends PageController {
   public onInit(): void {
     super.onInit();
     this.setModel(this.state, PROJECT_VIEW.UI_MODEL);
+    this.setModel(this.chain, CHAIN.MODEL);
     this.service = new ProjectViewService(
       this.getAppComponent().getModel() as ODataModel,
     );
+    const router = this.getAppComponent().getRouter();
+    this.route = new ChainRoute(router, HashChanger.getInstance());
     void this._bindWorkspace(this.service);
   }
 
@@ -182,11 +196,11 @@ export default class ProjectView extends PageController {
     void this._submitWrite((service, page) =>
       data.mode === SPRINT_PLANNING.MODE.PLAN
         ? service.submitSprintPlan(page, {
-            name: data.name,
-            goal: data.goal,
-            branch: data.branch,
-            stories,
-          })
+          name: data.name,
+          goal: data.goal,
+          branch: data.branch,
+          stories,
+        })
         : service.addStory(page, String(data.targetId), stories[0]),
     );
   }
@@ -204,6 +218,28 @@ export default class ProjectView extends PageController {
       this._readRowIndex(event.getParameter("droppedControl") as UI5Element),
     );
     this._setRows(model, rows);
+  }
+
+  /**
+   * Opens the chain of the story a Defect is scoped to, and scrolls to it.
+   * @param event the Scope link's press
+   */
+  public onLinkDefectScopePress(event: Link$PressEvent): void {
+    // Keyed from the row's story, never the link's text, which is display.
+    const row = event.getSource().getBindingContext(CHAIN.MODEL);
+    const slug = String(this.chain.getProperty("/page/slug"));
+    const storyId = String(row?.getProperty("milestone/storyId"));
+    this._selectStory(ChainStorySelector.formatStoryReference(slug, storyId));
+    const layout = this.byId(CHAIN.LAYOUT_ID) as ObjectPageLayout;
+    layout.scrollToSection(String(this.byId(CHAIN.SECTION_ID)?.getId()));
+  }
+
+  /**
+   * Shows the chain of the story picked in the selector.
+   * @param event the story select's change
+   */
+  public onSelectChainStoryChange(event: Select$ChangeEvent): void {
+    this._selectStory(String(event.getParameter("selectedItem")?.getKey()));
   }
 
   /**
@@ -260,7 +296,10 @@ export default class ProjectView extends PageController {
   private async _bindWorkspace(service: ProjectViewService): Promise<void> {
     try {
       const context = await service.readWorkspace();
-      if (context) this.getView()?.setBindingContext(context);
+      if (context) {
+        this.getView()?.setBindingContext(context);
+        await this._renderChain(context);
+      }
     } catch {
       this.state.setProperty("/readFailed", true);
     } finally {
@@ -324,6 +363,36 @@ export default class ProjectView extends PageController {
   }
 
   /**
+   * A failure is the chain's own strip: the header read already landed.
+   * @param page the page's project-view row
+   * @param requested the story to keep showing, else the route's
+   * @returns resolves once the section is filled or its failure shown
+   */
+  private async _renderChain(page: Context, requested?: string): Promise<void> {
+    try {
+      const service = this.service as ProjectViewService;
+      const selector = new ChainStorySelector(
+        await service.readChainSource(page),
+      );
+      this.chain.setData(
+        selector.buildSection(requested ?? this.route?.readStory()),
+      );
+    } catch {
+      this.chain.setProperty("/failed", true);
+    }
+  }
+
+  /**
+   * Shows one story's chain and reflects it in the route.
+   * @param storyRef the story's qualified reference
+   */
+  private _selectStory(storyRef: string): void {
+    const page = this.chain.getProperty("/page") as ChainPageData;
+    this.chain.setData(new ChainStorySelector(page).buildSection(storyRef));
+    this.route?.writeStory(storyRef);
+  }
+
+  /**
    * Stores the rows with each one's clash flag recomputed.
    * @param model the dialog's model
    * @param rows the rows, in their order
@@ -345,12 +414,18 @@ export default class ProjectView extends PageController {
   private async _submitWrite(
     write: (service: ProjectViewService, page: Context) => Promise<unknown>,
   ): Promise<void> {
+    const page = this.getView()?.getBindingContext() as Context;
     try {
       const warnings = (await write(
         this.service as ProjectViewService,
-        this.getView()?.getBindingContext() as Context,
+        page,
       )) as string[] | undefined;
       this._closeDialogs();
+      // A plan or a story adds stories the selector must offer.
+      void this._renderChain(
+        page,
+        this.chain.getProperty("/storyRef") as string | undefined,
+      );
       if (warnings?.length) {
         this.messaging.showWarning("sprintPlanWarned", [warnings.join("\n")]);
         return;

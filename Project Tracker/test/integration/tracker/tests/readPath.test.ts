@@ -31,6 +31,7 @@ import {
   DUPLICATE_SLUG_WORKSPACE,
   INITIATIVE_WITHOUT_BRANCH,
   NEGATIVE_COUNT_TEST_RUN,
+  NON_POSITIVE_DEFECT_NUMBER,
   ORPHAN_DEFECT,
   ORPHAN_TEST_RUN,
   ORPHANING_TEST_RUN_PATCH,
@@ -58,6 +59,10 @@ import {
   readCollection,
   readEntity,
 } from "../support/odataHarness.js";
+import {
+  buildBothScopedDefects,
+  insertDefectsThroughService,
+} from "../support/defectNumbers.js";
 import { countStagesOf } from "../support/readChain.js";
 import { seedExtraStory } from "../support/seedExtraStory.js";
 
@@ -407,6 +412,76 @@ describe("the browser read path", () => {
     );
 
     expect(updated.milestone_ID).toBe(world.milestoneId);
+  });
+
+  /** No verb numbers an OData create, so the service must, per workspace. */
+  it("numbers a defect created without a number one past its own workspace's highest", async () => {
+    const secondWorkspaceId = await seedSecondWorkspace();
+    const otherSprint = await postExpectingSuccess(PATHS.INITIATIVES, {
+      ...SECOND_INITIATIVE,
+      workspace_ID: secondWorkspaceId,
+    });
+
+    const first = await postExpectingSuccess(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      milestone_ID: world.milestoneId,
+      workspace_ID: world.workspaceId,
+    });
+    const second = await postExpectingSuccess(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      initiative_ID: world.initiativeId,
+      workspace_ID: world.workspaceId,
+    });
+    const elsewhere = await postExpectingSuccess(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      initiative_ID: otherSprint.ID as string,
+      workspace_ID: secondWorkspaceId,
+    });
+
+    expect([first.number, second.number, elsewhere.number]).toEqual([1, 2, 1]);
+  });
+
+  /** Reading the highest once per batch gives every row the same number. */
+  it("numbers every row of one multi-row insert in sequence", async () => {
+    const numbers = await insertDefectsThroughService(
+      buildBothScopedDefects(ORPHAN_DEFECT, world),
+    );
+
+    expect(numbers).toEqual([1, 2]);
+  });
+
+  /** The number is how a defect is cited, so it is unique per workspace. */
+  it("refuses a defect number the workspace already holds", async () => {
+    const taken = await postExpectingSuccess(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      milestone_ID: world.milestoneId,
+      workspace_ID: world.workspaceId,
+    });
+
+    const rejected = await postExpectingRejection(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      number: taken.number,
+      milestone_ID: world.milestoneId,
+      workspace_ID: world.workspaceId,
+    });
+
+    expect(rejected.status).toBe(500);
+    expect(rejected.code).toBe("SQLITE_CONSTRAINT_UNIQUE");
+    expect(rejected.message).toContain("Defect.number");
+  });
+
+  /** A zero would render as a name the log never issues. */
+  it("refuses a defect number below one", async () => {
+    const rejected = await postExpectingRejection(PATHS.DEFECTS, {
+      ...ORPHAN_DEFECT,
+      number: NON_POSITIVE_DEFECT_NUMBER,
+      milestone_ID: world.milestoneId,
+      workspace_ID: world.workspaceId,
+    });
+
+    expect(rejected.status).toBe(400);
+    expect(rejected.code).toBe("ASSERT_RANGE");
+    expect(rejected.target).toBe("number");
   });
 
   /** A test run linked to nothing is a fact about no sprint and no stage. */
