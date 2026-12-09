@@ -90,7 +90,7 @@ second module forces the vocabulary apart; THEME.md, DATA_MODEL.md, specs/ are p
 `Standards (Technical + Linting)/scripts/` holds 25 architectural linters that no
 off-the-shelf rule covers (facade purity, test structure, mapper placement, phantom
 enforcement claims). They are shared because they encode standards, not planner
-specifics. 24 of them are wired into a module's `lint:*` block; `lintBannedControls.ts` joins Project Tracker's with `UI5-MACROS` (D-282).
+specifics. All of them are wired into a module's `lint:*` block except `lintBannedControls.ts`, which joins Project Tracker's with `UI5-MACROS` (D-282).
 
 Every linter roots itself at `process.cwd()` and takes no arguments, which is what makes
 one copy serve every module: an npm script runs with cwd set to its own module, so

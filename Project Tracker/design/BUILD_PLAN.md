@@ -1,8 +1,8 @@
 # Build Plan
 
 **Document ID:** BP-001
-**Version:** 1.2
-**Date:** 2026-11-02
+**Version:** 1.3
+**Date:** 2026-12-09
 **Status:** Approved
 
 ---
@@ -11,6 +11,7 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | Sandro & Claude | **v1.3 — `UI5-MACROS` joins `PT-W2` (D-282).** The one story that is not a spec: it rebuilds `project-view` macros-only after `SPEC-07`'s Human Review and before the `PT-W2` boundary checkpoint. 14 stories, `PT-W2` 5, five ship UI. No object, FUT or rule count changed. |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: spec-file count 57 → 59; `?story=` deferral to `SPEC-07` annotated as delivered (uncommitted). |
 | 2026-11-05 | Claude          | `/refresh-docs` during SPEC-04: `?story=` deferral to SPEC-07 noted on §10's SPEC-04 row; docket item 6 marked applied; spec-file count 48. |
 | 2026-11-04 | Claude          | `/refresh-docs` after SPEC-03 build: §2's `lint:*` count 21 → 22, §15.1's "empty tree" annotated (42 spec files) and §15.1 gains the `lint:design-counts` row; `db/schema.cds` → `db/{domain}/schema.cds` (`common`, `reference`, `hierarchy`, `methodology`, `registers`); `SPEC-09`'s handoff names only `scripts/recordTestRun.ts`; the §6 note that `build.md` takes only a FRICEW ID annotated stale. No story, order or contract changed.      |
@@ -25,10 +26,10 @@
 
 | Area                   | Ruling                                                                                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Story**              | A story **is a spec**, and a story's ID **is its spec's ID**. **13 stories** — `S-00` plus `SPEC-01` … `SPEC-12` (D-198)                                                          |
+| **Story**              | A story **is a spec**, and a story's ID **is its spec's ID**. **14 stories** — `S-00` plus `SPEC-01` … `SPEC-12` (D-198), and `UI5-MACROS`, the one story that is not a spec (D-282)                                                          |
 | **Objects**            | **22**, each claimed by exactly one story. `S-00` claims none — it is the only non-object story                                                                                   |
 | **Build order**        | **[BA-001](BUSINESS_ARCHITECTURE.md) §10 and §11 own it.** This document restates neither, and adds only `S-00` at the head (D-201)                                               |
-| **Sprints**            | **Three**, one per wave — `PT-W1` (4, including `S-00`), `PT-W2` (4), `PT-W3` (5). A boundary is a checkpoint, not a delivery date (D-202)                                        |
+| **Sprints**            | **Three**, one per wave — `PT-W1` (4, including `S-00`), `PT-W2` (5), `PT-W3` (5). A boundary is a checkpoint, not a delivery date (D-202)                                        |
 | **Branch and tag**     | **None of its own.** All three sprints run inside Financial Planner's already-open `sprint/W1-S3`, because D-13 puts cutover before that sprint's last story (D-202)              |
 | **Prerequisite**       | **One, and it is human** — creating the `project_tracker` Postgres role, before `S-00` (D-200)                                                                                    |
 | **Definition of done** | The baseline gate, the nine-stage chain, and the story's Functional Unit Tests **by ID** at the tier [TST-001](TEST_STRATEGY.md) §14.2 assigns (D-204)                            |
@@ -64,20 +65,21 @@ be a second thing to keep in sync. `build-briefer` resolves a story ID straight 
 | **`SPEC-05`** | Workspace Header & Health        | ENH-003, RPT-001, FRM-001 | `SPEC-05` | 2    | **Yes**  |
 | **`SPEC-06`** | Sprint Planning                  | FRM-002                   | `SPEC-06` | 2    | **Yes**  |
 | **`SPEC-07`** | Chain & Registers                | RPT-003, RPT-004          | `SPEC-07` | 2    | **Yes**  |
+| **`UI5-MACROS`** | Macros-only Project View | **none** — rebuilds `SPEC-04` … `SPEC-07`'s UI (D-282) | — | 2 | **Yes** |
 | **`SPEC-08`** | Consumer Rewiring                | INT-002, INT-003, INT-005 | `SPEC-08` | 3    | No       |
 | **`SPEC-09`** | Test Report → TestRun            | INT-004                   | `SPEC-09` | 3    | No       |
 | **`SPEC-10`** | Cutover Guards                   | INT-006                   | `SPEC-10` | 3    | No       |
 | **`SPEC-11`** | Project State Exporter           | INT-007                   | `SPEC-11` | 3    | No       |
 | **`SPEC-12`** | Decommission                     | CNV-005                   | `SPEC-12` | 3    | No       |
 
-**22 objects, 13 stories, every FRICEW ID exactly once.** The object-to-spec mapping is
+**22 objects, 14 stories, every FRICEW ID exactly once.** The object-to-spec mapping is
 [BA-001](BUSINESS_ARCHITECTURE.md) §11.2 and is not restated per-object here.
 
 **The `Ships UI` column is not decoration.** It is the `shipsUi` predicate D-47 rules on, and it
 decides two things: whether the chain's **UX Test** stage and the build workflow's **smoke** subtask
 run at all (`.claude/workflows/build.js`, PLAN.md §5), and — once this module is loading its own
-board — whether a Milestone materialises 9 Tasks or 8. **Four of thirteen ship UI**, which is
-`IA-001` §3's six UI-bearing objects grouped into their four specs.
+board — whether a Milestone materialises 9 Tasks or 8. **Five of fourteen ship UI**: `IA-001` §3's six UI-bearing objects grouped into their four specs,
+plus `UI5-MACROS`, which rebuilds them macros-only (D-282).
 
 ### 3.1 What a per-object cut would have cost — stated, not implied
 
@@ -189,7 +191,7 @@ no design document justifies — and §7 shows a boundary is not decorative here
 | Sprint      | Wave | Stories                                    | Count | The increment (`BA-001` §10)                                                                       |
 | ----------- | ---- | ------------------------------------------ | ----- | -------------------------------------------------------------------------------------------------- |
 | **`PT-W1`** | 1    | `S-00`, `SPEC-01`, `SPEC-02`, `SPEC-03`    | 4     | The store exists and can be written. Financial Planner's real history is in it, verified by query  |
-| **`PT-W2`** | 2    | `SPEC-04`, `SPEC-05`, `SPEC-06`, `SPEC-07` | 4     | Sandro can see and steer it. PSV falsifiable check 3 becomes testable                              |
+| **`PT-W2`** | 2    | `SPEC-04` … `SPEC-07`, `UI5-MACROS`       | 5     | Sandro can see and steer it. PSV falsifiable check 3 becomes testable                              |
 | **`PT-W3`** | 3    | `SPEC-08` … `SPEC-12`                      | 5     | Cutover. PSV falsifiable check 1 — Financial Planner's `CNV-001` runs its whole chain, no markdown |
 
 ### 6.1 No branch, no merge, no tag of its own — and the reason is D-13
