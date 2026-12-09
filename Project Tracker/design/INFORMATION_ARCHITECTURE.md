@@ -80,7 +80,7 @@ above reads as measured rather than missed.
 | Default when absent     | The story `next_action()` resolves to (SPEC-07 BR-05); when that is null, highest `Initiative.position` then highest `Milestone.position` (SPEC-07 BR-05a) |
 
 The addressing value is not invented here: `{workspace-slug}/{story-id}` is the value SPEC-04 BR-30
-already produces (`:156-157`), stated identically at SPEC-05 BR-29 (`:187-188`) and SPEC-07
+already produces (`:224`), stated identically at SPEC-05 BR-29 (`:326`) and SPEC-07
 (`:107-109`).
 
 ### 4.1 Tested and ruled in-page, not a route
@@ -116,8 +116,8 @@ same disposition.
 | RPT-002 | Next Action & Task Queue | Deferred to Design System (stage 7); deadline stage 9 | DS-001 precedent; no spec sentence defers it for this object — see §5.2 |
 | RPT-003 | Methodology Chain        | Deferred to Design System (stage 7); deadline stage 9 | DS-001 precedent; no spec sentence defers it for this object — see §5.2 |
 | RPT-004 | Registers                | Deferred to Design System (stage 7); deadline stage 9 | DS-001 precedent; no spec sentence defers it for this object — see §5.2 |
-| FRM-001 | Workspace Header Editor  | Deferred to Design System (stage 7); deadline stage 9 | Discharges `SPEC-05:223-226`'s deferring sentence                       |
-| FRM-002 | Sprint Planning Form     | Deferred to Design System (stage 7); deadline stage 9 | Discharges `SPEC-06:101-103`'s deferring sentence                       |
+| FRM-001 | Workspace Header Editor  | Deferred to Design System (stage 7); deadline stage 9 | Discharges `SPEC-05:237-240`'s deferring sentence                       |
+| FRM-002 | Sprint Planning Form     | Deferred to Design System (stage 7); deadline stage 9 | Discharges `SPEC-06:107-110`'s deferring sentence                       |
 
 **Why deferred.** Financial Planner's own Design System owned this ruling — the exemplar IA has no
 Build Technology section precisely because DS-001 decided it, and DS-001 ran 2026-02-16, before IA on
@@ -144,7 +144,7 @@ if the answer is still open. Stage 7 lands before stage 9, so the deadline holds
 
 ### 5.2 The four Reports never asked the question
 
-`SPEC-05:223-226` and `SPEC-06:101-103` both read "Whether it is built with Fiori Elements or
+`SPEC-05:237-240` and `SPEC-06:107-110` both read "Whether it is built with Fiori Elements or
 freestyle… are the Information Architecture / Design System stages' call and are not decided here
 (D-21)". **No spec sentence defers build technology for RPT-001…RPT-004 at all.** The ruling above
 covers them anyway, so an unasked question does not reach build unanswered.
@@ -165,12 +165,12 @@ that value.
 
 | Source                                    | Target                                | Trigger                                                     | Addressing value                                                                   | Produced by                             |
 | ----------------------------------------- | ------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------- |
-| Shared shell side nav                     | Project view                          | Nav item click                                              | Workspace slug `financial-planner` (one Workspace, D-11)                           | SPEC-06 BR-06; SPEC-06 FUT-001 (`:293`) |
-| RPT-002 story row (any of its 3 sections) | RPT-003 (in-page)                     | Row click                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30 (`:156-157`, `:218`)      |
-| RPT-001 health reason item                | RPT-003 (in-page)                     | Item click — **only when the item's target is a Milestone** | `{workspace-slug}/{story-id}`                                                      | SPEC-05 BR-29 (`:187-188`, `:301`)      |
+| Shared shell side nav                     | Project view                          | Nav item click                                              | Workspace slug `financial-planner` (one Workspace, D-11)                           | SPEC-06 BR-06; SPEC-06 FUT-001 (`:313`) |
+| RPT-002 story row (any of its 3 sections) | RPT-003 (in-page)                     | Row click                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30 (`:224`, `:218`)      |
+| RPT-001 health reason item                | RPT-003 (in-page)                     | Item click — **only when the item's target is a Milestone** | `{workspace-slug}/{story-id}`                                                      | SPEC-05 BR-29 (`:326`, `:570`)      |
 | RPT-004 Defect row, Scope cell            | RPT-003 (in-page)                     | Cell click — **only when Scope resolves to a story**        | Scope = `{workspace-slug}/{story-id}`                                              | SPEC-07 BR-20 (`:234`)                  |
 | RPT-003 story selector                    | RPT-003 (in-page)                     | Selection                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-07 BR-05, BR-05a (`:214-216`)      |
-| Project view                              | FRM-002 (dialog)                      | "Plan Sprint" / "Add Story" action                          | **None** — Workspace is read-only context inherited from the page                  | SPEC-06 BR-06 (`:150`)                  |
+| Project view                              | FRM-002 (dialog)                      | "Plan Sprint" / "Add Story" action                          | **None** — Workspace is read-only context inherited from the page                  | SPEC-06 BR-06 (`:167`)                  |
 | Project view (RPT-001)                    | FRM-001 (inline)                      | Inline edit, or any of the 3 actions                        | **None** — the target Initiative is read-only, "the Workspace's Active Initiative" | SPEC-05 (`:209`)                        |
 | External / bookmark                       | Project view with RPT-003 preselected | URL carrying the `story` parameter                          | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30                           |
 
@@ -193,8 +193,8 @@ Stated rather than implied, so a build persona does not read a missing link as a
 | -------------------------------------------- | -------------- | ---------------------- |
 | RPT-004 Activity `payload`                   | Row expansion  | SPEC-07 BR-29          |
 | RPT-004 Defect `description`                 | Row expansion  | SPEC-07 BR-20          |
-| FRM-002's on-open notice                     | Dialog open    | SPEC-06 BR-31 (`:193`) |
-| FRM-002's reorderable story rows before save | Drag / reorder | SPEC-06 BR-29 (`:191`) |
+| FRM-002's on-open notice                     | Dialog open    | SPEC-06 BR-31 (`:210`) |
+| FRM-002's reorderable story rows before save | Drag / reorder | SPEC-06 BR-29 (`:208`) |
 
 ### 6.5 Wave-gating (D-139)
 
@@ -368,8 +368,8 @@ The edits are applied in-session by the host; this section is the record.
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | SPEC-04                            | RPT-002 story rows in all three sections gain click navigation selecting RPT-003's chain via the `story` parameter                                                                                                                                               | D-137        |
 | SPEC-05                            | RPT-001 health reason items gain click navigation to RPT-003 **when the target is a Milestone**; Initiative-targeted items are explicitly not links                                                                                                              | D-137        |
-| SPEC-05 (`:221-226`)               | The deferred "Layout, navigation, Fiori Elements vs freestyle" is answered — layout and navigation here, build technology as a deferral-with-deadline to Design System. FRM-001's inline placement confirmed                                                     | D-138, D-139 |
-| SPEC-06 (`:99-103`)                | The same deferred heading answered the same way; **FRM-002 is a dialog launched from the project view**, which no spec previously stated                                                                                                                         | D-138, D-139 |
+| SPEC-05 (`:237-240`)               | The deferred "Layout, navigation, Fiori Elements vs freestyle" is answered — layout and navigation here, build technology as a deferral-with-deadline to Design System. FRM-001's inline placement confirmed                                                     | D-138, D-139 |
+| SPEC-06 (`:107-110`)                | The same deferred heading answered the same way; **FRM-002 is a dialog launched from the project view**, which no spec previously stated                                                                                                                         | D-138, D-139 |
 | SPEC-07                            | RPT-004 Defect Scope cell gains click navigation to RPT-003 when Scope resolves to a story; the Decision list and Activity timeline gain **no** outbound links, as a ruling                                                                                      | D-137        |
 | SPEC-07                            | RPT-003's story selector is an in-page control whose selection is reflected in the `story` route parameter, discharging BR-03/BR-05's hand-off of "how a second story is selected"                                                                               | D-137        |
 | SPEC-04, SPEC-05, SPEC-06, SPEC-07 | All four ship "provisional on R9". **R9 is executed and `Verified`; the provisional status is discharged.** R9 changed no business rule and no FUT in any of them, exactly as D-69 predicted — it decided the serving position, and that lands on Tech Stack     | D-140, D-141 |

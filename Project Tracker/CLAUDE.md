@@ -14,8 +14,8 @@ Sandro is the user. The agents are instruments writing into it, not users (D-04)
 **Build is under way. Which story is where lives in [PLAN.md](PLAN.md)'s Status line only** — it is
 not restated here, because three copies of it drifted apart within a day. The module now has a CDS model, one CAP service, a read
 projection and an MCP verb server, plus a one-time migration (`srv/modules/migration/`, run by
-`npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, is built by
-`SPEC-04` (uncommitted).
+`npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
+`SPEC-04` (`3599f6d`) and extended by `SPEC-05` and `SPEC-06` (`d903532`).
 
 What this means concretely:
 
@@ -28,7 +28,7 @@ What this means concretely:
   (D-229). **The methodology library and all twelve code lists are seeded** from `db/data/*.csv` by
   `cds deploy` (`SPEC-02` CNV-001); the migrated workspace is loaded by `npm run migrate-financial-planner`
   (`SPEC-03`, committed `354dfd8`).
-- **`npm test` is green**, across five tiers: unit, integration (both
+- **`npm test` is green**, across five Jest tiers plus the UI5 gate its `posttest` runs: unit, integration (both
   entry points), protocol, script, and the `scenarios` tier that executes the functional units of
   `SPEC-01` (16), `SPEC-02` (19) and `SPEC-03` (12) through a real MCP client (D-238). Coverage carries the global band plus **three** per-layer bands
   — Validators 100/100, Services 90/85, verbs 90/85. `./scripts/**/*.ts` still has none, and lands
@@ -105,11 +105,11 @@ db/                          One folder per domain, same layout as Financial Pla
   registers/schema.cds       Defect, Decision, Activity, TestRun
 srv/
   tracker-service.cds        TrackerService at /service/trackerSvcs — the only service (D-178); a shell
-  tracker/                   Its members: entities.cds + annotations.cds (lint:cds-layout)
+  tracker/                   Its members: entities.cds, types.cds, actions.cds, annotations.cds (lint:cds-layout)
   tracker-service.ts         Entry point; registers the facade
   _i18n/                     i18n.properties (labels) + messages.properties (runtime keys)
   modules/shared/            baseFacade, logger, messagingUtility, constants
-  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, constants
+  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
   modules/migration/         Service / DataService / Validator / Mapper + the embedded Financial Planner snapshot (D-251)
 mcp/                         A SIBLING of srv/, not under it (D-44)
   server.ts                  Bootstrap, stdout guard, tool registration, transport. Excluded from coverage
@@ -117,7 +117,7 @@ mcp/                         A SIBLING of srv/, not under it (D-44)
 scripts/
   installMcpServer.mjs       Writes the gitignored .mcp.json registration (D-224)
   migrateFinancialPlanner.ts The one-time CNV-002 → 003 → 004 load (D-251)
-app/project-view/            The one FPM page (SPEC-04): annotations/, webapp/, ui5.yaml, ui5-test.yaml
+app/project-view/            The one FPM page (SPEC-04, extended by SPEC-05 and SPEC-06): annotations/, webapp/, ui5.yaml, ui5-test.yaml
 test/                        setEnv.ts (the lever) + {unit,integration,protocol,script,shared}/ — TST-001 §12
   integration/scenarios/     One spec per functional unit, named by its identifier. Stage 4's evidence (D-238)
 ```

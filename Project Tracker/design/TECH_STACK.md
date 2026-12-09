@@ -102,8 +102,8 @@ making.** Postgres arbitrates it; nothing in CAP does. Three facts make it safe 
 tolerable:
 
 - **Writes are serialized inside process 2** (SPEC-01 BR-13), so the verb layer never races itself.
-- **Process 1 is read-mostly.** Its only writes are FRM-001's and FRM-002's, through D-79's shared
-  create-handler, and both are Sandro at a keyboard rather than a concurrent agent.
+- **Process 1 is read-mostly.** Its only writes are FRM-001's and FRM-002's, through bound actions (D-271, D-276) whose inserts
+  meet D-79's shared create-handler, and both are Sandro at a keyboard rather than a concurrent agent.
 - **Neither process caches rows.** `ProjectView`'s derived scalars are filled by an `after READ`
   handler per request (DM-001 §11.1), so a verb write in process 2 is visible to the next
   `project_view` read in process 1 with no invalidation step.
@@ -464,7 +464,7 @@ Project Tracker/
     data/                               Code-list + methodology library seeds (CNV-001)
   srv/
     tracker-service.cds                 TrackerService (§5) — shell; members in tracker/
-    tracker/                            entities.cds + annotations.cds
+    tracker/                            entities.cds, types.cds, actions.cds, annotations.cds
     tracker-service.ts                  Entry point
     _i18n/                              i18n.properties + messages.properties
     modules/{domain}/                   Facade / Service / DataService / Validator / Mapper

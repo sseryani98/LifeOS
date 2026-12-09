@@ -478,7 +478,7 @@ which are not is this section's whole job.**
 | --------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | The gate's four commands (§8.1)                                 | `gate-runner` in the `/build` chain                      | **Live** — the chain already runs them                                               |
 | Coverage thresholds                                             | Jest `coverageThreshold`                                 | Live from `S-00`, when `jest.config.ts` lands                                        |
-| Test file structure, test data rules, no CQL in a spec          | `lint:test-structure`, `lint:test-data`, `lint:test-cql` | **Live** — three of this module's `lint:*` scripts; the tree now holds 48 spec files |
+| Test file structure, test data rules, no CQL in a spec          | `lint:test-structure`, `lint:test-data`, `lint:test-cql` | **Live** — three of this module's `lint:*` scripts; the tree now holds 57 spec files (2026-12-08) |
 | Facades hold zero logic                                         | `lint:facades`                                           | **Live**                                                                             |
 | A `CLAUDE.md` enforcement claim names a real script             | `lint:doc-claims`                                        | **Live**                                                                             |
 | FUT, rule and decision counts cited in docs match their sources | `lint:design-counts`                                     | **Live**                                                                             |

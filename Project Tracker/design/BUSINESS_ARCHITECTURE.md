@@ -253,7 +253,7 @@ because `@sap/cds-fiori/app/routes.js:68` treats any URI not starting with `/` a
 manifest's relative `/service/…` URI unchanged; executing the proxy belongs to the **Tech Stack**
 stage. D-69's prediction held exactly — R9 changed no business rule and no FUT in any Report or Form
 spec, because it decided which origin serves the page, not what the page says. **SPEC-04 … SPEC-07 are
-no longer provisional on R9**; all four remain provisional on R1.
+no longer provisional on R9**; ~~all four remain provisional on R1~~ — R1 was executed and closed 2026-08-15 (D-170).
 
 **SPEC-06 carried no Report and inherited R9 anyway (D-82)**: R9's mechanism is **per-origin, not
 per-object-type**, and a Form is the more exposed case, since it issues OData **writes** and a POST is

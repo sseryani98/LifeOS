@@ -186,7 +186,7 @@ Slice 1:
   `SPEC-01` workshop — eleven verbs**, four of them added because a catalogued object otherwise had
   no legal write path.
 - ~~TestRun record shape~~ — settled in `SPEC-01` §3.1, mapped field-by-field from the Jest JSON
-  `generateTestReport.ts` already holds. Health-calculation inputs remain open (OI-04, `SPEC-05`).
+  `generateTestReport.ts` already holds. ~~Health-calculation inputs remain open (OI-04, `SPEC-05`).~~ Closed by D-70.
 - `METHODOLOGY_BLUEPRINT.md` §5.1 wording fix ("interviewer" → "scouts") when the blueprint is next revised.
 - ~~The Sprint Build methodology chain to model is `PLAN.md` §5~~ — **settled in `SPEC-02` §3.1**,
   which is now the authoritative seed: 9 stage steps, Sprint Build carrying **7** subtasks, with slug

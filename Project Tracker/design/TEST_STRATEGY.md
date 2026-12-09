@@ -45,8 +45,8 @@ module's sequence and not this one's.
 | **Utilities**          | **None** — this module encrypts nothing and schedules nothing, so the exemplar's 100/100 Utilities band has no target here (D-193)                                                                                                                                    |
 | **UI5 coverage**       | **A separate gate, never merged with Jest.** Overall `app/**` 85/80; the shared-util 100/100 band has **no target here** — this module owns no `app/shared/` (D-260)                                                                                                  |
 | **FUT contract**       | All **181** FUTs classified: **59** script, **60** verb, **41** OData, **10** browser, **7** one-time, **4** protocol (D-194). Each of the **10** browser FUTs also gets a journey when SQLite-observable, else an E2E spec (D-261)                                   |
-| **Frontend**           | **A gated in-repo suite — D-195 reversed (D-257).** QUnit on every logic class, plus **one** contract journey on the FPM page (D-259), launched directly, never through Financial Planner's shell (D-258). Built with `SPEC-04`: `app/project-view/` (uncommitted)                             |
-| **Gate mechanics**     | **Executed** in Financial Planner (FP D-331); this module adopts them when its leg lands. Silent-pass mode: coverage not instrumented → suites **pass** at zero coverage (§15.5)                                                                                                                     |
+| **Frontend**           | **A gated in-repo suite — D-195 reversed (D-257).** QUnit on every logic class, plus **one** contract journey on the FPM page (D-259), launched directly, never through Financial Planner's shell (D-258). Built with `SPEC-04`: `app/project-view/` (committed `3599f6d`, extended by `SPEC-05` and `SPEC-06`)                             |
+| **Gate mechanics**     | **Executed** in Financial Planner (FP D-331); this module adopts them when its leg lands (landed with `SPEC-04`: `test:ui5`). Silent-pass mode: coverage not instrumented → suites **pass** at zero coverage (§15.5)                                                                                                                     |
 | **Recording a run**    | Destination **and** transition. The `posttest` hook **cannot record a failing run**, so both gate sites call it explicitly (D-196)                                                                                                                                    |
 | **Enforcement**        | **3** live test `lint:*` scripts (of **7** enforced rules). Coverage mapping, tier boundaries, the FUT contract, the lever and the whole UI5 test tree are enforced by **nothing** (§17)                                                                              |
 | **Deliverable**        | The document only. **No test, no script, no config** — `test/` stays empty until Build (D-186). The v1.4 amendment adds none either: `app/` is empty (D-257)                                                                                                          |
@@ -148,7 +148,7 @@ is a green gate over zero tests — the same meaningless green this module's
 test**, without the flag, so an empty run is loud. The measurement is recorded here so nobody has to
 rediscover it under pressure.
 
-**There is no `posttest` script** — §16 explains why, and it is not an omission.
+**There is no `posttest` script** — §16 explains why, and it is not an omission. _Annotated 2026-12-08:_ `posttest` now exists and runs only the UI5 gate (D-267); recording a run is still the explicit call below.
 
 **The two scripts land in different stories — amended 2026-08-16 by D-213.** `test` lands at `S-00`,
 with that story's one script-tier test, exactly as ruled. **`record-test-run` lands at `SPEC-09`**,
@@ -932,7 +932,7 @@ folder. This module has no `scripts/` folder until then ([CLAUDE.md](../CLAUDE.m
 script exits non-zero.** So a `posttest` hook records only passing runs, and `TestRun.failed > 0` —
 which `SPEC-05` BR-10 depends on — is unreachable on the ongoing path.
 
-**Consequence, and it is why §3.3 declares no `posttest`:** both gate call sites invoke
+**Consequence, and it is why §3.3 declares no `posttest`** (_Annotated 2026-12-08:_ one now runs the UI5 gate only, D-267)**:** both gate call sites invoke
 `npm run record-test-run` **explicitly**, after the test command, whatever its exit code. Safety comes
 from **idempotence** (SPEC-09 FUT-013 — recording twice writes one row), not from a conditional.
 
@@ -957,7 +957,7 @@ exits non-zero, so the build gate runs `test:ui5` itself in that case.
 ## 17. Enforcement
 
 **Three linters really run. Everything else in this document is enforced by nothing, and saying which
-is which is this section's whole job.**
+is which is this section's whole job.** _Annotated 2026-12-08:_ §17.1 now lists six live `lint:*` rows plus Jest's `coverageThreshold`.
 
 ### 17.1 Enforced
 
