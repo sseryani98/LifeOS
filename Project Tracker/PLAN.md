@@ -7,8 +7,8 @@ twelve Approved**; `IA-001`, `DS-001`, `TH-001`, `DM-001`, `TS-001` and `TST-001
 `BP-001` **Approved**). **All five open items are closed; R1 is executed and R9's proxy
 residual is executed.** **Build is under way: `S-00 Module Bootstrap` and `SPEC-01 MCP Intent-Verb
 Layer` are both DONE (2026-08-16) — the module has a model, a service and eleven verbs — `SPEC-02`
-is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. Next: `SPEC-07`.** Decisions run **D-01 … D-278**.
-**Last updated:** 2026-12-08
+is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. `SPEC-07` is built and awaiting review (§8).** Decisions run **D-01 … D-282**.
+**Last updated:** 2026-12-09
 **Purpose:** The continuity document. Anyone (or any fresh chat) picking up Project Tracker
 starts here. Read this, then `design/PROBLEM_STATEMENT_AND_VISION.md` (PSV-001),
 `design/BUSINESS_ARCHITECTURE.md` (BA-001) and `design/DECISIONS_LOG.md` for the full
@@ -103,7 +103,7 @@ becomes the first real test of the new system.
 
 ## 2. Decisions already made
 
-Full rationale in `design/DECISIONS_LOG.md` (D-01 … **D-278**; D-19 … D-27 were added at Scope,
+Full rationale in `design/DECISIONS_LOG.md` (D-01 … **D-279**; D-19 … D-27 were added at Scope,
 D-28 … D-32 at Research, D-33 … D-36 at Scaffold, D-37 … D-39 at the Workshops grouping,
 D-40 … D-46 at the `SPEC-01` workshop, D-47 … D-57 at the `SPEC-02` workshop, D-58 … D-65 at the
 `SPEC-03` workshop, D-66 … D-69 at the `SPEC-04` workshop, D-70 … D-75 at the `SPEC-05` workshop and
@@ -149,7 +149,7 @@ mechanism needs a construction step.
 | 10  | Tech Stack         | `/generate-tech-stack` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `TS-001` **Approved**; **the proxy executed**, the loader ruled, the credential homed, **R11 minted** (D-176 … D-185)                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | Test Strategy      | `/generate-test-strategy` → `doc-writer`            | Authored     | **Done** — 2026-08-15. `TST-001` **Approved**; **the harness question executed and the exemplar's belief reversed**; 181 FUTs classified (D-186 … D-197)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 12  | Project Planning   | `/generate-build-plan` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `BP-001` **Approved**; **13 stories, 3 sprints**; story zero resolves the eight "first build story" items (D-198 … D-209)                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; **`SPEC-07` next** in sprint `PT-W2` (BP-001 §3, §6) |
+| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; `SPEC-07` built 2026-12-08 (D-279), chain stages 2–5 run, **at Human Review (stage 6), uncommitted**, in sprint `PT-W2` (BP-001 §3, §6); then **`UI5-MACROS`** (D-282) rebuilds `project-view` macros-only before the `PT-W2` boundary checkpoint |
 | 14  | **Rewire tooling** | `lintNoMarkdownState` + PreToolUse hook             | Not authored | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 15  | Cutover            | —                                                   | —            | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 16  | Back to FP         | —                                                   | —            | Blocked on cutover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -760,9 +760,142 @@ not say what it lists. **Severity: low.**
 the previous segment while the new one is selected, and the selected segment is the paler one. Not
 measured numerically. **Severity: low.**
 
+Found by `SPEC-07`'s `/functional-test` (18/18 FUTs pass; scratch Postgres `ft_spec_07_202612082312`
+plus five clones, all dropped) and `/ux-test` (standalone page, port 4006), 2026-12-08. Items 33–36
+are functional, 37–42 break a written standard, 43–47 are reviewer suggestions. The two High UX
+findings were fixed on the spot; the rest stay open for Sandro. The theme lens was not judged: the
+standalone page loads no shell CSS.
+
+**33. FIXED 2026-12-09 — The Defect table has no ID column, and the log ID is stored nowhere (BR-20, BR-22).**
+BR-20 lists "ID" as a column and FUT-008 … FUT-010 speak of D-001 … D-027, but `references` is null on
+all 27 migrated rows, so no surface can show a log ID. The FUTs were judged by severity, status and
+title. Ruling owed: persist the log ID at migration and show it, or amend BR-20. **Severity: medium.**
+**Fix (D-280):** `Defect.number` is a per-workspace sequence, set from the log ID at migration and
+numbered highest + 1 on every other create; the table's first column renders it `D-001`. Proven on a
+scratch Postgres: 27/27 migrated rows carry their log number. **The live database needs the additive
+upgrade D-280 names before this code runs against it.**
+
+**34. FIXED 2026-12-09 — The register tiebreak is a random UUID (BR-22, BR-25).** `registerOrder.ts` falls back to
+`ID`, so rows that tie on severity (and all five Decisions, which tie on `decidedAt`) order
+arbitrarily and differ per database. FUT-010's "D-001 above D-003" held by luck in two migrations.
+Item 33's stored log ID would fix it. **Severity: low.** **Fix (D-280):** Defects tiebreak on `number`, on the
+page and in `project_view`. Decisions still tie on the UUID: the checkpoint carries no decision ID.
+
+**35. OPEN — A date-only value renders as the previous evening.** `decidedAt` 2026-07-10T00:00Z shows
+as "Jul 9, 2026, 8:00 PM" in Toronto; the checkpoint `occurredAt` does the same. Recurs from earlier
+stories. **Severity: low.**
+
+**36. OPEN — `project_view` carries `driver` on Subtasks (BR-09).** The page omits it (`$select`), but
+the verb's `chain[].subtasks[]` returns it, so the attribute BR-09 withholds still leaves the store.
+**Severity: low.**
+
+**37. FIXED 2026-12-08 — Every Subtask status was clipped out of view (BR-09; DS-001 §8.4, §10).** The
+nested list's fixed 24rem text box pushed the status past the Stage cell's `overflow:hidden` edge.
+**Severity: high.** **Fix, second attempt 2026-12-09:** the first fix passed on the standalone page
+and failed inside the shell, where the side navigation left the Stage column about 120px. The table
+now pops columns in by its own width (`contextualWidth="Auto"`), so Stage keeps about 20rem, and the
+status sits under the Subtask name. Measured in the shell at 1440 and 1024px: 6/6 statuses fully
+inside their cell.
+
+**38. FIXED 2026-12-08 — Defect severity and status rendered as plain text (DS-001 §8.5, §9, §10).**
+**Severity: high.** **Fix:** both are `ObjectStatus` — Critical/High Error, Medium/Low Warning, Closed
+None with a decline icon — so severity no longer rests on text alone; 27/27 rows verified in the
+browser. ~~**Open has no row in DS-001 §9/§10**; it renders None with no icon until one is ruled.~~
+**Fix, 2026-12-09 (D-281):** Open renders Information with `sap-icon://status-in-process`.
+
+**39. OPEN — The story selector shows the raw slug, twice, with no label.** The Select and the panel
+header both read `financial-planner/CNV-001`; neither shows the story name. DS-001 §8.4 §1; the
+standard does not say slug or name, nor how the selector is labelled or sorted. **Severity: medium.**
+
+**40. OPEN — No table title carries a count.** Defects, Decisions, Activity and the chain's Tasks;
+DS-001 §8.7 rules `{Title} ({count})`. **Severity: medium.**
+
+**41. FIXED 2026-12-09 — Machine activity rows show no icon.** DS-001 §10 names `sap-icon://robot`, which UI5
+1.136.16's icon font lacks. Owed upstream in DS-001, as the session log records. **Severity: medium.**
+**Fix (D-281):** DS-001 §10 and the page use `sap-icon://machine`, confirmed in 1.136.16's icon registry.
+
+**42. OPEN — A fixed-width table can starve its one flexible column.** Item 37's cause; neither
+DS-001 §7.3 nor §8.7 has a rule for it. Standard gap, not a page defect. **Severity: low.**
+
+**43. OPEN (suggestion) — Selector options are unsorted.** CNV-002, CNV-003, FRM-009 … with the default
+selection last. **Severity: low.**
+
+**44. OPEN (suggestion) — Activity rows have no column labels.** "migration" appears twice (kind, then
+actor) with nothing saying which is which; DS-001 §8.5 gives the timeline no column set. **Severity: low.**
+
+**45. OPEN (suggestion) — Casing and weight are uneven.** "Chain Never Recorded" is Title Case beside
+sentence-case labels; the Defect `Description` expander header is heavier than the title above it;
+the Position header sits left over a number column. **Severity: low.**
+
+**46. OPEN (suggestion) — Migrated text shows raw markdown.** `**Deferred…**` and backticks render
+literally in Decisions, Resolution and Title. A rendering or data decision. **Severity: low.**
+
+**47. OPEN (suggestion) — The standalone page logs 15 console errors.** `Component-preload.js` and
+`i18n_en*.properties` 404s, plus two `[FUTURE FATAL] PropertyInfo` notices on the older task tables.
+Nothing reaches the screen. **Severity: low.**
+
+**48. OPEN — `sap.m.Panel` renders a 12px radius inside the shell.** The chain header Panel and the
+Registers' expandable Panels read `--sapGroup_BorderCornerRadius` (`.75rem`), which the inherited
+CSS does not set. TH-001 §7 rules 0 on all containers and wrongly says
+`--sapElement_BorderCornerRadius` reaches `sap.m.Panel`. Owed upstream in Financial Planner's
+`theme-overrides.css`, with TH-001 §7 corrected. Found by the second UX run. **Severity: medium.**
+
 ---
 
 ## 8. Session log
+
+### 2026-12-09 — `SPEC-07` Human Review: UI5 is macros and annotations only (D-282)
+
+- **Finding (Sandro):** the implementer's `sap.m.Table` departure from DS-001 §8.4/§8.5 is rejected.
+  `sap.m.Table` has no sort, filter or personalization. The ruling is wider: **nothing in UI5 that a
+  `sap.fe.macros` building block cannot render from annotations**. That covers forms, object
+  attributes and statuses as well as tables, and `SPEC-04` BR-31 / `SPEC-07` BR-33 are reversed.
+- **Mechanised:** `Standards (Technical + Linting)/scripts/lintBannedControls.ts` is red on 47
+  `project-view` controls and 36 in Financial Planner. It becomes `lint:banned-controls`, in the
+  chain, when a module is cleared. Linter count claims raised from 23 to 24.
+- **New story `UI5-MACROS`:** after this Human Review, before the `PT-W2` boundary checkpoint.
+  It rebuilds `project-view` macros-only, amends SPEC-04 BR-31, SPEC-06 BR-29, SPEC-07 BR-33 and
+  DS-001 §8, and wires `lint:banned-controls` into the chain. Financial Planner's 36 are owed to a planner story.
+- **Next:** finish `SPEC-07` Human Review (any further findings), `/refresh-docs`, `/pm-update`,
+  `/commit-diff`; then `UI5-MACROS`.
+
+### 2026-12-08 — `SPEC-07` built, uncommitted: chain and registers as sections 2 and 3
+
+- **Built** (`/build`, awaiting review): RPT-003 and RPT-004 render from the page's one
+  `ProjectView` read, which now expands every story's chain (`$orderby=position` at both levels) and
+  the three registers. The ProjectView after-READ orders the expanded registers (`registerOrder.ts`):
+  Defects Open before Closed, then severity, then ID; Decisions `decidedAt` descending, then ID;
+  Activities `occurredAt` descending. The story selector (`ChainStorySelector.ts`) defaults to the
+  next action's story, else the newest, and is reflected in `?story=`. D-279 rules the FUT tiers.
+- **Departs from DS-001 §8.4/§8.5, for review:** Task rows and the Defect table are `sap.m.Table`,
+  not `sap.fe.macros.Table`. A macro table issues its own navigation read, which breaks BR-01's one
+  read and skips the server's register order. Defect `description` expands inside the Title cell.
+  No ID column: the migrated log ID is not stored, and the UUID is a technical field.
+- **Owed upstream:** DS-001 §10's machine icon `sap-icon://robot` is not in UI5 1.136.16's icon font,
+  so machine rows render with no icon. The UI5 unit test pins that value, so the fix starts in DS-001.
+- ~~**Owed by the test authors (D-264):** RPT-003's three OData FUTs and the eight journeys.~~
+  **Mostly discharged 2026-12-09:** the three OData FUTs (005, 006, 018) are
+  `test/integration/tracker/tests/chainView.test.ts`, and the "Project View — chain" OPA5 module
+  holds four journeys for RPT-003's rendering rules. **Still owed:** RPT-004's browser journeys
+  (FUT-011, 013, 014). FUT-007's one read is pinned at the unit tier, not by a journey.
+- **Chain stages 2–5 run 2026-12-08 → 09, tree still uncommitted, at Human Review:**
+  - **Functional Test:** 18/18 FUTs pass on scratch Postgres; four findings, none a FUT fail (§7
+    items 33–36).
+  - **UX Test:** two runs. The standalone page loads no shell CSS, so the second ran inside the
+    shell behind the proxy. Theme, font and every contrast ratio pass. Both High findings fixed on
+    the spot (§7 items 37, 38) — item 37 twice, since its first fix failed inside the shell. The
+    rest are logged open (items 39–48).
+  - **Code Quality:** 10 consensus findings, all applied. The chain half left
+    `chainRegistersHarness.ts` for `chainViewHarness.ts`, where `chainView.test.ts` reads it. The
+    `project_view` verb now orders its registers through `RegisterOrder`, and route reading and
+    hash writing moved to `model/ChainRoute.ts`.
+  - **Test Quality:** 7 recommended findings applied. The integration harness sends the page's own
+    `PAGE_READ` query. One contested finding (a real-`Router` parse test) is left for Sandro.
+  - **Gate after all of it:** Jest 59 suites / 656 tests; UI5 journey 15, planning 13, unit 129.
+- **Environment trap found:** the session shell carried a stale
+  `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD`, which overrides `.env` and fails every Postgres read with
+  `500 ResourceRequest timed out`. That is what blocked the build's smoke phase. Start servers with
+  the variable unset.
 
 ### 2026-12-08 — Build sequence agreed against the harness backlog: the tracker is not paused
 
@@ -2587,7 +2720,7 @@ stores them under the user's home directory, which the bridge cannot access.
 | `Project Tracker/design/BUILD_PLAN.md`                   | BP-001 — the story list, story zero, the sprint plan, the definition of done, per-story test obligations, cross-story contracts, the deferred change docket, progress tracking and enforcement. **Approved.**                                                     |
 | `Project Tracker/design/BUILD_PLAN.md` §4                | Story zero — the eight things three documents assigned to "the first build story", each resolved to `S-00` or to a named human prerequisite.                                                                                                                      |
 | `Project Tracker/design/BUILD_PLAN.md` §12               | The deferred change docket — eight owed changes, four of them sharing one unblocking event that is downstream of this plan.                                                                                                                                       |
-| `Project Tracker/design/DECISIONS_LOG.md`                | D-01 … D-278 with full rationale. (`IDEATE_KICKOFF.md` was scratch — absorbed and deleted 2026-07-26.)                                                                                                                                                            |
+| `Project Tracker/design/DECISIONS_LOG.md`                | D-01 … D-279 with full rationale. (`IDEATE_KICKOFF.md` was scratch — absorbed and deleted 2026-07-26.)                                                                                                                                                            |
 | `Standards (Documents)/METHODOLOGY_BLUEPRINT.md`         | The methodology→tooling map. **§7 is partly superseded** — the module is real, not a generator, and it writes rather than only reads.                                                                                                                             |
 | `Financial Planner/design/`                              | The artifact set this module's design phase mirrors.                                                                                                                                                                                                              |
 | `Financial Planner/design/DESIGN_PHASE_TIMELINE.md`      | How the design phase actually ran, step by step.                                                                                                                                                                                                                  |

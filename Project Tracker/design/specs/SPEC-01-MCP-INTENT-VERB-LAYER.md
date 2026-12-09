@@ -308,7 +308,7 @@ that will never change before facts that will.
 **Alerts:** asked per the standing rule — **none.** Slice 1 has no Alert entity, the Activity log
 already records every state change, and a rejection surfaces to the agent that caused it.
 
-**Provisional dependency — R1.** Every mechanism specified here was verified on in-memory SQLite. The
+~~**Provisional dependency — R1.** Every mechanism specified here was verified on in-memory SQLite.~~ The
 Postgres repeat is owned by the Data Model stage (D-39), which must also stand up a binding neither
 module has. ~~**This spec is not Approved-for-build until R1 clears.**~~ **R1 executed and closed (D-170).**
 
@@ -318,7 +318,7 @@ module has. ~~**This spec is not Approved-for-build until R1 clears.**~~ **R1 ex
 | ------------------------------------------------------------------------------------- | ----------------- |
 | Which transitions the guard actually refuses — the rule table behind BR-17            | SPEC-02 (WFL-001) |
 | Whether "cancel vs delete" needs a twelfth verb                                       | SPEC-02           |
-| Rejections leave no trace (BR-05), so enforcement firing is invisible in the timeline | SPEC-07 (RPT-004) |
+| ~~Rejections leave no trace (BR-05), so enforcement firing is invisible in the timeline~~ | SPEC-07 — closed (BR-34, D-90) |
 | `MethodologyStep.code` slugs must be seeded to match the codes verbs accept           | SPEC-02 (CNV-001) |
 
 ---
@@ -545,4 +545,4 @@ module has. ~~**This spec is not Approved-for-build until R1 clears.**~~ **R1 ex
 
 ---
 
-_SPEC-01 specifies INT-001, the widest fan-out object in [BA-001](../BUSINESS_ARCHITECTURE.md) — every wave-2 and wave-3 object depends on it. Rules behind BR-17's rejections belong to `SPEC-02` (WFL-001), not yet written. ~~**Provisional on R1**~~ (closed by D-170) per [D-39](../DECISIONS_LOG.md)._
+_SPEC-01 specifies INT-001, the widest fan-out object in [BA-001](../BUSINESS_ARCHITECTURE.md) — every wave-2 and wave-3 object depends on it. Rules behind BR-17's rejections belong to [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md) (WFL-001). ~~**Provisional on R1**~~ (closed by D-170) per [D-39](../DECISIONS_LOG.md)._

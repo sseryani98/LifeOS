@@ -231,12 +231,12 @@ and this spec touches no `Methodology` shape.
 **Alerts:** asked per the standing rule — **none.** The script's only signal is a stderr warning to
 whoever ran `npm test`; nothing observes state and this module schedules nothing.
 
-**Provisional dependencies — R1 only.**
+~~**Provisional dependencies — R1 only.**~~ **None — R1 executed and closed (D-170); R9 ruled out (D-101).**
 
-- **R1** (Postgres unverified) — inherited exactly as SPEC-01 … SPEC-08 inherit it. Owner: the **Data
+- ~~**R1** (Postgres unverified) — inherited exactly as SPEC-01 … SPEC-08 inherit it. Owner: the **Data
   Model stage** (D-39). **Sharper here than elsewhere**: RSH-001 §10's whole `cds.root` finding was
   measured against in-memory SQLite, and BR-13's fix is the one thing in this spec whose failure mode
-  is a connection error.
+  is a connection error.~~ **R1 executed and closed (D-170).**
 - **R9 — ruled OUT**, on **D-101's precedent and D-82's test**. R9's mechanism is per-**origin**: two
   CAP processes serving into one shell page. INT-004 is a Node process with an in-process CAP client,
   no HTTP server, no page and no browser-originated request, so there is no origin for the risk to
@@ -520,4 +520,4 @@ non-zero.
 
 ---
 
-_SPEC-09 specifies INT-004, the one consumer that is not an agent, per [BA-001 §11 row 09](../BUSINESS_ARCHITECTURE.md). The verb it calls is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s, amended an **eleventh** time here (D-104, D-105, D-106); the guard that verb enforces is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md) BR-29's, scoped to story mode here; the fixture its FUTs run against and the seeded run its `linesPct` must agree with are [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the Active Initiative a bare `npm test` resolves to and the gate tile that reads its rows are [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md)'s; the register its Activity lands in is [SPEC-07](SPEC-07-CHAIN-AND-REGISTERS.md)'s; the gate call sites that invoke it are [SPEC-08](SPEC-08-CONSUMER-REWIRING.md)'s, amended and approved here (D-103, D-107). **SPEC-09 resolves no OI.** **Provisional on R1** ([D-39](../DECISIONS_LOG.md)); **R9 ruled out** ([D-101](../DECISIONS_LOG.md))._
+_SPEC-09 specifies INT-004, the one consumer that is not an agent, per [BA-001 §11 row 09](../BUSINESS_ARCHITECTURE.md). The verb it calls is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s, amended an **eleventh** time here (D-104, D-105, D-106); the guard that verb enforces is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md) BR-29's, scoped to story mode here; the fixture its FUTs run against and the seeded run its `linesPct` must agree with are [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the Active Initiative a bare `npm test` resolves to and the gate tile that reads its rows are [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md)'s; the register its Activity lands in is [SPEC-07](SPEC-07-CHAIN-AND-REGISTERS.md)'s; the gate call sites that invoke it are [SPEC-08](SPEC-08-CONSUMER-REWIRING.md)'s, amended and approved here (D-103, D-107). **SPEC-09 resolves no OI.** ~~**Provisional on R1**~~ — **R1 executed and closed** at Data Model ([D-170](../DECISIONS_LOG.md)); **R9 ruled out** ([D-101](../DECISIONS_LOG.md))._

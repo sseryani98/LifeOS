@@ -264,10 +264,10 @@ naming a stage nobody can run — is closed structurally rather than by notifica
 nine stages an invocation point, and BR-13 names `requiresHuman` on the payload so the caller knows
 before it calls.
 
-**Provisional dependencies — R1. R9 is discharged.**
+~~**Provisional dependencies — R1. R9 is discharged.**~~ **None — R1 executed and closed (D-170); R9 discharged (D-140).**
 
-- **R1** inherited from SPEC-01, SPEC-02 and SPEC-03 (D-39). The Postgres repeat is owned by the Data
-  Model stage.
+- ~~**R1** inherited from SPEC-01, SPEC-02 and SPEC-03 (D-39). The Postgres repeat is owned by the Data
+  Model stage.~~ **R1 executed and closed (D-170).**
 - ~~**R9** is **new here** — SPEC-04 is the first spec carrying a Report, and R9 is two CAP processes
   serving into one shell page, graded `Inferred` and never executed.~~ **R9 was executed at the
   Information Architecture stage on 2026-08-06 and is `Verified` (D-140).** D-69's prediction held —
@@ -290,7 +290,7 @@ before it calls.
 | ~~**CNV-002 must set `Initiative.position` and `Milestone.position`**, since ENH-002 has no other total order over twelve rows sharing one `createdAt`~~ — **applied in-session** as SPEC-03 BR-14a / BR-33a                                                                                                                                                                                                                             | SPEC-03 — applied       |
 | **Initiative-status gating** (already raised by SPEC-02 §6) now also bears on **BR-04's candidate set** — if a Complete Initiative's Milestones are excluded, BR-04 narrows                                                                                                                                                                                                                                                              | SPEC-05 (FRM-001)       |
 | ~~**FRM-002 must supply `Milestone.position`** from the order Sandro enters the stories, exactly as `plan_sprint` does (BR-34)~~ — **applied in-session** as SPEC-06 BR-16, which resolves the row order at **save** rather than at entry (SPEC-06 BR-29) and adds the Add Story rule, the target Initiative's maximum + 10                                                                                                              | SPEC-06 — applied       |
-| **RPT-003 renders Subtasks; RPT-002 deliberately does not** (BR-23), which is what keeps BA-001 §8's "distinct consumer" claim true rather than aspirational                                                                                                                                                                                                                                                                             | SPEC-07 (RPT-003)       |
+| ~~**RPT-003 renders Subtasks; RPT-002 deliberately does not** (BR-23), which is what keeps BA-001 §8's "distinct consumer" claim true rather than aspirational~~                                                                                                                                                                                                                                                                             | SPEC-07 — closed (BR-16)       |
 | **D-37 §11.1's amendment trigger was tested again and did not fire** — BR-34's positions are derived from `plan_sprint`'s existing ordered `stories[]` array, so no verb signature changes, on D-55's precedent                                                                                                                                                                                                                          | BA-001 §11.1 — recorded |
 
 **BA-001 corrections** — all four **applied at BA-001 v1.5**, in this session.
@@ -545,4 +545,4 @@ before it calls.
 
 ---
 
-_SPEC-04 specifies ENH-002 and RPT-002 — the engine that answers "what next" and the component that renders it — per [BA-001 §11 row 04](../BUSINESS_ARCHITECTURE.md). The chain it walks is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md); the verb surface it is reached through is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md); the data it resolves over is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md). **Provisional on R1** ([D-39](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); layout, routing and navigation are settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-137)._
+_SPEC-04 specifies ENH-002 and RPT-002 — the engine that answers "what next" and the component that renders it — per [BA-001 §11 row 04](../BUSINESS_ARCHITECTURE.md). The chain it walks is [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md); the verb surface it is reached through is [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md); the data it resolves over is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md). ~~**Provisional on R1**~~ — **R1 executed and closed** at Data Model ([D-170](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); layout, routing and navigation are settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-137)._

@@ -15,7 +15,8 @@ Sandro is the user. The agents are instruments writing into it, not users (D-04)
 not restated here, because three copies of it drifted apart within a day. The module now has a CDS model, one CAP service, a read
 projection and an MCP verb server, plus a one-time migration (`srv/modules/migration/`, run by
 `npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
-`SPEC-04` (`3599f6d`) and extended by `SPEC-05` and `SPEC-06` (`d903532`).
+`SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
+and `SPEC-07` (uncommitted, at Human Review).
 
 What this means concretely:
 
@@ -34,7 +35,7 @@ What this means concretely:
   — Validators 100/100, Services 90/85, verbs 90/85. `./scripts/**/*.ts` still has none, and lands
   with `SPEC-09` (D-215, D-224) — though a `.ts` now sits under that glob (`migrateFinancialPlanner.ts`,
   D-251) with no band yet.
-- **`npm run lint` checks real code now.** Twenty-three linters over `srv/`, `mcp/`, `scripts/`, `app/` and the
+- **`npm run lint` checks real code now.** Twenty-four linters over `srv/`, `mcp/`, `scripts/`, `app/` and the
   test tree. `mcp/` was invisible to four of them until `SPEC-01` added it (D-225) — and to ESLint
   itself until 2026-10-30, when the leg became `eslint .` (that claim was phantom until then).
 - **The verb server runs as its own process.** `npm run install-mcp` writes the gitignored
@@ -87,7 +88,7 @@ populated when it is not is the thing most likely to mislead the next agent here
   Standards (Technical + Linting)/
     eslint.config.mjs        The shared rules — this module's eslint.config.mjs re-exports them
     tsconfig.base.json       Shared compilerOptions — this module's tsconfig.json extends it
-    scripts/                 The 23 shared linters, called by path from the lint:* block
+    scripts/                 The 24 shared linters, called by path from the lint:* block
 .gitignore                   CAP generated output, coverage, local Postgres artifacts
 .cdsrc.json                  assert_integrity: 'DB' — without it code-list integrity is imaginary
 .env                         GITIGNORED. The Postgres role's password, and nothing else
@@ -109,15 +110,16 @@ srv/
   tracker-service.ts         Entry point; registers the facade
   _i18n/                     i18n.properties (labels) + messages.properties (runtime keys)
   modules/shared/            baseFacade, logger, messagingUtility, constants
-  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
+  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, registerOrder, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
   modules/migration/         Service / DataService / Validator / Mapper + the embedded Financial Planner snapshot (D-251)
 mcp/                         A SIBLING of srv/, not under it (D-44)
   server.ts                  Bootstrap, stdout guard, tool registration, transport. Excluded from coverage
   verbs/                     The eleven intent verbs + shared/. Never imports the MCP SDK (D-228)
 scripts/
   installMcpServer.mjs       Writes the gitignored .mcp.json registration (D-224)
+  startServer.mjs            `npm start`: runs `cds serve` with this module's .env over the inherited env
   migrateFinancialPlanner.ts The one-time CNV-002 → 003 → 004 load (D-251)
-app/project-view/            The one FPM page (SPEC-04, extended by SPEC-05 and SPEC-06): annotations/, webapp/, ui5.yaml, ui5-test.yaml
+app/project-view/            The one FPM page (SPEC-04, extended by SPEC-05, SPEC-06 and SPEC-07): annotations/, webapp/, ui5.yaml, ui5-test.yaml
 test/                        setEnv.ts (the lever) + {unit,integration,protocol,script,shared}/ — TST-001 §12
   integration/scenarios/     One spec per functional unit, named by its identifier. Stage 4's evidence (D-238)
 ```
@@ -194,7 +196,10 @@ one, so `cds watch` and `cds serve` need no configuration at all.
 invoked directly, and never passes through that file — it sets neither lever. Measured on one tree:
 `cds serve` resolved `srv/probe-service.ts` and answered **200**; `cds-serve` resolved the generic
 `app-service.js` fallback and answered **501 `Service "X" has no handler`**. **`npm start` is
-therefore `cds serve`, not `cds-serve`.**
+therefore `cds serve`, not `cds-serve`** — run through `scripts/startServer.mjs`, which lays this module's
+`.env` over the inherited environment first. CAP ranks the process env above `.env`, and an editor
+that inherited Financial Planner's `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD` made every read time out
+(2026-12-09; `mcp/server.ts` carries the same guard).
 
 **Set both levers explicitly in anything that is not a `cds` command** — `mcp/server.ts`,
 `scripts/recordTestRun.ts` and `scripts/migrateFinancialPlanner.ts`. Set `process.env.CDS_TYPESCRIPT` _before_ requiring `@sap/cds`, and run

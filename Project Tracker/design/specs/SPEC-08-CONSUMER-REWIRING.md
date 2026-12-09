@@ -321,10 +321,10 @@ and this spec touches no `Methodology` shape.
 **Alerts:** asked per the standing rule — **none.** All three objects are edits to instruction prose.
 Nothing observes state, nothing runs on a schedule, and this module schedules nothing.
 
-**Provisional dependencies — R1 only.**
+~~**Provisional dependencies — R1 only.**~~ **None — R1 executed and closed (D-170); R9 ruled out (D-101).**
 
-- **R1** (Postgres unverified) — inherited exactly as SPEC-01 … SPEC-07 inherit it. Owner: the **Data
-  Model stage** (D-39). Deadline unchanged.
+- ~~**R1** (Postgres unverified) — inherited exactly as SPEC-01 … SPEC-07 inherit it. Owner: the **Data
+  Model stage** (D-39). Deadline unchanged.~~ **R1 executed and closed (D-170).**
 - **R9 — ruled OUT, and SPEC-08 is the first spec to rule it out** (D-101). R9's mechanism is
   per-**origin**: two CAP processes serving into one shell page. INT-002, INT-003 and INT-005 drive an
   in-process **stdio** MCP server (SPEC-01 §3.1 — "no HTTP server, no listening socket"), serve no page
@@ -601,4 +601,4 @@ a materialised chain — 8 Tasks and 6 Subtasks, all Not Started (SPEC-03 BR-18,
 
 ---
 
-_SPEC-08 specifies INT-002, INT-003 and INT-005 — the three consumer rewirings — per [BA-001 §11 row 08](../BUSINESS_ARCHITECTURE.md) (D-37). The verbs they call are [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s, amended a tenth time here (D-96); the guards those verbs enforce are [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md)'s; the fixture its behavioural FUTs run against is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the resolution `/build` now uses is [SPEC-04](SPEC-04-NEXT-ACTION.md)'s; the Active Initiative an ad-hoc Defect resolves to is [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md) BR-20's; the register those Defects land in is [SPEC-07](SPEC-07-CHAIN-AND-REGISTERS.md)'s. The guards that would make this rewiring structural are **not** enabled here — they are INT-006's, at CNV-005 (D-07). **SPEC-08 resolves no OI.** **Provisional on R1** ([D-39](../DECISIONS_LOG.md)); **R9 ruled out** ([D-101](../DECISIONS_LOG.md))._
+_SPEC-08 specifies INT-002, INT-003 and INT-005 — the three consumer rewirings — per [BA-001 §11 row 08](../BUSINESS_ARCHITECTURE.md) (D-37). The verbs they call are [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md)'s, amended a tenth time here (D-96); the guards those verbs enforce are [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md)'s; the fixture its behavioural FUTs run against is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md)'s; the resolution `/build` now uses is [SPEC-04](SPEC-04-NEXT-ACTION.md)'s; the Active Initiative an ad-hoc Defect resolves to is [SPEC-05](SPEC-05-WORKSPACE-HEADER-AND-HEALTH.md) BR-20's; the register those Defects land in is [SPEC-07](SPEC-07-CHAIN-AND-REGISTERS.md)'s. The guards that would make this rewiring structural are **not** enabled here — they are INT-006's, at CNV-005 (D-07). **SPEC-08 resolves no OI.** ~~**Provisional on R1**~~ — **R1 executed and closed** at Data Model ([D-170](../DECISIONS_LOG.md)); **R9 ruled out** ([D-101](../DECISIONS_LOG.md))._

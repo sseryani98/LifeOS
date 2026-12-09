@@ -16,6 +16,8 @@
 | 2026-11-04 | Claude          | `/refresh-docs` after SPEC-03 build: the slice-1 volume in the chart ruling is 27 Defects (7 open), not 4 (SPEC-03 re-baseline, D-249). No ruling changed. |
 | 2026-11-05 | Claude          | `/refresh-docs`: Financial Planner `index.html` line refs re-measured (`:18`, `:26`, `:47`). |
 | 2026-12-08 | Claude          | Gaps raised by `SPEC-06`'s `/ux-test`, closed at Sandro's request (D-278): §8.6 gains the unset-`Ships UI` cue, the refusal treatment and the save confirmation; §9 and §10 gain a row for a materialised `Conditional` step. |
+| 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: two `SPEC-07` BR-03 line citations re-pointed (`:212` → `:218`). |
+| 2026-12-09 | Sandro & Claude | Two gaps from `SPEC-07`'s `/ux-test` ruled (D-281). **Defect status `Open` gains a row** in §9 and §10: Information, `sap-icon://status-in-process` — not Error or Warning, which severity already carries. **The machine actor icon is `sap-icon://machine`**, replacing `sap-icon://robot`, which UI5 1.136.16's icon font does not contain. Both names verified in the pinned runtime's `_IconRegistry`. §9.2's Information row gains Open Defect. |
 
 ---
 
@@ -423,6 +425,7 @@ grammar while each module owns its own words.
 | Step kind         | `Conditional` (materialised)              | None — renders as `Required` | SPEC-07 BR-10; D-278 |
 | Defect severity   | `Critical`, `High`                        | Error                        | SPEC-05 BR-07        |
 | Defect severity   | `Medium`, `Low`                           | Warning                      | SPEC-05 BR-08        |
+| Defect status     | `Open`                                    | Information                  | SPEC-07 BR-21; D-281 |
 | Defect status     | `Closed`                                  | None                         | SPEC-07 BR-21        |
 | Initiative status | `Active`                                  | Information                  | SPEC-05 BR-20        |
 | Initiative status | `Complete`                                | Success                      | SPEC-05 BR-20        |
@@ -455,7 +458,7 @@ meaning two things. Checked against `Financial Planner`'s DS-001 §6:
 | Success        | Active card, met bonus, on budget | Healthy, Complete, gate passed                | Yes      |
 | Error          | Missed bonus, over budget         | Struggling, Critical/High Defect, gate failed | Yes      |
 | Warning        | To Cancel, near limit             | NeedsAttention, Medium/Low Defect             | Yes      |
-| Information    | Focus state, in-progress bonus    | In Progress, Recommended, Active, human       | Yes      |
+| Information    | Focus state, in-progress bonus    | In Progress, Recommended, Active, human, Open Defect | Yes      |
 | None (neutral) | Closed state, pending, historical | Not Started, Closed Defect, machine           | Yes      |
 
 **The grammar aligns on all five.** Green means good in both, red means bad in both, grey means
@@ -481,12 +484,13 @@ table has no row for a health band or a defect severity.
 | Step kind         | Conditional     | `ObjectStatus`                    | None            | — (as Required: once materialised it blocks like one) |
 | Defect severity   | Critical / High | `ObjectStatus`                    | Error           | `sap-icon://error`              |
 | Defect severity   | Medium / Low    | `ObjectStatus`                    | Warning         | `sap-icon://alert`              |
+| Defect status     | Open            | `ObjectStatus`                    | Information     | `sap-icon://status-in-process`  |
 | Defect status     | Closed          | `ObjectStatus`                    | None            | `sap-icon://decline`            |
 | Initiative status | Active          | `ObjectStatus`                    | Information     | `sap-icon://play`               |
 | Initiative status | Complete        | `ObjectStatus`                    | Success         | `sap-icon://accept`             |
 | Gate tile         | passed / failed | `NumericContent` in `GenericTile` | Success / Error | —                               |
 | Activity actor    | human           | `ObjectStatus`                    | Information     | `sap-icon://person-placeholder` |
-| Activity actor    | machine         | `ObjectStatus`                    | None            | `sap-icon://robot`              |
+| Activity actor    | machine         | `ObjectStatus`                    | None            | `sap-icon://machine` (D-281; ~~`robot`~~, absent from 1.136.16) |
 
 Icon assignments may be refined during build. **The component-and-state pairing is the standard.**
 
@@ -506,7 +510,7 @@ across the four UI-bearing specs matches **7** lines — 2 in SPEC-04, 1 in SPEC
 in SPEC-07. **Five of the seven are the word `paragraph`** and match on `graph`; the arithmetic is
 recorded here so the next reader does not "correct" the figure below. The remaining **two** are
 [`SPEC-04`](specs/SPEC-04-NEXT-ACTION.md) BR-33 (`:227`) and
-[`SPEC-07`](specs/SPEC-07-CHAIN-AND-REGISTERS.md) BR-03 (`:212`), and **both are deferral sentences**
+[`SPEC-07`](specs/SPEC-07-CHAIN-AND-REGISTERS.md) BR-03 (`:218`), and **both are deferral sentences**
 handing chart types to this stage — not requests for a chart. **No spec requires a chart.**
 
 The surfaces are tiles, tables, a nested list and a timeline. The slice-1 volumes — **8** open Tasks,
@@ -595,7 +599,7 @@ The edits are applied in-session by the host; this section is the record.
 | SPEC-04 (`:227`, BR-33) | "Layout, chart types, section arrangement and navigation" — layout and navigation were IA-001's; **chart types are answered here: none**                                                                                                                                                             | D-148, D-150 |
 | SPEC-05 (`:237-240`)    | The deferred "Fiori Elements vs freestyle" is answered — **FE FPM, drafts off**. FRM-001's inline placement is unchanged (D-139)                                                                                                                                                                     | D-144        |
 | SPEC-06 (`:107-110`)    | The same deferred heading answered the same way — **FE FPM, drafts off**                                                                                                                                                                                                                             | D-144        |
-| SPEC-07 (`:212`, BR-03) | "Layout, chart type, section arrangement, navigation and interaction" — **chart type answered: none**; controls and layout answered here                                                                                                                                                             | D-148, D-150 |
+| SPEC-07 (`:218`, BR-03) | "Layout, chart type, section arrangement, navigation and interaction" — **chart type answered: none**; controls and layout answered here                                                                                                                                                             | D-148, D-150 |
 | SPEC-11 BR-06 (`:159`)  | Its open clause — "whether any becomes so is **not yet decided**", citing SPEC-05 §3 and SPEC-06 §3's deferral — **is closed. Drafts are ruled off.** The filter's text is unchanged, because it is unconditional by design                                                                          | D-144        |
 
 ---

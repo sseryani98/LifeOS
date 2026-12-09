@@ -14,6 +14,7 @@
 | 2026-08-06 | Sandro & Claude | Initial creation from the Information Architecture stage. 6 UI-bearing objects onto 1 route with 1 optional parameter; 8 navigation links mapped; shell placement ruled; risk **R9 executed** and regraded `Inferred` → `Verified`. Records D-137 through D-143.                                                                                                                      |
 | 2026-08-06 | Sandro & Claude | **Status → Approved.** No amendment. The IA session ended without asking for approval, which was the one thing it left owed; Sandro approved it at the opening of the Design System stage. §5's deferral of build technology to stage 7 is discharged the same day by **D-144** — Fiori Elements FPM, drafts off — so this document's only forward-looking ruling now has its answer. |
 | 2026-11-05 | Claude          | `/refresh-docs`: Financial Planner shell measurements re-cited (`index.html` lines, 7 resource roots, `NAV_CONFIG` now in `shell/constants.ts`, `App.controller.ts:109-143`). |
+| 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: four `SPEC-07` line citations re-pointed (`:107-109`, BR-20, BR-05/BR-05a, Activity `target`). |
 
 ---
 
@@ -81,7 +82,7 @@ above reads as measured rather than missed.
 
 The addressing value is not invented here: `{workspace-slug}/{story-id}` is the value SPEC-04 BR-30
 already produces (`:224`), stated identically at SPEC-05 BR-29 (`:326`) and SPEC-07
-(`:107-109`).
+(`:115-116`).
 
 ### 4.1 Tested and ruled in-page, not a route
 
@@ -168,8 +169,8 @@ that value.
 | Shared shell side nav                     | Project view                          | Nav item click                                              | Workspace slug `financial-planner` (one Workspace, D-11)                           | SPEC-06 BR-06; SPEC-06 FUT-001 (`:313`) |
 | RPT-002 story row (any of its 3 sections) | RPT-003 (in-page)                     | Row click                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30 (`:224`, `:218`)      |
 | RPT-001 health reason item                | RPT-003 (in-page)                     | Item click — **only when the item's target is a Milestone** | `{workspace-slug}/{story-id}`                                                      | SPEC-05 BR-29 (`:326`, `:570`)      |
-| RPT-004 Defect row, Scope cell            | RPT-003 (in-page)                     | Cell click — **only when Scope resolves to a story**        | Scope = `{workspace-slug}/{story-id}`                                              | SPEC-07 BR-20 (`:234`)                  |
-| RPT-003 story selector                    | RPT-003 (in-page)                     | Selection                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-07 BR-05, BR-05a (`:214-216`)      |
+| RPT-004 Defect row, Scope cell            | RPT-003 (in-page)                     | Cell click — **only when Scope resolves to a story**        | Scope = `{workspace-slug}/{story-id}`                                              | SPEC-07 BR-20 (`:242`)                  |
+| RPT-003 story selector                    | RPT-003 (in-page)                     | Selection                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-07 BR-05, BR-05a (`:223-224`)      |
 | Project view                              | FRM-002 (dialog)                      | "Plan Sprint" / "Add Story" action                          | **None** — Workspace is read-only context inherited from the page                  | SPEC-06 BR-06 (`:167`)                  |
 | Project view (RPT-001)                    | FRM-001 (inline)                      | Inline edit, or any of the 3 actions                        | **None** — the target Initiative is read-only, "the Workspace's Active Initiative" | SPEC-05 (`:209`)                        |
 | External / bookmark                       | Project view with RPT-003 preselected | URL carrying the `story` parameter                          | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30                           |
@@ -185,7 +186,7 @@ Stated rather than implied, so a build persona does not read a missing link as a
 | Ruling                                                                                                                           | Why                                                                                                                                                        |
 | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | RPT-001 reason items whose target is an **Initiative name** are **not links**. Same for Initiative-scoped Defect rows in RPT-004 | There is no Initiative-scoped surface to reach                                                                                                             |
-| RPT-004's Decision list and Activity timeline carry **no outbound links**                                                        | SPEC-07 (`:184-185`) gives Activity a `target` value, but slice 1 has no surface for every target kind, and inventing one would be a page nobody specified |
+| RPT-004's Decision list and Activity timeline carry **no outbound links**                                                        | SPEC-07 (`:192-193`) gives Activity a `target` value, but slice 1 has no surface for every target kind, and inventing one would be a page nobody specified |
 
 ### 6.4 In-page disclosure inventory — four items, not navigation
 

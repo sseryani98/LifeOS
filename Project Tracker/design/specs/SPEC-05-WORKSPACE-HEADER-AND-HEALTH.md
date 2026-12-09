@@ -382,9 +382,9 @@ point to attach an alert to — a health change happens without any write occurr
 alert-shaped case, a workspace that has silently gone Struggling, is served by the header itself,
 which is the page Sandro opens to answer that question.
 
-**Provisional dependencies — R1. R9 is discharged.**
+~~**Provisional dependencies — R1. R9 is discharged.**~~ **None — R1 executed and closed (D-170); R9 discharged (D-140).**
 
-- **R1** inherited from SPEC-01 … SPEC-04 (D-39). The Postgres repeat is owned by the Data Model stage.
+- ~~**R1** inherited from SPEC-01 … SPEC-04 (D-39). The Postgres repeat is owned by the Data Model stage.~~ **R1 executed and closed (D-170).**
 - ~~**R9** inherited from SPEC-04 (D-69), owned by the **Information Architecture stage**.~~ **R9 was
   executed at the Information Architecture stage on 2026-08-06 and is `Verified` (D-140).** It changed
   no BR and no FUT here, as D-69 predicted — it decided which **origin** serves the page, not what the
@@ -632,4 +632,4 @@ which is the page Sandro opens to answer that question.
 
 ---
 
-_SPEC-05 specifies ENH-003, RPT-001 and FRM-001 — the workspace header, the health it displays and the human write surface behind it — per [BA-001 §11 row 05](../BUSINESS_ARCHITECTURE.md). **OI-04 resolves here** (D-70). The health inputs it reads are written by [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md) and [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md); the day-one data it computes over is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md); the blocking test and the single-`project_view` contract it shares are [SPEC-04](SPEC-04-NEXT-ACTION.md)'s. **Provisional on R1** ([D-39](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); layout, routing, FRM-001's inline placement and navigation are settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-137, D-139)._
+_SPEC-05 specifies ENH-003, RPT-001 and FRM-001 — the workspace header, the health it displays and the human write surface behind it — per [BA-001 §11 row 05](../BUSINESS_ARCHITECTURE.md). **OI-04 resolves here** (D-70). The health inputs it reads are written by [SPEC-01](SPEC-01-MCP-INTENT-VERB-LAYER.md) and [SPEC-02](SPEC-02-METHODOLOGY-AND-STAGE-ENFORCEMENT.md); the day-one data it computes over is [SPEC-03](SPEC-03-FINANCIAL-PLANNER-MIGRATION-LOAD.md); the blocking test and the single-`project_view` contract it shares are [SPEC-04](SPEC-04-NEXT-ACTION.md)'s. ~~**Provisional on R1**~~ — **R1 executed and closed** at Data Model ([D-170](../DECISIONS_LOG.md)). **R9 executed and discharged** at Information Architecture ([D-140](../DECISIONS_LOG.md), [D-141](../DECISIONS_LOG.md)); layout, routing, FRM-001's inline placement and navigation are settled in [INFORMATION_ARCHITECTURE.md](../INFORMATION_ARCHITECTURE.md) (D-137, D-139)._

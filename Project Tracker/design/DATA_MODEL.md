@@ -1,8 +1,8 @@
 # Data Model
 
 **Document ID:** DM-001
-**Version:** 1.6
-**Date:** 2026-12-08
+**Version:** 1.7
+**Date:** 2026-12-09
 **Status:** Approved
 
 ---
@@ -11,6 +11,8 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | Sandro & Claude | **v1.7: `Defect` gains `number` (D-280).** §7.1: the per-workspace defect sequence, an Integer `not null`, unique per workspace (`@assert.unique.number: [workspace, number]`), `@assert.range` ≥ 1, assigned by the create-handler as the workspace's highest + 1 when a create omits it, and set from the planner log ID by `CNV-003` (`D-021` → 21). Displayed as `D-` + three digits by a formatter, never stored. §7.1's ordering note and §11's register row: SPEC-07 BR-22's ID tiebreak is `number`, no longer the stored UUID. §9 gains three rows. Decisions keep the UUID tiebreak — the checkpoint carries no decision ID. Status stays **Approved**. |
+| 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: §11's `defects`/`decisions`/`activities` row names the after-READ `RegisterOrder` and its stored-`ID` tiebreak; the Defect ordering note says the ID is the stored UUID (D-279). |
 | 2026-12-08 | Claude          | **v1.6: amended before `SPEC-06`'s build (D-275, D-276).** §11.1: `ProjectView` gains `priorSprintOpenWork`, a `many PriorSprintOpenItem` (`initiativeName`, `storyRef`) virtual, which carries FRM-002's on-open notice. §12 lists it. §9: `Milestone.fricewType` code-list membership is checked by the shared create-handler first (400 `verb.value.notInCodeList`), with DB integrity as the backstop. No persisted entity or column is added. `SprintStoryRow` is an action parameter type, not a model change. The `Version` header, which still read 1.3 through v1.4 and v1.5, now reads 1.6. Status stays **Approved**. |
 | 2026-11-06 | Claude          | **v1.5: amended before `SPEC-05`'s build (D-270).** §11.1: `TrackerService.Initiatives` and `Milestones` gain a virtual `health`. `ProjectView` gains `healthReasons` (a `many HealthReasonItem` collection-valued complex type), `healthSummary`, `currentInitiativeID`/`Name`/`Status`, `currentFocusChangedAt`, `gateInitiativeName` and `currentInitiativeIncompleteStories`, all filled by the ENH-003 engine. No persisted entity or column added. Status stays **Approved**. |
 | 2026-11-05 | Claude          | `/refresh-docs`: §1 read-projection count 2 → 3 (`CompletedTaskItem`, D-265). |
@@ -325,6 +327,7 @@ makes that scope a navigable path rather than a query the model cannot express.
 
 | Attribute     | Type                          | Required | Requiring spec                  | Notes                                                                     |
 | ------------- | ----------------------------- | -------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `number`      | Integer                       | yes      | SPEC-07 BR-20, BR-22, **D-280** | The per-workspace defect sequence, ≥ 1, unique per workspace. Assigned on create (highest + 1); the migrated rows carry their log ID's number. Rendered `D-001` by a formatter |
 | `severity`    | Association to DefectSeverity | yes      | SPEC-01 BR-18                   | Critical · High · Medium · Low                                            |
 | `status`      | Association to DefectStatus   | yes      | SPEC-01 BR-18                   | Open · Closed                                                             |
 | `title`       | String(200)                   | yes      | SPEC-01 §2                      |                                                                           |
@@ -336,7 +339,7 @@ makes that scope a navigable path rather than a query the model cannot express.
 | `workspace`   | Association to Workspace      | yes      | **D-163**                       | The scope root                                                            |
 
 **No date attribute, and that is a ruling.** `RPT-004` orders Defects **Open before Closed, then
-severity descending, then by ID** (SPEC-07 BR-22) — no rule anywhere orders or renders a Defect by
+severity descending, then by ID** (SPEC-07 BR-22; the ID is `number`, D-280 — ~~the stored UUID, D-279~~) — no rule anywhere orders or renders a Defect by
 date. Adding a `loggedAt` on D-72's precedent would be an attribute nothing tests (D-22). Its sort
 key uses `createdAt` (§10), which is a **load fact** on the four migrated rows and is not claimed to
 be anything else.
@@ -527,6 +530,9 @@ changed as a result.** The annotations this table originally assumed are not all
 | `Workspace.slug` unique                                               | `@assert.unique.slug: [slug]` — entity level      | **Measured (D-172):** the field-level form `slug : String(30) @assert.unique` fires nothing. Two Workspaces with slug `financial-planner` were written before it was caught                                    |
 | `Initiative.position` unique within Workspace                         | `@assert.unique.position: [workspace, position]`  | SPEC-04 §2 am. 1. Entity level, per the row above                                                                                                                                                              |
 | `Milestone.position` unique within Initiative                         | `@assert.unique.position: [initiative, position]` | SPEC-04 §2 am. 2. Entity level, per the row above                                                                                                                                                              |
+| `Defect.number` unique within Workspace                               | `@assert.unique.number: [workspace, number]`      | D-280. Entity level, per the rows above. A clash surfaces as the driver's unique violation                                                                                                                      |
+| `Defect.number` ≥ 1                                                   | `@assert.range: [1, _]` on `TrackerService.Defects` | D-280. Emits `ASSERT_RANGE`; the sequence starts where the planner's log did                                                                                                                                  |
+| **`Defect.number` present**                                           | **`not null` + the create-handler**               | D-280. **Not `@mandatory`**: CAP runs its input check before any custom `before` handler, so an unnumbered create would be refused before the handler could number it. The column stays `not null`        |
 | `Initiative.branch` present                                           | `@mandatory`                                      | SPEC-06 §2 am. 3. **Measured (D-172): surfaces as `ASSERT_MANDATORY`, not `ASSERT_NOT_NULL`** — SPEC-06's own wording is corrected (§14)                                                                       |
 | `TestRun.executedAt` present                                          | `@mandatory`                                      | D-46 / D-105 — the mechanism decides the message verbatim, and the message is `ASSERT_MANDATORY`. A bare `not null` column is a **different** declaration, and one CAP cannot add to a populated table (§15.2) |
 | `Decision.decidedAt` present                                          | `@mandatory` + `@cds.on.insert: $now`             | SPEC-07 §2 am. 2. No verb signature changes; `CNV-003`'s seed is the only override                                                                                                                             |
@@ -653,7 +659,7 @@ annotation.
 | `initiatives` → `milestones` → `tasks` → `subtasks`                                          | navigation                   | Each Milestone's chain (SPEC-07 BR-04, BR-05)                                                                                                                   |
 | `taskQueue`                                                                                  | navigation → `TaskQueueItem` | The queue (SPEC-04, `RPT-002`)                                                                                                                                  |
 | `recentCompletions`                                                                          | navigation → `CompletedTaskItem` | Recently completed, capped at 5 (SPEC-04 BR-26; D-265)                                                                                                      |
-| `defects`, `decisions`, `activities`                                                         | navigation                   | The three registers (SPEC-07 `RPT-004`)                                                                                                                         |
+| `defects`, `decisions`, `activities`                                                         | navigation                   | The three registers (SPEC-07 `RPT-004`), ordered in the ProjectView after-READ by `RegisterOrder` (SPEC-07 BR-22, BR-25, BR-26) — Defects tiebreak on `number` (D-280), Decisions and Activities on the stored `ID` |
 
 `TestRun` has **no collection** on the projection — it is written-only in slice 1 and surfaces as
 `RPT-001`'s gate tile (D-19, SPEC-07 §3.2).

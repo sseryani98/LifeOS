@@ -265,9 +265,9 @@ on an explicit human action with the result on screen, so there is no unattended
 about. The one alert-shaped case — "you planned a sprint while the last one is still open" — is
 BR-26/BR-31's warning, delivered inline at the two moments it applies.
 
-**Provisional dependencies — R1. R9 is discharged.**
+~~**Provisional dependencies — R1. R9 is discharged.**~~ **None — R1 executed and closed (D-170); R9 discharged (D-140).**
 
-- **R1** inherited from SPEC-01 … SPEC-05 (D-39), owned by the **Data Model stage**. Deadline unchanged.
+- ~~**R1** inherited from SPEC-01 … SPEC-05 (D-39), owned by the **Data Model stage**. Deadline unchanged.~~ **R1 executed and closed (D-170).**
 - **R9** — **ruled here (D-82): SPEC-06 inherits it**, because FRM-002 is a UI5 surface issuing OData
   **writes** against an origin R9 had not settled, and a write is the more exposed case — a POST is not
   a CORS simple request and therefore preflights. R9's mechanism is **per-origin, not

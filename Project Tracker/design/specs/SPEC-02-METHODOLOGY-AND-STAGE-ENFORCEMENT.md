@@ -379,10 +379,10 @@ Approved-for-build until R1 clears.**~~ **R1 executed and closed (D-170).**
 | **CNV-004 is no longer an instantiation step** — the chain arrives with the Milestone; CNV-004 asserts it came out right (D-54)                                                                                                    | SPEC-03           |
 | **CNV-002 must set `shipsUi`** on each Milestone it creates, since ENH-001 reads it at creation                                                                                                                                    | SPEC-03           |
 | `next_action` on a Done Milestone with `documentation` still open — does it return the Recommended stage or nothing?                                                                                                               | SPEC-04 (ENH-002) |
-| RPT-003 renders `Not Started / In Progress / Complete` per Task and `Not Started / Complete` per Subtask; a Conditional step that was not materialised has **no row**, so the chain is shorter rather than showing a skipped entry | SPEC-07 (RPT-003) |
+| ~~RPT-003 renders `Not Started / In Progress / Complete` per Task and `Not Started / Complete` per Subtask; a Conditional step that was not materialised has **no row**, so the chain is shorter rather than showing a skipped entry~~ | SPEC-07 — closed (BR-07, BR-10) |
 | Initiative status gating — whether a stage may start on a Milestone in a Complete Initiative                                                                                                                                       | SPEC-05 (FRM-001) |
 | ~~**BA-001's CNV-004 row reads "6 Subtasks"** — D-38 missed it~~ — **applied at BA-001 v1.3**                                                                                                                                      | BA-001 — done     |
-| D-42's carve-out compounds here: every guard rejection leaves **no trace at all**, so enforcement firing is invisible in the Activity timeline                                                                                     | SPEC-07 (RPT-004) |
+| ~~D-42's carve-out compounds here: every guard rejection leaves **no trace at all**, so enforcement firing is invisible in the Activity timeline~~                                                                                     | SPEC-07 — closed (BR-34, FUT-016) |
 
 ---
 

@@ -11,6 +11,7 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ---------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: spec-file count 48 → 59; `SPEC-07` added to the UI5 leg's built-by line; §7.2's sort-order row re-cited to BR-13, BR-22, BR-25, BR-26; §17's enforcement counts reconciled with §17.1 (6 `lint:*` plus `coverageThreshold` = 7). |
 | 2026-11-05 | Claude          | `/refresh-docs` during SPEC-04: the UI5 leg and `app/project-view/` exist; journeys boot the `[journey]` profile; spec-file count 48; controller-shape linter committed. |
 | 2026-11-04 | Sandro & Claude | **v1.4 — amended at the UI5-testing Test Strategy run (D-257 … D-263). D-195 is reversed:** UI5 is a build gate. §15 rewritten; §2, §3, §5, §11, §12, §13, §14.3, §16, §17, §18, §19, §21 amended for the UI5 unit, UI5 journey and E2E tiers. **Every gate-mechanics statement is provisional** until Sprint 2 story 1 closes UI5-pack R1. No FUT count, Jest threshold or Jest tier changes. Status → **Draft**, pending Sandro's re-approval.                                                                                          |
 | 2026-11-04 | Sandro          | **Status → Approved.** UI5-testing amendment approved by Sandro; gate mechanics stay provisional until Sprint 2 story 1 closes R1.                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -45,10 +46,10 @@ module's sequence and not this one's.
 | **Utilities**          | **None** — this module encrypts nothing and schedules nothing, so the exemplar's 100/100 Utilities band has no target here (D-193)                                                                                                                                    |
 | **UI5 coverage**       | **A separate gate, never merged with Jest.** Overall `app/**` 85/80; the shared-util 100/100 band has **no target here** — this module owns no `app/shared/` (D-260)                                                                                                  |
 | **FUT contract**       | All **181** FUTs classified: **59** script, **60** verb, **41** OData, **10** browser, **7** one-time, **4** protocol (D-194). Each of the **10** browser FUTs also gets a journey when SQLite-observable, else an E2E spec (D-261)                                   |
-| **Frontend**           | **A gated in-repo suite — D-195 reversed (D-257).** QUnit on every logic class, plus **one** contract journey on the FPM page (D-259), launched directly, never through Financial Planner's shell (D-258). Built with `SPEC-04`: `app/project-view/` (committed `3599f6d`, extended by `SPEC-05` and `SPEC-06`)                             |
+| **Frontend**           | **A gated in-repo suite — D-195 reversed (D-257).** QUnit on every logic class, plus **one** contract journey on the FPM page (D-259), launched directly, never through Financial Planner's shell (D-258). Built with `SPEC-04`: `app/project-view/` (committed `3599f6d`, extended by `SPEC-05`, `SPEC-06` and `SPEC-07` — `SPEC-07` uncommitted)                             |
 | **Gate mechanics**     | **Executed** in Financial Planner (FP D-331); this module adopts them when its leg lands (landed with `SPEC-04`: `test:ui5`). Silent-pass mode: coverage not instrumented → suites **pass** at zero coverage (§15.5)                                                                                                                     |
 | **Recording a run**    | Destination **and** transition. The `posttest` hook **cannot record a failing run**, so both gate sites call it explicitly (D-196)                                                                                                                                    |
-| **Enforcement**        | **3** live test `lint:*` scripts (of **7** enforced rules). Coverage mapping, tier boundaries, the FUT contract, the lever and the whole UI5 test tree are enforced by **nothing** (§17)                                                                              |
+| **Enforcement**        | **6** live `lint:*` scripts plus Jest's `coverageThreshold` (**7** enforced rules, §17.1). Coverage mapping, tier boundaries, the FUT contract, the lever and the whole UI5 test tree are enforced by **nothing** (§17)                                                                              |
 | **Deliverable**        | The document only. **No test, no script, no config** — `test/` stays empty until Build (D-186). The v1.4 amendment adds none either: `app/` is empty (D-257)                                                                                                          |
 | **Amendments caused**  | **12** — v1.0: 5 applied in-session, 1 raised. v1.4: **4** applied in-session by the host, **2** raised and owed (§18)                                                                                                                                                |
 | **Risks**              | **None assigned** at v1.0 (D-197). v1.4: UI5-pack **R1** and **R9** closed by Sprint 2 story 1 (FP D-331, D-332); **R3**, **R4**, **R8** resolved by ruling, **R2** sidestepped, R5 to R7 settled or owned (§19.1)                                                                    |
@@ -333,7 +334,7 @@ For the read path and the two Forms: `ProjectView`, `TaskQueueItem`, and the sha
 | ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
 | The one-call read       | `GET /service/trackerSvcs/ProjectView('financial-planner')?$expand=…` | DM-001 §11's navigation properties, SPEC-01 BR-22a |
 | Virtuals filled on read | `health`, the four `nextAction*`, the six `gate*` scalars             | DM-001 §11.1's `after READ` handler                |
-| Sort order              | `$orderby` against `@lifeos.sortKey`                                  | D-164, SPEC-07 BR-10                               |
+| Sort order              | `$orderby` against `@lifeos.sortKey`                                  | D-164, SPEC-07 BR-13, BR-22, BR-25, BR-26 _(Annotated 2026-12-09: the registers are ordered by the ProjectView after-READ, `srv/modules/tracker/registerOrder.ts`; the chain levels by `$orderby=position`.)_ |
 | Handler rejections      | `POST` an invalid Initiative, expect **409** and its key              | D-79's shared create-handler; SPEC-06              |
 | Contract constraints    | `@assert.unique`, `@mandatory` — §9                                   | Documentation of what the model guarantees         |
 
@@ -501,7 +502,7 @@ here.
 **Inherited wholesale**, and already enforced: `lint:test-structure` runs in this module's `lint`
 block today and passes over the empty tree (measured this session — "Scanning 0 test file(s)", exit
 0), which is D-36's missing-folder rule working as intended. _Annotated 2026-11-04:_ the tree is no
-longer empty — it holds 48 spec files, and the linter still passes over them.
+longer empty — it holds 59 spec files, and the linter still passes over them.
 
 | Role folder | Holds                                                     | Rule                                                |
 | ----------- | --------------------------------------------------------- | --------------------------------------------------- |
@@ -724,6 +725,13 @@ Three consequences, each deliberate:
 > `plan_sprint` in-process against the same `cds.test` server, because their verb leg is the subject
 > under test. Every other verb call is an arrange step.
 
+> **`SPEC-07`'s split, ruled 2026-12-08 (D-279):** FUT-016 is the Verb FUT. FUT-001, 002, 003, 004,
+> 007, 011, 013 and 014 are Browser — what the page renders. The other nine are OData (B), through
+> one `GET ProjectView?$expand=…` per read: FUT-005, 006 and 018 for RPT-003, and FUT-008, 009,
+> 010, 012, 015 and 017 for RPT-004. ~~FUT-010's ID tiebreak runs over the stored UUID, since the
+> migrated log ID is not stored.~~ FUT-010's ID tiebreak runs over `Defect.number` (D-280). Verb,
+> FRM-001 and FRM-002 writes are arrange steps.
+
 **Two findings the table makes unavoidable.**
 
 **The script tier holds 59 of 181 — the largest single destination until `SPEC-02` FUT-019 put verb
@@ -786,7 +794,7 @@ transfer.**
 ## 15. Frontend Testing (D-257 … D-263)
 
 **A gated in-repo suite: QUnit unit tests and OPA5 journeys inside `npm test`, plus a Playwright E2E
-tier at each sprint boundary. This reverses D-195 (D-257).** _(Annotated 2026-11-05: built since — `app/project-view/` with six `*.qunit.ts` and one journey.)_ When written, nothing was built. `app/` was empty
+tier at each sprint boundary. This reverses D-195 (D-257).** _(Annotated 2026-11-05: built since — `app/project-view/` with six `*.qunit.ts` and one journey.)_ _(Annotated 2026-12-09: now eight unit spec files plus two suite files, and one journey file of five modules and 15 journeys.)_ When written, nothing was built. `app/` was empty
 (only `.gitkeep`), so this section states what the page owes.
 
 **The gate mechanics are measured, in Financial Planner.** Sprint 2 story 1 ran the chain three times
@@ -971,8 +979,8 @@ is which is this section's whole job.** _Annotated 2026-12-08:_ §17.1 now lists
 | No FUT ID in a journey or E2E title (§14.3, D-261)              | `lint:tracking-ids`              | **Live** — scans `app/` and `test/`; only a `/test/…/data/` path is exempt                                     |
 | A lifecycle extension delegates to a logic class (§15.2, D-263) | `lint:frontend-controller-shape` | **Extended in-session by the host** (committed `947c200`). `app/project-view/` is what it checks |
 
-All five are already wired; three were verified running against this module's empty `test/` tree this
-session, which is D-36's rule holding. _Annotated 2026-11-04:_ `test/` is no longer empty (48 spec files).
+All six `lint:*` scripts are already wired; three were verified running against this module's empty `test/` tree this
+session, which is D-36's rule holding. _Annotated 2026-11-04:_ `test/` is no longer empty (59 spec files).
 _v1.4:_ two rows added, `lint:tracking-ids` and `lint:frontend-controller-shape`. Since Sprint 2
 story 1, `lint:test-structure`, `lint:test-data` and an ESLint `app/**/test/**` block also reach every
 app test tree and `test/e2e/` (FP D-334); they now scan `app/project-view/` in this
