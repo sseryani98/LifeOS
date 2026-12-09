@@ -135,6 +135,26 @@ export const completeInitiativeExpectingRejection = async (
 };
 
 /**
+ * Parses the warnings header. Absent means the action warned about nothing.
+ * Shared with the sprint-planning actions, which carry their warning the same way.
+ * @param header The raw header value.
+ * @returns The warnings, in the order the action raised them.
+ */
+export const readActionWarnings = (header: string | undefined): ActionWarning[] => {
+  if (!header) return [];
+  const messages = JSON.parse(header) as {
+    code?: string;
+    message?: string;
+    numericSeverity?: number;
+  }[];
+  return messages.map(message => ({
+    code: message.code ?? "",
+    message: message.message ?? "",
+    numericSeverity: message.numericSeverity,
+  }));
+};
+
+/**
  * Posts one action and unwraps the response: the return value, and the
  * warnings CAP carries in a response header rather than the body.
  * @param path The action path.
@@ -150,25 +170,6 @@ const _postAction = async (
   return {
     status: response.status,
     value: typeof data === "object" && data !== null ? data.value : data,
-    warnings: _readWarnings(response.headers[WARNINGS_HEADER] as string | undefined),
+    warnings: readActionWarnings(response.headers[WARNINGS_HEADER] as string | undefined),
   };
-};
-
-/**
- * Parses the warnings header. Absent means the action warned about nothing.
- * @param header The raw header value.
- * @returns The warnings, in the order the action raised them.
- */
-const _readWarnings = (header: string | undefined): ActionWarning[] => {
-  if (!header) return [];
-  const messages = JSON.parse(header) as {
-    code?: string;
-    message?: string;
-    numericSeverity?: number;
-  }[];
-  return messages.map(message => ({
-    code: message.code ?? "",
-    message: message.message ?? "",
-    numericSeverity: message.numericSeverity,
-  }));
 };

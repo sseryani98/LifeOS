@@ -15,7 +15,7 @@ import type {
 
 /**
  * The workspace header: its sections filled on read — the current sprint, the
- * focus's change date, the gate tile — and its form's three writes, each of
+ * focus's change date, the gate tile — and its form's writes, each of
  * which logs at most one Activity row, and one for every change it makes, as
  * the one human this single-user system has, in the action's own transaction.
  */

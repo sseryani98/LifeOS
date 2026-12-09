@@ -43,6 +43,17 @@
                         enabled="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
                         press=".onButtonCompleteInitiativePress"
                     />
+                    <Button
+                        id="idPlanSprintButton"
+                        text="{i18n>planSprint}"
+                        press=".onButtonPlanSprintPress"
+                    />
+                    <Button
+                        id="idAddStoryButton"
+                        text="{i18n>addStory}"
+                        enabled="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
+                        press=".onButtonAddStoryPress"
+                    />
                 </uxap:actions>
             </uxap:ObjectPageDynamicHeaderTitle>
         </uxap:headerTitle>

@@ -5,6 +5,7 @@ import { ProjectViewMapper } from "./projectViewMapper.js";
 import type {
   CompletedItemList,
   CompletedItemRow,
+  PriorSprintOpenItem,
   ProjectViewRow,
   QueueItemRow,
   QueuePlacement,
@@ -15,10 +16,10 @@ import type {
 } from "./types.js";
 
 /**
- * The report's three sections, filled on read: the next action, the open task
- * queue in resolution order, and the five most recent completions. The next
- * action and the queue come from the one engine, so the queue's first row is
- * always the next action. Nothing here writes.
+ * The report's sections, filled on read: the next action, the open task
+ * queue in resolution order, the most recent completions, and the open
+ * work of Active sprints, which the planning dialog's warning also reads. The
+ * queue's first row is always the next action. Nothing here writes.
  */
 export class ProjectViewService {
   private readonly data: ProjectViewDataService;
@@ -104,13 +105,31 @@ export class ProjectViewService {
   }
 
   /**
-   * Fills the view's next action and, when expanded, its queue and recently
-   * completed sections. The next action is workspace-wide; it stays null when
-   * no story holds an open stage.
+   * Lists every story of an Active sprint still holding a stage that is not
+   * Complete — the rule the header's incomplete stories use. The on-open notice
+   * and the save-time warning both read this, so they are one fact.
+   * @param workspaceId The workspace wanted.
+   * @returns Each open story with the sprint holding it.
+   */
+  async listPriorSprintOpenWork(
+    workspaceId: string,
+  ): Promise<PriorSprintOpenItem[]> {
+    return ProjectViewMapper.toPriorSprintOpenWork(
+      await this.data.readOpenStagesOfActiveSprints(workspaceId),
+    );
+  }
+
+  /**
+   * Fills the view's next action, the open work of its Active sprints and,
+   * when expanded, its queue and recently completed sections. The next action
+   * is workspace-wide; it stays null when no story holds an open stage.
    * @param rows The project-view rows a read returned.
    */
   async applyProjectViewSections(rows: ProjectViewRow[]): Promise<void> {
     for (const row of rows) {
+      row.priorSprintOpenWork = await this.listPriorSprintOpenWork(
+        String(row.ID),
+      );
       const stages = await this.data.readStagesOfWorkspace(String(row.ID));
       const resolved = NextActionResolver.resolveAcrossStories(
         ProjectViewMapper.groupStories(stages),

@@ -9,9 +9,9 @@ import type {
 } from "./types.js";
 
 /**
- * Input rules the model itself cannot carry. Each one is a cross-field
- * condition, and a boolean-expression assertion is not something the pinned
- * compiler has — so these are handlers by measurement, not by preference.
+ * Input rules the model cannot carry: cross-field conditions the pinned
+ * compiler has no assertion for, and a code-list check refused under a named
+ * key rather than a driver error.
  */
 export class TrackerValidator {
   /**
@@ -50,6 +50,25 @@ export class TrackerValidator {
         status: 400,
       });
     }
+  }
+
+  /**
+   * A story's type is one of the six FRICEW codes. Judged here rather than left
+   * to the store's integrity check, so every caller is refused with a key that
+   * names the accepted values instead of a driver error at commit.
+   * @param req Request the error accumulates on.
+   * @param fricewType The type the payload carries.
+   */
+  validateFricewType(req: cds.Request, fricewType: unknown): void {
+    const accepted: readonly unknown[] = CODES.FRICEW_TYPES;
+    if (accepted.includes(fricewType)) return;
+    req.error({
+      code: HANDLER_KEYS.VALUE_NOT_IN_CODE_LIST,
+      message: HANDLER_KEYS.VALUE_NOT_IN_CODE_LIST,
+      target: "fricewType_code",
+      status: 400,
+      args: [String(fricewType), CODES.FRICEW_TYPES.join(", ")],
+    });
   }
 
   /**

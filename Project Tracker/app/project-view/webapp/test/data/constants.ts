@@ -251,3 +251,167 @@ export const JOURNEY_NARRATIVE = {
   KIND: "checkpoint",
   TEXT: "Dialog journey wrote this checkpoint",
 } as const;
+
+/** The sprints a planning page holds, by key: one Complete, an earlier one still Active, and the current one. */
+export const PLANNING_ID = {
+  COMPLETE: "5e0d0006-0000-4000-8000-000000000001",
+  PRIOR_ACTIVE: "5e0d0006-0000-4000-8000-000000000002",
+  CURRENT: "5e0d0006-0000-4000-8000-000000000003",
+} as const;
+
+/**
+ * The page a sprint is planned from, as the dialog reads it: its current sprint
+ * and every sprint in the workspace with the stories each holds. The Complete
+ * sprint's story still counts, because a story ID is taken workspace-wide.
+ */
+export const PLANNING_PAGE = {
+  currentInitiativeID: PLANNING_ID.CURRENT,
+  currentInitiativeName: "W1-S3",
+  initiatives: [
+    {
+      ID: PLANNING_ID.COMPLETE,
+      name: "W1-S1",
+      status_code: "Complete",
+      milestones: [{ storyId: "ENH-001" }],
+    },
+    {
+      ID: PLANNING_ID.PRIOR_ACTIVE,
+      name: "W1-S2",
+      status_code: "Active",
+      milestones: [{ storyId: "RPT-001" }],
+    },
+    {
+      ID: PLANNING_ID.CURRENT,
+      name: "W1-S3",
+      status_code: "Active",
+      milestones: [{ storyId: "CNV-001" }],
+    },
+  ],
+} as const;
+
+/** Sprint names the dialog pre-fills from, and what it must pre-fill. */
+export const PLANNING_NAME = {
+  NEXT: "W1-S4",
+  NEXT_BRANCH: "sprint/W1-S4",
+  NINTH: "W1-S9",
+  TENTH: "W1-S10",
+  TENTH_BRANCH: "sprint/W1-S10",
+} as const;
+
+/** The six FRICEW type codes a story row can take. */
+export const FRICEW_TYPE = {
+  FORM: "Form",
+  REPORT: "Report",
+  INTERFACE: "Interface",
+  CONVERSION: "Conversion",
+  ENHANCEMENT: "Enhancement",
+  WORKFLOW: "Workflow",
+} as const;
+
+/** Story IDs a row can be typed with: taken in each kind of sprint, and free. */
+export const STORY_ID = {
+  TAKEN_IN_CURRENT: "CNV-001",
+  TAKEN_IN_COMPLETE: "ENH-001",
+  FREE_FORM: "FRM-003",
+  FREE_ENHANCEMENT: "ENH-010",
+} as const;
+
+/** A story row's description, where its value does not matter. */
+export const STORY_TEXT = {
+  DESCRIPTION: "Plan a sprint from the project view",
+} as const;
+
+/** Three valid story rows in the order they were typed, and their IDs in typed and moved orders. */
+export const SPRINT_STORIES = {
+  ROWS: [
+    {
+      storyId: "ENH-004",
+      fricewType: "Enhancement",
+      description: "Recurring split suggestions",
+      shipsUi: false,
+    },
+    {
+      storyId: "RPT-005",
+      fricewType: "Report",
+      description: "Monthly cash-flow report",
+      shipsUi: true,
+    },
+    {
+      storyId: "INT-008",
+      fricewType: "Interface",
+      description: "Second bank feed",
+      shipsUi: false,
+    },
+  ],
+  TYPED_ORDER: ["ENH-004", "RPT-005", "INT-008"],
+  LAST_MOVED_FIRST: ["INT-008", "ENH-004", "RPT-005"],
+  FIRST_MOVED_LAST: ["RPT-005", "INT-008", "ENH-004"],
+} as const;
+
+/** The sprint a Plan Sprint save submits, beside its story rows. */
+export const SPRINT_PLAN = {
+  NAME: "W1-S4",
+  GOAL: "Close the planning form",
+  BRANCH: "sprint/W1-S4",
+} as const;
+
+/** The one story an Add Story save submits. */
+export const ADDED_STORY = {
+  storyId: "ENH-010",
+  fricewType: "Enhancement",
+  description: "Budget rollover",
+  shipsUi: false,
+} as const;
+
+/**
+ * The bound actions the planning dialog must reach: Plan Sprint on the page's
+ * own workspace, Add Story on the sprint picked as target, which here is not
+ * the current one.
+ */
+export const PLANNING_ACTION_PATH = {
+  PLAN_SPRINT: `/Workspaces(ID=${HEADER_ROW.WORKSPACE_ID})/TrackerService.planSprint(...)`,
+  ADD_STORY: `/Initiatives(ID=${PLANNING_ID.PRIOR_ACTIVE})/TrackerService.addStory(...)`,
+} as const;
+
+/** The refusals a stubbed server raises on a planning write. */
+export const PLANNING_FAILURE = {
+  STORY_DUPLICATE: "Story CNV-001 already exists in this workspace",
+  NOT_ACTIVE: "W1-S1 is Complete; add the story to W1-S2 or W1-S3",
+} as const;
+
+/**
+ * The messages a landed sprint save leaves in the message model: the open-work
+ * warning it raised, and an error some other write left behind.
+ */
+export const PLANNING_MESSAGE = {
+  OPEN_WORK: "W1-S3 still holds open work: W1-S3/CNV-001",
+  UNRELATED_ERROR: "Focus could not be saved",
+} as const;
+
+/** The open work an earlier Active sprint still holds when a sprint is planned. */
+export const PRIOR_SPRINT = {
+  OPEN_WORK: [{ storyRef: "W1-S3/CNV-001", initiativeName: "W1-S3" }],
+} as const;
+
+/**
+ * The sprint the planning journey writes over the journey seed, and the
+ * planning dialog's controls it drives. Its stories are SPRINT_STORIES' rows,
+ * whose IDs the seed does not hold.
+ */
+export const JOURNEY_PLANNING = {
+  SPRINT_NAME: "Sprint Two",
+  BRANCH: "sprint/journey-two",
+  DIALOG_ID: "idSprintPlanningDialog",
+  PLAN_SPRINT_BUTTON_ID: "idPlanSprintButton",
+  ADD_ROW_BUTTON_ID: "idAddRowButton",
+  NAME_INPUT_ID: "idNameInput",
+  BRANCH_INPUT_ID: "idBranchInput",
+  SAVE_BUTTON_ID: "idSaveSprintPlanningButton",
+  ROW_ITEM_ID: "idStoryRowColumnListItem",
+  STORY_ID_INPUT_ID: "idStoryIdInput",
+  TYPE_SELECT_ID: "idFricewTypesSelect",
+  DESCRIPTION_INPUT_ID: "idDescriptionInput",
+  SHIPS_UI_CHECK_BOX_ID: "idShipsUiCheckBox",
+  MODEL: "planning",
+  MILESTONES_PATH: "/Milestones",
+} as const;

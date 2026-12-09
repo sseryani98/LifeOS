@@ -1,5 +1,5 @@
 /// <reference types="qunit" />
-import { HEADER_FORM } from "com/lifeos/projecttracker/projectview/model/constants";
+import { HEADER_FORM, SPRINT_PLANNING } from "com/lifeos/projecttracker/projectview/model/constants";
 
 import { HEADER_MESSAGE, HEADER_WRITE } from "../data/constants";
 import { buildDialogPress, buildWriteHarness } from "../support/headerWriteFakes";
@@ -36,14 +36,14 @@ QUnit.module("ProjectView header writes", hooks => {
       assert.notStrictEqual(harness.opened[0].data, HEADER_FORM.COMPLETION_DEFAULTS);
     });
 
-    /** Cancel must close both dialogs and write nothing. */
-    QUnit.test("cancel closes both dialogs without writing", async assert => {
+    /** Cancel must close whichever dialog is open, planning included, and write nothing. */
+    QUnit.test("cancel closes every page dialog without writing", async assert => {
       const harness = buildWriteHarness(HEADER_WRITE.FOCUS_TEXT, null);
       state.restore = harness.restore;
       harness.controller.onButtonCancelDialogPress();
       await flushPromises();
 
-      assert.deepEqual(harness.closed, [...HEADER_FORM.DIALOG_IDS]);
+      assert.deepEqual(harness.closed, [...HEADER_FORM.DIALOG_IDS, SPRINT_PLANNING.DIALOG_ID]);
       assert.deepEqual(harness.calls, []);
     });
   });
@@ -58,7 +58,7 @@ QUnit.module("ProjectView header writes", hooks => {
 
       assert.deepEqual(harness.calls, [["saveFocus", HEADER_WRITE.FOCUS_TEXT]]);
       assert.deepEqual(harness.toasts, [HEADER_MESSAGE.SAVED]);
-      assert.deepEqual(harness.closed, [...HEADER_FORM.DIALOG_IDS]);
+      assert.deepEqual(harness.closed, [...HEADER_FORM.DIALOG_IDS, SPRINT_PLANNING.DIALOG_ID]);
       assert.deepEqual(harness.warnings, []);
     });
 

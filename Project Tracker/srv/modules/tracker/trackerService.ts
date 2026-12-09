@@ -122,15 +122,18 @@ export class TrackerService {
   }
 
   /**
-   * Guards a Milestone write: a story ID exists once per Workspace, across
-   * every Initiative of it, because the verbs address a story by workspace and
+   * Guards a Milestone write: its type is a FRICEW code, and a story ID exists
+   * once per Workspace, because the verbs address a story by workspace and
    * story ID alone. Judged on the merged row, so a move carrying only the
-   * Initiative is counted against the Workspace it lands in. The store's
+   * Initiative counts against the Workspace it lands in; the store's
    * per-Initiative unique constraint stays as the narrower backstop.
    * @param req Request carrying the Milestone payload.
    */
   async checkMilestoneWrite(req: cds.Request): Promise<void> {
     for (const data of PayloadList.fromPayload<MilestonePayload>(req.data)) {
+      if ("fricewType_code" in data) {
+        this.validator.validateFricewType(req, data.fricewType_code);
+      }
       if (!this._hasMilestoneIdentity(data)) continue;
       const merged = await this._mergeStoredMilestone(req, data);
       if (!merged.storyId || !merged.initiative_ID) continue;

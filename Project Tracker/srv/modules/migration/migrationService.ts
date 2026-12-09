@@ -43,7 +43,7 @@ export class MigrationService {
   }
 
   /**
-   * Loads the hierarchy, the three sprints and the twelve stories. The guards
+   * Loads the hierarchy, its sprints and their stories. The guards
    * run before any write; the load's own event is its first write, ahead of the
    * Workspace it names, which the deferred key allows inside one transaction.
    * @returns Resolves once the load has committed.

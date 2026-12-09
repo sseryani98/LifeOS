@@ -1,5 +1,5 @@
 using {TrackerService} from '../tracker-service';
-using {TrackerService.HealthReasonItem} from './types';
+using {TrackerService.HealthReasonItem, TrackerService.PriorSprintOpenItem} from './types';
 using {com.lifeos.projecttracker as pt} from '../../db/hierarchy/schema';
 using from '../../db/reference/schema';
 using from '../../db/methodology/schema';
@@ -110,6 +110,9 @@ extend service TrackerService with {
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeIncompleteStories}'
       virtual currentInitiativeIncompleteStories : many String(61),
+
+      @Common.Label: '{i18n>ProjectView.priorSprintOpenWork}'
+      virtual priorSprintOpenWork                : many PriorSprintOpenItem,
 
       @Common.Label: '{i18n>ProjectView.currentFocusChangedAt}'
       virtual null as currentFocusChangedAt      : DateTime,

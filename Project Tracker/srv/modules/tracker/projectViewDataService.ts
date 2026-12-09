@@ -1,7 +1,11 @@
 import { CODES, ENTITIES } from "../shared/constants.js";
 
 import { NEXT_ACTION } from "./constants.js";
-import type { CompletionEventRow, StageFactRow } from "./types.js";
+import type {
+  CompletionEventRow,
+  OpenSprintStageRow,
+  StageFactRow,
+} from "./types.js";
 
 /** Every query the project-view sections issue. No logic lives here. */
 export class ProjectViewDataService {
@@ -19,6 +23,32 @@ export class ProjectViewDataService {
         target: { in: targets },
       })
       .orderBy("occurredAt desc")) as CompletionEventRow[];
+  }
+
+  /**
+   * Reads every stage not yet Complete on the Active sprints of a workspace,
+   * with its sprint and story, in sprint then story order.
+   * @param workspaceId The workspace wanted.
+   * @returns One row per open stage.
+   */
+  async readOpenStagesOfActiveSprints(
+    workspaceId: string,
+  ): Promise<OpenSprintStageRow[]> {
+    return (await SELECT.from(ENTITIES.TASK)
+      .columns(
+        "milestone.initiative.name as initiativeName",
+        "milestone.storyId as storyId",
+        "milestone.initiative.workspace.slug as workspaceSlug",
+      )
+      .where({
+        "milestone.initiative.workspace_ID": workspaceId,
+        "milestone.initiative.status_code": CODES.INITIATIVE_STATUS.ACTIVE,
+        status_code: { "!=": CODES.TASK_STATUS.COMPLETE },
+      })
+      .orderBy(
+        "milestone.initiative.position",
+        "milestone.position",
+      )) as OpenSprintStageRow[];
   }
 
   /**

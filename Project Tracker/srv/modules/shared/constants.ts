@@ -28,6 +28,7 @@ export const CODES = {
     STAGE_COMPLETED: "stageCompleted",
     STAGE_REOPENED: "stageReopened",
     STAGE_STARTED: "stageStarted",
+    STORY_ADDED: "storyAdded",
     SUBTASK_COMPLETED: "subtaskCompleted",
     TEST_RUN_RECORDED: "testRunRecorded",
   },
@@ -128,4 +129,5 @@ export const HANDLER_KEYS = {
   STORY_DUPLICATE: "verb.story.duplicate",
   TEST_RUN_COUNTS_EXCEED_TOTAL: "verb.testrun.countsExceedTotal",
   TEST_RUN_SCOPE: "tracker.testrun.scopeRequired",
+  VALUE_NOT_IN_CODE_LIST: "verb.value.notInCodeList",
 } as const;

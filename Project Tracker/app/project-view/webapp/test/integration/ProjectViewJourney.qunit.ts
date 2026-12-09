@@ -8,10 +8,12 @@ import {
   JOURNEY_FOCUS,
   JOURNEY_NARRATIVE,
   JOURNEY_PAGE,
+  JOURNEY_PLANNING,
   JOURNEY_SEED,
   NEXT_ACTION_ATTRIBUTES,
   NEXT_ACTION_LABELS,
   QUEUE_COLUMNS,
+  SPRINT_STORIES,
 } from "../data/constants";
 import type { JourneyThen, JourneyWhen } from "../support/types";
 import "./pages/ProjectView";
@@ -166,6 +168,40 @@ opaTest(
     then.onTheProjectViewPage.checkFocusSaved(
       JOURNEY_FOCUS.SAVED_TEXT,
       savedAfter,
+    );
+
+    then.iTeardownMyUIComponent();
+  },
+);
+
+QUnit.module("Project View — sprint planning");
+
+/** Positions follow the rows' order at save, so a row dragged to the top must be stored first; the dialog's row bindings, drop handler and Submit carry it. */
+opaTest(
+  "stores a planned sprint's stories in the order the rows were dragged to",
+  (given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    given.iStartMyUIComponent({
+      componentConfig: { name: JOURNEY_PAGE.COMPONENT, manifest: true },
+      timeout: 120,
+    });
+
+    when.onTheProjectViewPage.openSprintPlanningDialog();
+    when.onTheProjectViewPage.writeSprintHeader(
+      JOURNEY_PLANNING.SPRINT_NAME,
+      JOURNEY_PLANNING.BRANCH,
+    );
+    when.onTheProjectViewPage.addStoryRow();
+    when.onTheProjectViewPage.addStoryRow();
+    SPRINT_STORIES.ROWS.forEach((row, index) => {
+      when.onTheProjectViewPage.writeStoryRow(index, row);
+    });
+    when.onTheProjectViewPage.moveStoryRow(2, 0);
+    when.onTheProjectViewPage.saveSprintPlanning();
+    when.onTheProjectViewPage.closeWarning();
+
+    then.onTheProjectViewPage.checkSprintStoriesStored(
+      JOURNEY_PLANNING.SPRINT_NAME,
+      SPRINT_STORIES.LAST_MOVED_FIRST,
     );
 
     then.iTeardownMyUIComponent();

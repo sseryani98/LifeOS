@@ -1,6 +1,8 @@
 import cds from "@sap/cds";
 
 import { ProjectViewService } from "./modules/tracker/projectViewService.js";
+import { SprintPlanningFacade } from "./modules/tracker/sprintPlanningFacade.js";
+import { SprintPlanningService } from "./modules/tracker/sprintPlanningService.js";
 import { TrackerFacade } from "./modules/tracker/trackerFacade.js";
 import { WorkspaceHeaderFacade } from "./modules/tracker/workspaceHeaderFacade.js";
 import { TrackerService as TrackerLogic } from "./modules/tracker/trackerService.js";
@@ -23,6 +25,11 @@ export default class TrackerService extends cds.ApplicationService {
       sections,
     ).registerHandlers();
     new WorkspaceHeaderFacade(this, header, health).registerHandlers();
+    new SprintPlanningFacade(
+      this,
+      new SprintPlanningService(this, sections),
+      header,
+    ).registerHandlers();
     return super.init();
   }
 }

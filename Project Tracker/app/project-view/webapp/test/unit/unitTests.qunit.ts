@@ -4,3 +4,4 @@ import "./ProjectViewService.qunit";
 import "./ProjectView.qunit";
 import "./ProjectViewHeaderWrites.qunit";
 import "./formatter.qunit";
+import "./SprintPlanning.qunit";

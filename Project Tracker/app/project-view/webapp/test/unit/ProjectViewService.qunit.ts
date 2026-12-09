@@ -1,17 +1,27 @@
 /// <reference types="qunit" />
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
+import CoreMessaging from "sap/ui/core/Messaging";
+import Message from "sap/ui/core/message/Message";
+import MessageType from "sap/ui/core/message/MessageType";
 
 import {
   ACTION_PATH,
+  ADDED_STORY,
   HEADER_INPUT,
   HEADER_ROW,
+  PLANNING_ACTION_PATH,
+  PLANNING_FAILURE,
+  PLANNING_ID,
+  PLANNING_MESSAGE,
   READ_FAILURE,
   READ_WINDOW,
   SERVICE_PATH,
+  SPRINT_PLAN,
   WORKSPACE_ROW_PATH,
   WRITE_FAILURE,
 } from "../data/constants";
 import { buildOperationHarness } from "../support/operationFakes";
+import { buildSprintStories } from "../support/sprintPlanningFakes";
 import {
   buildFakeContext,
   buildFakeODataModel,
@@ -302,6 +312,158 @@ QUnit.module("ProjectViewService", () => {
       assert.deepEqual(harness.readSideEffects(), [
         [{ $NavigationPropertyPath: "" }],
       ]);
+    });
+  });
+
+  QUnit.module("submitSprintPlan", () => {
+    /**
+     * Builds the plan a Plan Sprint save submits.
+     * @returns the plan, with fresh story rows
+     */
+    const buildPlan = () => ({
+      name: SPRINT_PLAN.NAME,
+      goal: SPRINT_PLAN.GOAL,
+      branch: SPRINT_PLAN.BRANCH,
+      stories: buildSprintStories(),
+    });
+
+    /** A sprint is written into the page's own workspace, never one the dialog picks, and through one write. */
+    QUnit.test("invokes planSprint once on the page's own workspace", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).submitSprintPlan(harness.page, buildPlan());
+
+      assert.deepEqual(readInvocations(harness), [[PLANNING_ACTION_PATH.PLAN_SPRINT, 1]]);
+    });
+
+    /** Positions are the server's to compute from the row order, and the actor is never the page's to name. */
+    QUnit.test("sends name, goal, branch and the rows in order as its only parameters", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).submitSprintPlan(harness.page, buildPlan());
+
+      assert.deepEqual(readSentParameters(harness), {
+        name: SPRINT_PLAN.NAME,
+        goal: SPRINT_PLAN.GOAL,
+        branch: SPRINT_PLAN.BRANCH,
+        stories: buildSprintStories(),
+      });
+    });
+
+    /** A refused sprint creates nothing; the dialog can keep the rows and say why only if the refusal reaches it. */
+    QUnit.test("rejects with the server's refusal", async assert => {
+      const harness = buildHeaderHarness();
+      harness.rejectInvoke(PLANNING_FAILURE.STORY_DUPLICATE);
+
+      const outcome = await new ProjectViewService(harness.model)
+        .submitSprintPlan(harness.page, buildPlan())
+        .then(
+          () => "resolved",
+          (error: Error) => error.message,
+        );
+
+      assert.strictEqual(outcome, PLANNING_FAILURE.STORY_DUPLICATE);
+    });
+
+    /** The new sprint takes the highest position, so the header names it only once the page reads again after the write. */
+    QUnit.test("re-reads the page once, after the sprint lands", async assert => {
+      const harness = buildHeaderHarness();
+
+      const planning = new ProjectViewService(harness.model).submitSprintPlan(
+        harness.page,
+        buildPlan(),
+      );
+      const rereadsBeforeLanding = harness.readRereadCount();
+      harness.resolveInvoke();
+      await planning;
+
+      assert.strictEqual(rereadsBeforeLanding, 0);
+      assert.strictEqual(harness.readRereadCount(), 1);
+    });
+
+    /** Only the save's warnings are open work left behind, and each is taken off the model so the next write does not show it again. */
+    QUnit.test("resolves with the warnings alone and clears them from the message model", async assert => {
+      const harness = buildHeaderHarness();
+      const warning = new Message({ message: PLANNING_MESSAGE.OPEN_WORK, type: MessageType.Warning });
+      const error = new Message({ message: PLANNING_MESSAGE.UNRELATED_ERROR, type: MessageType.Error });
+      CoreMessaging.addMessages([warning, error]);
+      harness.resolveInvoke();
+
+      try {
+        const warnings = await new ProjectViewService(harness.model).submitSprintPlan(
+          harness.page,
+          buildPlan(),
+        );
+        const left = (CoreMessaging.getMessageModel().getData() as Message[]).map(message =>
+          message.getMessage(),
+        );
+
+        assert.deepEqual(warnings, [PLANNING_MESSAGE.OPEN_WORK]);
+        assert.ok(left.includes(PLANNING_MESSAGE.UNRELATED_ERROR), "the unrelated error stays");
+        assert.notOk(left.includes(PLANNING_MESSAGE.OPEN_WORK), "the warning is cleared");
+      } finally {
+        CoreMessaging.removeMessages([warning, error]);
+      }
+    });
+  });
+
+  QUnit.module("addStory", () => {
+    /** The target is chosen explicitly; aimed at the current sprint or the workspace instead, the story lands on the wrong sprint. */
+    QUnit.test("invokes addStory once on the chosen sprint, not the current one", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).addStory(harness.page, PLANNING_ID.PRIOR_ACTIVE, {
+        ...ADDED_STORY,
+      });
+
+      assert.deepEqual(readInvocations(harness), [[PLANNING_ACTION_PATH.ADD_STORY, 1]]);
+    });
+
+    /** Add Story writes one story's four fields; its position is the server's, and the actor is never named. */
+    QUnit.test("sends the story's four fields as its only parameters", async assert => {
+      const harness = buildHeaderHarness();
+      harness.resolveInvoke();
+
+      await new ProjectViewService(harness.model).addStory(harness.page, PLANNING_ID.PRIOR_ACTIVE, {
+        ...ADDED_STORY,
+      });
+
+      assert.deepEqual(readSentParameters(harness), { ...ADDED_STORY });
+    });
+
+    /** A story refused for a closed sprint writes nothing; the dialog must see the refusal or it reads as added. */
+    QUnit.test("rejects with the server's refusal", async assert => {
+      const harness = buildHeaderHarness();
+      harness.rejectInvoke(PLANNING_FAILURE.NOT_ACTIVE);
+
+      const outcome = await new ProjectViewService(harness.model)
+        .addStory(harness.page, PLANNING_ID.COMPLETE, { ...ADDED_STORY })
+        .then(
+          () => "resolved",
+          (error: Error) => error.message,
+        );
+
+      assert.strictEqual(outcome, PLANNING_FAILURE.NOT_ACTIVE);
+    });
+
+    /** The added story joins the sprint's queue and health, which the page shows only after reading again. */
+    QUnit.test("re-reads the page once, after the story lands", async assert => {
+      const harness = buildHeaderHarness();
+
+      const adding = new ProjectViewService(harness.model).addStory(
+        harness.page,
+        PLANNING_ID.PRIOR_ACTIVE,
+        { ...ADDED_STORY },
+      );
+      const rereadsBeforeLanding = harness.readRereadCount();
+      harness.resolveInvoke();
+      await adding;
+
+      assert.strictEqual(rereadsBeforeLanding, 0);
+      assert.strictEqual(harness.readRereadCount(), 1);
     });
   });
 });

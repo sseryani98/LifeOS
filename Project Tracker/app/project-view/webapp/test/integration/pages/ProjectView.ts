@@ -13,16 +13,26 @@ import Filter from "sap/ui/model/Filter";
 import FilterOperator from "sap/ui/model/FilterOperator";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
+import Sorter from "sap/ui/model/Sorter";
 import Opa5 from "sap/ui/test/Opa5";
+import type { Action } from "sap/ui/test/Opa5";
+import Drag from "sap/ui/test/actions/Drag";
+import Drop from "sap/ui/test/actions/Drop";
 import EnterText from "sap/ui/test/actions/EnterText";
 import Press from "sap/ui/test/actions/Press";
 import Ancestor from "sap/ui/test/matchers/Ancestor";
+import BindingPath from "sap/ui/test/matchers/BindingPath";
 import type Matcher from "sap/ui/test/matchers/Matcher";
 import Properties from "sap/ui/test/matchers/Properties";
 import PropertyStrictEquals from "sap/ui/test/matchers/PropertyStrictEquals";
 
-import { JOURNEY_FOCUS, JOURNEY_PAGE } from "../../data/constants";
+import {
+  JOURNEY_FOCUS,
+  JOURNEY_PAGE,
+  JOURNEY_PLANNING,
+} from "../../data/constants";
 import { buildControlWait, buildControlsWait } from "../../support/opaWaitFor";
+import type { JourneyStoryRow } from "../../support/types";
 
 /**
  * Waits for the page's table with the given header, then runs next on it.
@@ -198,6 +208,148 @@ const readActivityTexts = (
     });
 };
 
+/**
+ * Runs an action on one control of a planning dialog row, found by the row's
+ * index in the dialog's model and the id its template gives the control.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param idPart the template id of the control inside the row
+ * @param action what to do to the control
+ * @param controlType the control's class
+ */
+const actOnRowControl = (
+  opa: Opa5,
+  index: number,
+  idPart: string,
+  action: Action,
+  controlType: string,
+): void => {
+  const hasId = (control: UI5Element): boolean => control.getId().includes(idPart);
+  opa.waitFor({
+    controlType,
+    searchOpenDialogs: true,
+    // BindingPath builds a matcher function at runtime; its typing omits that.
+    matchers: [
+      new BindingPath({
+        modelName: JOURNEY_PLANNING.MODEL,
+        path: `/rows/${index}`,
+      }) as unknown as Matcher,
+      hasId,
+    ],
+    actions: action,
+    errorMessage: `Row ${index}'s "${idPart}" could not be reached`,
+  });
+};
+
+/**
+ * Picks a type in one planning row's type picker, by its code.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param type the type's code
+ */
+const pickRowType = (opa: Opa5, index: number, type: string): void => {
+  const hasId = (control: UI5Element): boolean =>
+    control.getId().includes(JOURNEY_PLANNING.TYPE_SELECT_ID);
+  opa.waitFor(
+    buildControlsWait(
+      {
+        controlType: "sap.m.Select",
+        searchOpenDialogs: true,
+        matchers: [
+          new BindingPath({
+            modelName: JOURNEY_PLANNING.MODEL,
+            path: `/rows/${index}`,
+          }) as unknown as Matcher,
+          hasId,
+        ],
+        actions: new Press(),
+        errorMessage: `Row ${index}'s type picker could not be opened`,
+      },
+      selects => {
+        opa.waitFor({
+          controlType: "sap.ui.core.Item",
+          searchOpenDialogs: true,
+          matchers: [
+            new Ancestor(selects[0]) as unknown as Matcher,
+            new Properties({ key: type }) as unknown as Matcher,
+          ],
+          actions: new Press(),
+          errorMessage: `The type "${type}" could not be picked on row ${index}`,
+        });
+      },
+    ),
+  );
+};
+
+/**
+ * Clicks one planning row's Ships UI box until the row holds the given value.
+ * An unset box takes a click to tick and another to clear.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param shipsUi the value the row must end on
+ */
+const setRowShipsUi = (opa: Opa5, index: number, shipsUi: boolean): void => {
+  const hasId = (control: UI5Element): boolean =>
+    control.getId().includes(JOURNEY_PLANNING.SHIPS_UI_CHECK_BOX_ID);
+  opa.waitFor(
+    buildControlsWait(
+      {
+        controlType: "sap.m.CheckBox",
+        searchOpenDialogs: true,
+        matchers: [
+          new BindingPath({
+            modelName: JOURNEY_PLANNING.MODEL,
+            path: `/rows/${index}`,
+          }) as unknown as Matcher,
+          hasId,
+        ],
+        errorMessage: `Row ${index}'s Ships UI box could not be reached`,
+      },
+      boxes => {
+        const held = boxes[0]
+          .getBindingContext(JOURNEY_PLANNING.MODEL)
+          ?.getProperty("shipsUi") as boolean | null;
+        const clicks = held === shipsUi ? 0 : held === null && !shipsUi ? 2 : 1;
+        for (let click = 0; click < clicks; click++) {
+          actOnRowControl(
+            opa,
+            index,
+            JOURNEY_PLANNING.SHIPS_UI_CHECK_BOX_ID,
+            new Press(),
+            "sap.m.CheckBox",
+          );
+        }
+      },
+    ),
+  );
+};
+
+/**
+ * Reads the story IDs of a sprint's stored stories, in position order, once, into stored.
+ * @param control any control bound to the page's OData model
+ * @param sprintName the sprint's name
+ * @param stored holds the read
+ * @param stored.storyIds the IDs, empty until the read lands
+ */
+const readSprintStoryIds = (
+  control: UI5Element,
+  sprintName: string,
+  stored: { storyIds?: string[] },
+): void => {
+  stored.storyIds = [];
+  void (control.getModel() as ODataModel)
+    .bindList(
+      JOURNEY_PLANNING.MILESTONES_PATH,
+      undefined,
+      [new Sorter("position")],
+      [new Filter("initiative/name", FilterOperator.EQ, sprintName)],
+    )
+    .requestContexts()
+    .then(rows => {
+      stored.storyIds = rows.map(row => row.getProperty("storyId") as string);
+    });
+};
+
 Opa5.createPageObjects({
   onTheProjectViewPage: {
     actions: {
@@ -266,6 +418,90 @@ Opa5.createPageObjects({
           errorMessage: "The narrative text field never took the text",
         });
       },
+      closeWarning(this: Opa5): void {
+        const isMessageBox = (control: UI5Element): boolean =>
+          (control as Dialog).getType() === "Message";
+        this.waitFor(
+          buildControlsWait(
+            {
+              controlType: "sap.m.Dialog",
+              searchOpenDialogs: true,
+              matchers: [isMessageBox],
+              errorMessage: "No warning was shown after the save",
+            },
+            dialogs => {
+              this.waitFor({
+                controlType: "sap.m.Button",
+                searchOpenDialogs: true,
+                matchers: new Ancestor(dialogs[0]) as unknown as Matcher,
+                actions: new Press(),
+                errorMessage: "The warning could not be closed",
+              });
+            },
+          ),
+        );
+      },
+      addStoryRow(this: Opa5): void {
+        pressControl(this, JOURNEY_PLANNING.ADD_ROW_BUTTON_ID, "Add row");
+      },
+      moveStoryRow(this: Opa5, fromIndex: number, toIndex: number): void {
+        actOnRowControl(
+          this,
+          fromIndex,
+          JOURNEY_PLANNING.ROW_ITEM_ID,
+          new Drag(),
+          "sap.m.ColumnListItem",
+        );
+        actOnRowControl(
+          this,
+          toIndex,
+          JOURNEY_PLANNING.ROW_ITEM_ID,
+          new Drop(),
+          "sap.m.ColumnListItem",
+        );
+      },
+      openSprintPlanningDialog(this: Opa5): void {
+        pressControl(this, JOURNEY_PLANNING.PLAN_SPRINT_BUTTON_ID, "Plan Sprint");
+      },
+      saveSprintPlanning(this: Opa5): void {
+        pressControl(
+          this,
+          JOURNEY_PLANNING.SAVE_BUTTON_ID,
+          "The planning dialog's Submit",
+        );
+      },
+      writeSprintHeader(this: Opa5, name: string, branch: string): void {
+        this.waitFor({
+          id: JOURNEY_PLANNING.NAME_INPUT_ID,
+          viewName: JOURNEY_PAGE.VIEW_NAME,
+          actions: new EnterText({ text: name, clearTextFirst: true }),
+          errorMessage: "The sprint name field never took the text",
+        });
+        this.waitFor({
+          id: JOURNEY_PLANNING.BRANCH_INPUT_ID,
+          viewName: JOURNEY_PAGE.VIEW_NAME,
+          actions: new EnterText({ text: branch, clearTextFirst: true }),
+          errorMessage: "The sprint branch field never took the text",
+        });
+      },
+      writeStoryRow(this: Opa5, index: number, row: JourneyStoryRow): void {
+        actOnRowControl(
+          this,
+          index,
+          JOURNEY_PLANNING.STORY_ID_INPUT_ID,
+          new EnterText({ text: row.storyId, clearTextFirst: true }),
+          "sap.m.Input",
+        );
+        pickRowType(this, index, row.fricewType);
+        actOnRowControl(
+          this,
+          index,
+          JOURNEY_PLANNING.DESCRIPTION_INPUT_ID,
+          new EnterText({ text: row.description, clearTextFirst: true }),
+          "sap.m.Input",
+        );
+        setRowShipsUi(this, index, row.shipsUi);
+      },
       saveFocus(this: Opa5): void {
         this.waitFor({
           id: JOURNEY_PAGE.SAVE_FOCUS_BUTTON_ID,
@@ -306,6 +542,36 @@ Opa5.createPageObjects({
             },
             () => {
               Opa5.assert.ok(true, `A ${kind} entry reading "${text}" is stored`);
+            },
+          ),
+        );
+      },
+      checkSprintStoriesStored(
+        this: Opa5,
+        sprintName: string,
+        storyIds: readonly string[],
+      ): void {
+        checkDialogOpen(this, JOURNEY_PLANNING.DIALOG_ID, false);
+        // No section lists a sprint's stories, so the store is read for their positions.
+        const stored: { storyIds?: string[] } = {};
+        const holdsOrder = (control: UI5Element): boolean => {
+          if (!stored.storyIds) readSprintStoryIds(control, sprintName, stored);
+          return (stored.storyIds ?? []).join() === storyIds.join();
+        };
+        this.waitFor(
+          buildControlWait(
+            {
+              id: JOURNEY_PAGE.TITLE_ID,
+              viewName: JOURNEY_PAGE.VIEW_NAME,
+              matchers: [holdsOrder],
+              errorMessage: `"${sprintName}" never held ${storyIds.join(", ")} in that order`,
+            },
+            () => {
+              Opa5.assert.deepEqual(
+                stored.storyIds,
+                [...storyIds],
+                `"${sprintName}" holds its stories in the order they were saved`,
+              );
             },
           ),
         );

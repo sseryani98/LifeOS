@@ -1,6 +1,12 @@
 import { REFERENCE } from "../shared/constants.js";
 
-import type { NextActionFields, StageFactRow, StoryStages } from "./types.js";
+import type {
+  NextActionFields,
+  OpenSprintStageRow,
+  PriorSprintOpenItem,
+  StageFactRow,
+  StoryStages,
+} from "./types.js";
 
 /** Shape translation between stage facts and the project view's sections. */
 export class ProjectViewMapper {
@@ -18,6 +24,23 @@ export class ProjectViewMapper {
       else stories.set(stage.milestone_ID, ProjectViewMapper._toStory(stage));
     }
     return [...stories.values()];
+  }
+
+  /**
+   * Shapes open stages into the prior-sprint notice: one entry per story, in
+   * the order the stages arrive.
+   * @param stages The open stages of the Active sprints.
+   * @returns Each sprint and story holding open work, once.
+   */
+  static toPriorSprintOpenWork(
+    stages: OpenSprintStageRow[],
+  ): PriorSprintOpenItem[] {
+    const items = new Map<string, PriorSprintOpenItem>();
+    for (const stage of stages) {
+      const storyRef = ProjectViewMapper.toStoryReference(stage);
+      items.set(storyRef, { initiativeName: stage.initiativeName, storyRef });
+    }
+    return [...items.values()];
   }
 
   /**
@@ -57,7 +80,9 @@ export class ProjectViewMapper {
    * @param stage The stage.
    * @returns The `{workspace}/{story}` reference.
    */
-  static toStoryReference(stage: StageFactRow): string {
+  static toStoryReference(
+    stage: Pick<StageFactRow, "workspaceSlug" | "storyId">,
+  ): string {
     return `${stage.workspaceSlug}${REFERENCE.STORY_SEPARATOR}${stage.storyId}`;
   }
 

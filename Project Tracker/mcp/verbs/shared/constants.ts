@@ -1,4 +1,5 @@
 import { CODES, REFERENCE } from "../../../srv/modules/shared/constants.js";
+import { SPRINT_PLANNING } from "../../../srv/modules/tracker/constants.js";
 
 /** Runtime message keys the verb layer rejects and warns with. */
 export const VERB_KEYS = {
@@ -62,9 +63,9 @@ export const FRICEW_TYPES = CODES.FRICEW_TYPES;
 /** The four defect severities, worst first. */
 export const DEFECT_SEVERITIES = CODES.DEFECT_SEVERITIES;
 
-/** Spacing between planned positions, leaving room to insert between rows. */
+/** Spacing between planned positions; the planning dialog's gap, so both callers interleave. */
 export const PLANNING = {
-  POSITION_GAP: 10,
+  POSITION_GAP: SPRINT_PLANNING.POSITION_GAP,
 } as const;
 
 /**

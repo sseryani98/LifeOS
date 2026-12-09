@@ -82,6 +82,14 @@ export interface ProjectViewAssertions {
   checkCompletionWarning(warning: string): void;
   checkNarrativeEntryStored(kind: string, text: string): void;
   checkSprintUnchanged(name: string, status: string): void;
+  checkSprintStoriesStored(sprintName: string, storyIds: readonly string[]): void;
+}
+
+export interface JourneyStoryRow {
+  storyId: string;
+  fricewType: string;
+  description: string;
+  shipsUi: boolean;
 }
 
 export interface ProjectViewActions {
@@ -93,6 +101,13 @@ export interface ProjectViewActions {
   selectNarrativeKind(kind: string): void;
   saveNarrativeEntry(): void;
   writeNarrativeText(text: string): void;
+  closeWarning(): void;
+  addStoryRow(): void;
+  moveStoryRow(fromIndex: number, toIndex: number): void;
+  openSprintPlanningDialog(): void;
+  saveSprintPlanning(): void;
+  writeSprintHeader(name: string, branch: string): void;
+  writeStoryRow(index: number, row: JourneyStoryRow): void;
 }
 
 export interface JourneyThen extends Opa5 {

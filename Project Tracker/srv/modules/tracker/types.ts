@@ -28,6 +28,7 @@ export interface MilestonePayload {
   ID?: string;
   storyId?: string;
   initiative_ID?: string;
+  fricewType_code?: string | null;
   shipsUi?: boolean;
   /** Create-only and never stored: true means the story was created Done. */
   createdDone?: boolean;
@@ -359,4 +360,40 @@ export interface HealthTree {
 /** The slice of a sprint or story read that says which columns it asked for. */
 export interface HealthQuery {
   SELECT?: { columns?: (string | { ref?: string[] })[] };
+}
+
+/** One story row the planning dialog sends; a key left out arrives absent. */
+export interface SprintStoryInput {
+  storyId?: string | null;
+  fricewType?: string | null;
+  description?: string | null;
+  shipsUi?: boolean | null;
+}
+
+/** The sprint facts and story rows Plan Sprint sends. */
+export interface SprintPlanInput {
+  name?: string | null;
+  goal?: string | null;
+  branch?: string | null;
+  stories?: SprintStoryInput[] | null;
+}
+
+/** One story of an Active sprint still holding a stage that is not Complete. */
+export interface PriorSprintOpenItem {
+  initiativeName: string;
+  storyRef: string;
+}
+
+/** An open stage of an Active sprint, as the prior-sprint notice reads it. */
+export interface OpenSprintStageRow {
+  initiativeName: string;
+  storyId: string;
+  workspaceSlug: string;
+}
+
+/** The sprint Add Story targets, with what its refusal and log row need. */
+export interface StoryTargetRow {
+  status_code: string;
+  workspaceId: string;
+  slug: string;
 }

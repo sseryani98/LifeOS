@@ -81,7 +81,7 @@ export const HEALTH = {
 
 /**
  * The header form's fixed values: the one human it writes as, the narrative
- * kinds it accepts, the two kinds it writes on its own paths, and its keys.
+ * kinds it accepts, the kinds it writes on its own paths, and its keys.
  */
 export const HEADER_FORM = {
   ACTOR: "sandro",
@@ -117,4 +117,27 @@ export const HEADER_ACTIONS = {
 /** The header sections' fixed values: how much of an ISO timestamp a DateTime element keeps. */
 export const HEADER_SECTIONS = {
   SECOND_PRECISION_LENGTH: 19,
+} as const;
+
+/**
+ * The planning dialog's fixed values: the gap positions step by, the kinds
+ * it writes, its own keys, and its bound actions as the service names them.
+ */
+export const SPRINT_PLANNING = {
+  POSITION_GAP: 10,
+  BAD_REQUEST_STATUS: 400,
+  KIND: {
+    SPRINT_PLANNED: CODES.ACTIVITY_KINDS.SPRINT_PLANNED,
+    STORY_ADDED: CODES.ACTIVITY_KINDS.STORY_ADDED,
+  },
+  KEYS: {
+    NO_STORIES: "frm.sprint.noStories",
+    PRIOR_INITIATIVE_OPEN: "frm.sprint.priorInitiativeOpen",
+    INITIATIVE_NOT_ACTIVE: "frm.story.initiativeNotActive",
+  },
+  ACTIONS: {
+    PLAN_SPRINT: "planSprint",
+    ADD_STORY: "addStory",
+  },
+  LIST_SEPARATOR: ", ",
 } as const;

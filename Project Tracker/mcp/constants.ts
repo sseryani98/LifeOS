@@ -23,7 +23,7 @@ export const BOOTSTRAP = {
   /**
    * Returned in the initialize result, which is the only place a client is told
    * how the server as a whole works rather than what one tool does. It carries
-   * the premise the eleven tools cannot state individually: they are not a
+   * the premise the tools cannot state individually: they are not a
    * convenience over the store, they are the only way into it.
    */
   INSTRUCTIONS: [

@@ -43,7 +43,7 @@ export const TIER = {
 } as const;
 
 /**
- * The header's three writes, as deferred operation paths bound below a row.
+ * The header's writes, as deferred operation paths bound below a row.
  * They hang off the Workspace and the Initiative, never off the project view.
  */
 export const HEADER_ACTION = {
@@ -99,4 +99,29 @@ export const HEADER_FORM = {
   DIALOG_IDS: ["idAddNarrativeEntryDialog", "idCompleteSprintDialog"],
   NARRATIVE_DEFAULTS: { kind: "statusUpdate", text: "" },
   COMPLETION_DEFAULTS: { mergeCommit: "", tag: "" },
+} as const;
+
+/** The planning dialog's two writes, as deferred operation paths bound below a row. */
+export const PLANNING_ACTION = {
+  PLAN_SPRINT: "TrackerService.planSprint(...)",
+  ADD_STORY: "TrackerService.addStory(...)",
+} as const;
+
+/**
+ * The planning dialog: its fragment and model, its modes, the types whose
+ * rows open with Ships UI ticked, and the page read its pre-fills come from.
+ */
+export const SPRINT_PLANNING = {
+  MODEL: "planning",
+  FRAGMENT: "com.lifeos.projecttracker.projectview.view.SprintPlanningDialog",
+  DIALOG_ID: "idSprintPlanningDialog",
+  MODE: { PLAN: "plan", STORY: "story" },
+  ACTIVE_STATUS: "Active",
+  BRANCH_PREFIX: "sprint/",
+  SHIPS_UI_TYPES: ["Form", "Report"] as readonly string[],
+  SOURCE_PARAMETERS: {
+    $select: "ID,currentInitiativeID,currentInitiativeName,priorSprintOpenWork",
+    $expand:
+      "initiatives($select=ID,name,status_code;$orderby=position;$expand=milestones($select=ID,storyId))",
+  },
 } as const;

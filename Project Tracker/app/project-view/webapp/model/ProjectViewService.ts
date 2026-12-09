@@ -1,10 +1,20 @@
+import CoreMessaging from "sap/ui/core/Messaging";
+import type Message from "sap/ui/core/message/Message";
+import MessageType from "sap/ui/core/message/MessageType";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataContextBinding from "sap/ui/model/odata/v4/ODataContextBinding";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import {
   HEADER_ACTION,
+  PLANNING_ACTION,
   PROJECT_VIEW,
+  SPRINT_PLANNING,
 } from "com/lifeos/projecttracker/projectview/model/constants";
+import type {
+  PlanningSource,
+  SprintPlan,
+  SprintStory,
+} from "com/lifeos/projecttracker/projectview/model/types";
 
 /**
  * ProjectViewService — owns every OData V4 call the project view makes.
@@ -49,6 +59,59 @@ export default class ProjectViewService {
       `${PROJECT_VIEW.WORKSPACES_PATH}(ID=${await this._readWorkspaceId(page)})/${HEADER_ACTION.ADD_NARRATIVE_ENTRY}`,
       { kind, text },
     );
+  }
+
+  /**
+   * Adds one story to the sprint picked as target, then re-reads the page. Its
+   * position and its author are the server's, so neither is sent.
+   * @param page the page's project-view row
+   * @param initiativeId the sprint the story is added to
+   * @param story the story's fields
+   * @returns resolves once the story is added and the page re-read
+   */
+  public async addStory(
+    page: Context,
+    initiativeId: string,
+    story: SprintStory,
+  ): Promise<void> {
+    await this._runOperation(
+      page,
+      `${PROJECT_VIEW.INITIATIVES_PATH}(ID=${initiativeId})/${PLANNING_ACTION.ADD_STORY}`,
+      { ...story },
+    );
+  }
+
+  /**
+   * Reads what the planning dialog pre-fills from, fresh on every open: the
+   * current sprint, every sprint with its story IDs, and the open work notice.
+   * @param page the page's project-view row
+   * @returns the planning snapshot
+   */
+  public async readPlanningSource(page: Context): Promise<PlanningSource> {
+    return (await this.model
+      .bindContext(page.getPath(), undefined, {
+        ...SPRINT_PLANNING.SOURCE_PARAMETERS,
+      })
+      .requestObject()) as PlanningSource;
+  }
+
+  /**
+   * Plans a sprint into the page's own workspace, then re-reads the page, which
+   * then names the new sprint as current.
+   * @param page the page's project-view row
+   * @param plan the sprint's name, goal and branch, and its rows in order
+   * @returns the warnings the save carried, such as open work left behind
+   */
+  public async submitSprintPlan(
+    page: Context,
+    plan: SprintPlan,
+  ): Promise<string[]> {
+    await this._runOperation(
+      page,
+      `${PROJECT_VIEW.WORKSPACES_PATH}(ID=${await this._readWorkspaceId(page)})/${PLANNING_ACTION.PLAN_SPRINT}`,
+      { ...plan },
+    );
+    return this._clearWarnings();
   }
 
   /**
@@ -108,6 +171,19 @@ export default class ProjectViewService {
     }
     await operation.invoke();
     await page.requestSideEffects([{ $NavigationPropertyPath: "" }]);
+  }
+
+  /**
+   * Takes the warnings a write carried off the message model, so each is shown
+   * once, by the caller, and not again on the next write.
+   * @returns the warnings' texts
+   */
+  private _clearWarnings(): string[] {
+    const warnings = (CoreMessaging.getMessageModel().getData() as Message[]).filter(
+      message => message.getType() === MessageType.Warning,
+    );
+    CoreMessaging.removeMessages(warnings);
+    return warnings.map(message => message.getMessage());
   }
 
   /**
