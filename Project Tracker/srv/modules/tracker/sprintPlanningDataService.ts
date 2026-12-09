@@ -48,6 +48,21 @@ export class SprintPlanningDataService {
   }
 
   /**
+   * Reads a workspace row, locking it until the transaction ends. Two plans reading the
+   * same highest position would otherwise both claim the next one, and the
+   * later insert fails the unique position key.
+   * @param workspaceId The workspace to lock.
+   * @returns Resolves once the lock is held.
+   */
+  async readLockedWorkspace(workspaceId: string): Promise<void> {
+    await SELECT.one
+      .from(ENTITIES.WORKSPACE)
+      .columns("ID")
+      .where({ ID: workspaceId })
+      .forUpdate();
+  }
+
+  /**
    * Reads the names of a workspace's Active sprints, in position order.
    * @param workspaceId The workspace wanted.
    * @returns The names.

@@ -693,22 +693,22 @@ every finding to be logged, suggestions included. Items 18–22 are functional, 
 standard, 28–32 are reviewer suggestions with no standard behind them. The store holds only the
 `financial-planner` workspace, so `log_defect` cannot target `SPEC-06` before cutover.
 
-**18. OPEN — Two mandatory failures on one write return 500, not 400 (BR-20).** `srv/modules/shared/baseFacade.ts:63`:
+**18. FIXED 2026-12-08 — Two mandatory failures on one write return 500, not 400 (BR-20).** `srv/modules/shared/baseFacade.ts:63`:
 `planSprint` with a row carrying `{fricewType: "", shipsUi: null}` raises CAP's `MULTIPLE_ERRORS`,
 which the facade swallows into 500 `tracker.handler.failed` ("The request could not be processed").
 A fresh Form row with Type unset and Ships UI untouched hits it at once. One failure alone returns
-the correct 400 `ASSERT_MANDATORY`. Nothing is written. **Severity: medium.**
+the correct 400 `ASSERT_MANDATORY`. Nothing is written. **Severity: medium.** **Fix:** `BaseFacade._isRejection` also passes an error carrying `details` through, so CAP answers 400 with each field; measured on Postgres.
 
-**19. OPEN — Ships UI looks unticked but sends `null`, and the refusal names no field (BR-14, BR-28).**
+**19. FIXED 2026-12-08 — Ships UI looks unticked but sends `null`, and the refusal names no field (BR-14, BR-28).**
 FRM-002, Enhancement or Interface row: the untouched checkbox reads as `false`, Save sends
 `shipsUi: null`, and the dialog says only "Not saved: Provide the missing value." It saves only after
 the box is ticked and unticked. The server is correct per BR-14; the form gives no cue. See DS-001
-§8.6 (2026-12-08 amendment). **Severity: medium.**
+§8.6 (2026-12-08 amendment). **Severity: medium.** **Fix:** the untouched checkbox renders partly ticked, and Save first names each row and empty field ("Row 1: Type, Ships UI") without sending; verified in the browser. The server still refuses as before.
 
-**20. OPEN — Concurrent `planSprint` calls leak a raw `23505` (BR-09).** Two simultaneous calls (W1-S6,
+**20. FIXED 2026-12-08 — Concurrent `planSprint` calls leak a raw `23505` (BR-09).** Two simultaneous calls (W1-S6,
 W1-S7): one returns 200 at position 60, the other a raw 500 unique violation on `initiative_position`.
 It rolls back cleanly — no orphan Milestone, Activity rows match. The key is not user-facing.
-**Severity: low.**
+**Severity: low.** **Fix:** `planSprint` locks the workspace row (`SELECT … FOR UPDATE`) before reading the highest position; five simultaneous plans on Postgres all returned 200 at distinct positions.
 
 **21. OPEN — FUT-015's duplicate-name fixture does not match the migrated data (BR-10).** The migration
 seeds `W1-S3 — Transaction Processing`, so planning `W1-S3` returns 200, not the 409 FUT-015 expects;
@@ -770,8 +770,8 @@ measured numerically. **Severity: low.**
   `planSprint` and `addStory` actions, the prior-sprint open-work notice and save-time warning, and the
   shared FRICEW-type check every story write now meets; D-278. Functional test 15/15, UX test no
   blocker, human review passed.
-- **Carried open:** findings 18–32 in §7 (three medium: 18, 19, 20). The store cannot hold them
-  before cutover.
+- **Fixed after the commit:** findings 18, 19 and 20 (§7), each test-first and measured on Postgres
+  or in the browser. **Carried open:** 21–32; the store cannot hold them before cutover.
 - **Next:** `SPEC-07` — `/build "Project Tracker/SPEC-07"`.
 
 ### 2026-12-08 — `SPEC-05` recorded as committed; verb server stops inheriting the planner's password

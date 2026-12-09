@@ -10,6 +10,7 @@ import JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import DialogManager from "com/lifeos/shared/DialogManager";
+import I18n from "com/lifeos/shared/I18n";
 import Messaging from "com/lifeos/shared/Messaging";
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
 import SprintPlanningForm from "com/lifeos/projecttracker/projectview/model/SprintPlanningForm";
@@ -54,9 +55,13 @@ export default class ProjectView extends PageController {
    * Opens the narrative entry dialog, fresh each time.
    */
   public onButtonAddNarrativeEntryPress(): void {
-    void this.dialogs.openWithModel(HEADER_FORM.NARRATIVE_FRAGMENT, HEADER_FORM.MODEL, {
-      ...HEADER_FORM.NARRATIVE_DEFAULTS,
-    });
+    void this.dialogs.openWithModel(
+      HEADER_FORM.NARRATIVE_FRAGMENT,
+      HEADER_FORM.MODEL,
+      {
+        ...HEADER_FORM.NARRATIVE_DEFAULTS,
+      },
+    );
   }
 
   /**
@@ -87,9 +92,13 @@ export default class ProjectView extends PageController {
    * Opens the completion dialog, fresh each time; it warns about open work itself.
    */
   public onButtonCompleteInitiativePress(): void {
-    void this.dialogs.openWithModel(HEADER_FORM.COMPLETION_FRAGMENT, HEADER_FORM.MODEL, {
-      ...HEADER_FORM.COMPLETION_DEFAULTS,
-    });
+    void this.dialogs.openWithModel(
+      HEADER_FORM.COMPLETION_FRAGMENT,
+      HEADER_FORM.MODEL,
+      {
+        ...HEADER_FORM.COMPLETION_DEFAULTS,
+      },
+    );
   }
 
   /**
@@ -107,7 +116,10 @@ export default class ProjectView extends PageController {
     const model = this.dialogs.readModel(event, SPRINT_PLANNING.MODEL);
     const index = this._readRowIndex(event.getSource());
     const rows = model.getProperty("/rows") as StoryRow[];
-    this._setRows(model, rows.filter((_row, position) => position !== index));
+    this._setRows(
+      model,
+      rows.filter((_row, position) => position !== index),
+    );
   }
 
   /**
@@ -156,6 +168,16 @@ export default class ProjectView extends PageController {
     const data = this.dialogs
       .readModel(event, SPRINT_PLANNING.MODEL)
       .getData() as PlanningDialogData;
+    const missing = this._readPlanning().formatMissingFields(
+      data,
+      (key, args) => I18n.getText(this, key, args),
+    );
+    if (missing) {
+      this.messaging.showWarning(SPRINT_PLANNING.KEYS.FIELDS_MISSING, [
+        missing,
+      ]);
+      return;
+    }
     const stories = this._readPlanning().buildStories(data.rows);
     void this._submitWrite((service, page) =>
       data.mode === SPRINT_PLANNING.MODE.PLAN
@@ -202,11 +224,16 @@ export default class ProjectView extends PageController {
   public onSegmentedButtonModeSelectionChange(
     event: SegmentedButton$SelectionChangeEvent,
   ): void {
-    const model = event.getSource().getModel(SPRINT_PLANNING.MODEL) as JSONModel;
+    const model = event
+      .getSource()
+      .getModel(SPRINT_PLANNING.MODEL) as JSONModel;
     const mode = String(event.getParameter("item")?.getKey());
     this._setRows(
       model,
-      this._readPlanning().filterRowsForMode(model.getProperty("/rows") as StoryRow[], mode),
+      this._readPlanning().filterRowsForMode(
+        model.getProperty("/rows") as StoryRow[],
+        mode,
+      ),
     );
   }
 
@@ -245,7 +272,10 @@ export default class ProjectView extends PageController {
    * Closes every page dialog; closing one that is not open does nothing.
    */
   private _closeDialogs(): void {
-    for (const dialogId of [...HEADER_FORM.DIALOG_IDS, SPRINT_PLANNING.DIALOG_ID]) {
+    for (const dialogId of [
+      ...HEADER_FORM.DIALOG_IDS,
+      SPRINT_PLANNING.DIALOG_ID,
+    ]) {
       this.dialogs.close(dialogId);
     }
   }
@@ -256,9 +286,9 @@ export default class ProjectView extends PageController {
    * @returns resolves once the dialog is open
    */
   private async _openPlanning(mode: string): Promise<void> {
-    const source = await (this.service as ProjectViewService).readPlanningSource(
-      this.getView()?.getBindingContext() as Context,
-    );
+    const source = await (
+      this.service as ProjectViewService
+    ).readPlanningSource(this.getView()?.getBindingContext() as Context);
     this.planning = new SprintPlanningForm(source);
     await this.dialogs.openWithModel(
       SPRINT_PLANNING.FRAGMENT,
@@ -327,7 +357,9 @@ export default class ProjectView extends PageController {
       }
       this.messaging.showToast("headerWriteSaved");
     } catch (error: unknown) {
-      this.messaging.showWarning("headerWriteRefused", [(error as Error).message]);
+      this.messaging.showWarning("headerWriteRefused", [
+        (error as Error).message,
+      ]);
     }
   }
 }

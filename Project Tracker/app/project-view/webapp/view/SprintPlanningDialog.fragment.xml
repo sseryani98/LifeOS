@@ -196,6 +196,7 @@
                                 <CheckBox
                                     id="idShipsUiCheckBox"
                                     selected="{planning>shipsUi}"
+                                    partiallySelected="{= ${planning>shipsUi} === null }"
                                     valueState="{= ${planning>shipsUi} === null ? 'Warning' : 'None' }"
                                 />
                                 <Button

@@ -67,13 +67,23 @@ export class BaseFacade {
 
   /**
    * Reports whether a thrown value is a CAP rejection rather than a programming
-   * error, by the status or code every deliberate rejection carries.
+   * error, by the status, code or details every deliberate rejection carries.
+   * Accumulated input errors arrive as one error holding only details; without
+   * that check two bad fields on one row answer 500 instead of 400.
    * @param error The value caught from a handler.
-   * @returns True when the value already carries a status or a code.
+   * @returns True when the value already carries a status, a code or details.
    */
   private static _isRejection(error: unknown): boolean {
     if (error === null || typeof error !== "object") return false;
-    const candidate = error as { code?: unknown; status?: unknown };
-    return candidate.status !== undefined || candidate.code !== undefined;
+    const candidate = error as {
+      code?: unknown;
+      status?: unknown;
+      details?: unknown;
+    };
+    return (
+      candidate.status !== undefined ||
+      candidate.code !== undefined ||
+      Array.isArray(candidate.details)
+    );
   }
 }

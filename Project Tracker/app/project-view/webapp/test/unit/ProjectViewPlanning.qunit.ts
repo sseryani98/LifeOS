@@ -164,6 +164,7 @@ QUnit.module("ProjectView planning dialog", hooks => {
       state.restore = harness.restore;
       await openPlanningDialog(harness, () => harness.controller.onButtonPlanSprintPress());
       harness.dialogModel.setProperty("/goal", planningWrite.goal);
+      harness.dialogModel.setProperty("/rows/0", { ...ADDED_STORY, duplicate: false });
       harness.controller.onButtonSubmitSprintPlanningPress(buildDialogPress({}) as never);
       await flushPromises();
 
@@ -172,7 +173,7 @@ QUnit.module("ProjectView planning dialog", hooks => {
         name: PLANNING_NAME.NEXT,
         goal: planningWrite.goal,
         branch: PLANNING_NAME.NEXT_BRANCH,
-        stories: [{ storyId: "", fricewType: "", description: "", shipsUi: null }],
+        stories: [{ ...ADDED_STORY }],
       });
       assert.deepEqual(harness.toasts.length, 1);
     });
@@ -182,6 +183,7 @@ QUnit.module("ProjectView planning dialog", hooks => {
       const harness = buildPlanningHarness([planningWrite.warning], null);
       state.restore = harness.restore;
       await openPlanningDialog(harness, () => harness.controller.onButtonPlanSprintPress());
+      harness.dialogModel.setProperty("/rows/0", { ...ADDED_STORY, duplicate: false });
       harness.controller.onButtonSubmitSprintPlanningPress(buildDialogPress({}) as never);
       await flushPromises();
 
@@ -202,11 +204,25 @@ QUnit.module("ProjectView planning dialog", hooks => {
       assert.deepEqual(harness.planCalls[0], ["story", PLANNING_ID.PRIOR_ACTIVE, { ...ADDED_STORY }]);
     });
 
+    /** An unanswered row is named before anything is sent; sending it earns a vague server refusal instead. */
+    QUnit.test("names the unanswered fields and sends nothing", async assert => {
+      const harness = buildPlanningHarness([], null);
+      state.restore = harness.restore;
+      await openPlanningDialog(harness, () => harness.controller.onButtonPlanSprintPress());
+      harness.controller.onButtonSubmitSprintPlanningPress(buildDialogPress({}) as never);
+      await flushPromises();
+
+      assert.deepEqual(harness.planCalls, []);
+      assert.strictEqual(harness.warnings.length, 1);
+      assert.deepEqual(harness.closed, []);
+    });
+
     /** A refused plan must keep the dialog open and say why. */
     QUnit.test("keeps the dialog open on a refusal", async assert => {
       const harness = buildPlanningHarness([], planningWrite.refusal);
       state.restore = harness.restore;
       await openPlanningDialog(harness, () => harness.controller.onButtonPlanSprintPress());
+      harness.dialogModel.setProperty("/rows/0", { ...ADDED_STORY, duplicate: false });
       harness.controller.onButtonSubmitSprintPlanningPress(buildDialogPress({}) as never);
       await flushPromises();
 

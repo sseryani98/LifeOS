@@ -1,5 +1,8 @@
 import { STORE_TABLES } from "../../../shared/data/storeTables.js";
-import { NEXT_SPRINT, NEXT_SPRINT_STORIES } from "../../../shared/data/sprintPlanning.js";
+import {
+  NEXT_SPRINT,
+  NEXT_SPRINT_STORIES,
+} from "../../../shared/data/sprintPlanning.js";
 import { INITIATIVE_STATUS } from "../../../shared/data/workspaceHeader.js";
 
 import {
@@ -11,8 +14,14 @@ import {
 
 /** The next sprint planned with its goal left out, and with it sent as null. */
 export const GOALLESS_SPRINTS = [
-  { label: "left out", facts: { name: NEXT_SPRINT.name, branch: NEXT_SPRINT.branch } },
-  { label: "sent as null", facts: { name: NEXT_SPRINT.name, branch: NEXT_SPRINT.branch, goal: null } },
+  {
+    label: "left out",
+    facts: { name: NEXT_SPRINT.name, branch: NEXT_SPRINT.branch },
+  },
+  {
+    label: "sent as null",
+    facts: { name: NEXT_SPRINT.name, branch: NEXT_SPRINT.branch, goal: null },
+  },
 ] as const;
 
 /** A branch outside the planner's sprint/W{n}-S{n} convention, which this module does not own. */
@@ -20,13 +29,29 @@ export const UNCONVENTIONAL_BRANCH = "points-valuation";
 
 /** The next sprint with its branch left out, sent as null and sent empty: all three are missing. */
 export const MISSING_BRANCH_SPRINTS = [
-  { label: "left out", facts: { name: NEXT_SPRINT.name, goal: NEXT_SPRINT.goal } },
-  { label: "sent as null", facts: { name: NEXT_SPRINT.name, goal: NEXT_SPRINT.goal, branch: null } },
-  { label: "sent empty", facts: { name: NEXT_SPRINT.name, goal: NEXT_SPRINT.goal, branch: EMPTY_BRANCH } },
+  {
+    label: "left out",
+    facts: { name: NEXT_SPRINT.name, goal: NEXT_SPRINT.goal },
+  },
+  {
+    label: "sent as null",
+    facts: { name: NEXT_SPRINT.name, goal: NEXT_SPRINT.goal, branch: null },
+  },
+  {
+    label: "sent empty",
+    facts: {
+      name: NEXT_SPRINT.name,
+      goal: NEXT_SPRINT.goal,
+      branch: EMPTY_BRANCH,
+    },
+  },
 ] as const;
 
 /** A sprint named exactly as a migrated one, with a valid branch. */
-export const REUSED_NAME_SPRINT = { ...NEXT_SPRINT, name: REUSED_SPRINT_NAME } as const;
+export const REUSED_NAME_SPRINT = {
+  ...NEXT_SPRINT,
+  name: REUSED_SPRINT_NAME,
+} as const;
 
 /** Two new rows sharing one story ID inside the same plan. */
 export const STORIES_REPEATING_AN_ID = [
@@ -84,4 +109,10 @@ export const PLANNING_WRITE_TABLES = {
     STORE_TABLES.ENTITY.Subtask,
     STORE_TABLES.ENTITY.Task,
   ],
+} as const;
+
+/** A fresh dialog row: Type never picked and Ships UI never answered, so two rules fail at once. */
+export const FRESH_UNTOUCHED_ROW = {
+  ...ROW_WITH_NULL_SHIPS_UI,
+  fricewType: "",
 } as const;

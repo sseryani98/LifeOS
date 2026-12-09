@@ -125,7 +125,10 @@ export default {
    * @param status The sprint status code.
    * @returns The label.
    */
-  formatInitiativeStatusText(this: ManagedObject, status: string | null): string {
+  formatInitiativeStatusText(
+    this: ManagedObject,
+    status: string | null,
+  ): string {
     return I18n.getText(
       this,
       INITIATIVE_STATUS.TEXT_KEY[String(status)] ?? "currentInitiativeNone",

@@ -78,7 +78,10 @@ export const INITIATIVE_STATUS = {
     Active: "initiativeStatusActive",
     Complete: "initiativeStatusComplete",
   } as Record<string, string>,
-  STATE: { Active: "Information", Complete: "Success" } as Record<string, string>,
+  STATE: { Active: "Information", Complete: "Success" } as Record<
+    string,
+    string
+  >,
   ICON: {
     Active: "sap-icon://play",
     Complete: "sap-icon://accept",
@@ -94,8 +97,10 @@ export const GATE_COLOR = {
 /** The header form's two dialogs, the model their inputs bind to, and what each opens with. */
 export const HEADER_FORM = {
   MODEL: "form",
-  NARRATIVE_FRAGMENT: "com.lifeos.projecttracker.projectview.view.NarrativeEntryDialog",
-  COMPLETION_FRAGMENT: "com.lifeos.projecttracker.projectview.view.CompleteInitiativeDialog",
+  NARRATIVE_FRAGMENT:
+    "com.lifeos.projecttracker.projectview.view.NarrativeEntryDialog",
+  COMPLETION_FRAGMENT:
+    "com.lifeos.projecttracker.projectview.view.CompleteInitiativeDialog",
   DIALOG_IDS: ["idAddNarrativeEntryDialog", "idCompleteSprintDialog"],
   NARRATIVE_DEFAULTS: { kind: "statusUpdate", text: "" },
   COMPLETION_DEFAULTS: { mergeCommit: "", tag: "" },
@@ -119,6 +124,26 @@ export const SPRINT_PLANNING = {
   ACTIVE_STATUS: "Active",
   BRANCH_PREFIX: "sprint/",
   SHIPS_UI_TYPES: ["Form", "Report"] as readonly string[],
+  FIELD_LABELS: {
+    name: "sprintName",
+    branch: "sprintBranch",
+    storyId: "storyId",
+    fricewType: "storyType",
+    description: "storyDescription",
+    shipsUi: "storyShipsUi",
+  } as Readonly<Record<string, string>>,
+  REQUIRED_SPRINT_FIELDS: ["name", "branch"] as const,
+  REQUIRED_ROW_FIELDS: [
+    "storyId",
+    "fricewType",
+    "description",
+    "shipsUi",
+  ] as const,
+  KEYS: {
+    SPRINT_MISSING: "planningSprintMissing",
+    ROW_MISSING: "planningRowMissing",
+    FIELDS_MISSING: "planningFieldsMissing",
+  },
   SOURCE_PARAMETERS: {
     $select: "ID,currentInitiativeID,currentInitiativeName,priorSprintOpenWork",
     $expand:

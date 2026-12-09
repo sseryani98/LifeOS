@@ -40,7 +40,11 @@ export default class SprintPlanningForm {
     const name = current.replace(/(\d+)(?!.*\d)/, digits =>
       String(Number(digits) + 1),
     );
-    return { name, goal: "", branch: `${SPRINT_PLANNING.BRANCH_PREFIX}${name}` };
+    return {
+      name,
+      goal: "",
+      branch: `${SPRINT_PLANNING.BRANCH_PREFIX}${name}`,
+    };
   }
 
   /**
@@ -107,6 +111,48 @@ export default class SprintPlanningForm {
   }
 
   /**
+   * Names every field a save would be refused for being empty, row by row, so
+   * the dialog can say which row and field before anything is sent. The
+   * server still judges the save; this only spares a round trip and a vague
+   * refusal for an unanswered Ships UI.
+   * @param data the dialog's data
+   * @param textOf resolves an i18n key, with its placeholder values
+   * @returns one line per incomplete part, or "" when nothing is missing
+   */
+  public formatMissingFields(
+    data: PlanningDialogData,
+    textOf: (key: string, args?: string[]) => string,
+  ): string {
+    const labelsOf = (fields: readonly string[]): string =>
+      fields
+        .map(field => textOf(SPRINT_PLANNING.FIELD_LABELS[field]))
+        .join(", ");
+    const sprintMissing =
+      data.mode === SPRINT_PLANNING.MODE.PLAN
+        ? SPRINT_PLANNING.REQUIRED_SPRINT_FIELDS.filter(field =>
+            this._isBlank(data[field]),
+          )
+        : [];
+    const lines = sprintMissing.length
+      ? [textOf(SPRINT_PLANNING.KEYS.SPRINT_MISSING, [labelsOf(sprintMissing)])]
+      : [];
+    data.rows.forEach((row, index) => {
+      const missing = SPRINT_PLANNING.REQUIRED_ROW_FIELDS.filter(field =>
+        this._isBlank(row[field]),
+      );
+      if (missing.length) {
+        lines.push(
+          textOf(SPRINT_PLANNING.KEYS.ROW_MISSING, [
+            String(index + 1),
+            labelsOf(missing),
+          ]),
+        );
+      }
+    });
+    return lines.join("\n");
+  }
+
+  /**
    * Names the sprint Add Story targets until another is picked.
    * @returns the current sprint's key
    */
@@ -160,5 +206,14 @@ export default class SprintPlanningForm {
     const [row] = moved.splice(fromIndex, 1);
     moved.splice(toIndex, 0, row);
     return moved;
+  }
+
+  /**
+   * Reports whether a field is unanswered: never set, or only whitespace.
+   * @param value the field's value
+   * @returns true when the value counts as missing
+   */
+  private _isBlank(value: unknown): boolean {
+    return value === null || value === undefined || String(value).trim() === "";
   }
 }

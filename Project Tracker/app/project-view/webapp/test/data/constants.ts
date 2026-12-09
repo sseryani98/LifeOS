@@ -59,7 +59,8 @@ export const JOURNEY_PAGE = {
   SAVE_NARRATIVE_ENTRY_BUTTON_ID: "idSaveNarrativeEntryButton",
   COMPLETE_SPRINT_BUTTON_ID: "idCompleteSprintButton",
   COMPLETION_DIALOG_ID: "idCompleteSprintDialog",
-  INCOMPLETE_STORIES_STRIP_ID: "idCurrentInitiativeIncompleteStoriesMessageStrip",
+  INCOMPLETE_STORIES_STRIP_ID:
+    "idCurrentInitiativeIncompleteStoriesMessageStrip",
   CANCEL_COMPLETION_BUTTON_ID: "idCancelCompletionButton",
   SPRINT_NAME_ID: "idCurrentInitiativeNameText",
   SPRINT_STATUS_ID: "idCurrentInitiativeStatusObjectStatus",
@@ -414,4 +415,26 @@ export const JOURNEY_PLANNING = {
   SHIPS_UI_CHECK_BOX_ID: "idShipsUiCheckBox",
   MODEL: "planning",
   MILESTONES_PATH: "/Milestones",
+} as const;
+
+/** The texts a missing-field check resolves, and a fresh row as the dialog opens it. */
+export const MISSING_FIELDS = {
+  TEXTS: {
+    sprintName: "Sprint Name",
+    sprintBranch: "Branch",
+    storyId: "Story ID",
+    storyType: "Type",
+    storyDescription: "Description",
+    storyShipsUi: "Ships UI",
+  } as Readonly<Record<string, string>>,
+  ROW_PATTERN: "Row {0}: {1}",
+  SPRINT_PATTERN: "Sprint: {0}",
+  UNANSWERED_ROW: {
+    storyId: "ENH-031",
+    fricewType: "",
+    description: "Row with gaps",
+    shipsUi: null,
+  },
+  EXPECTED_UNANSWERED: "Row 2: Type, Ships UI",
+  EXPECTED_BLANK_SPRINT: "Sprint: Sprint Name, Branch",
 } as const;

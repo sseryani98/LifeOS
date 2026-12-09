@@ -92,6 +92,7 @@ export const WRONG_KIND_KEYS = {
 
 /** The HTTP statuses the form answers with. */
 export const FORM_STATUS = {
+  OK: 200,
   BAD_REQUEST: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,

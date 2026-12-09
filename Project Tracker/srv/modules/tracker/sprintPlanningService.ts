@@ -80,6 +80,7 @@ export class SprintPlanningService {
     const workspaceId = this._readTargetKey(req);
     const plan = req.data as SprintPlanInput;
     const stories = plan.stories as SprintStoryInput[];
+    await this.data.readLockedWorkspace(workspaceId);
     const openWork = await this.sections.listPriorSprintOpenWork(workspaceId);
     const initiativeId = randomUUID();
     await this.data.insertInitiative(

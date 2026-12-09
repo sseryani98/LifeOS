@@ -179,9 +179,9 @@ export default class ProjectViewService {
    * @returns the warnings' texts
    */
   private _clearWarnings(): string[] {
-    const warnings = (CoreMessaging.getMessageModel().getData() as Message[]).filter(
-      message => message.getType() === MessageType.Warning,
-    );
+    const warnings = (
+      CoreMessaging.getMessageModel().getData() as Message[]
+    ).filter(message => message.getType() === MessageType.Warning);
     CoreMessaging.removeMessages(warnings);
     return warnings.map(message => message.getMessage());
   }
