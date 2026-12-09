@@ -28,10 +28,13 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 | H-20 | Tests for the shared linters                 | Open   |
 | H-21 | Comment-quality gate                         | Open   |
 | H-22 | Cut the token cost of /commit-diff           | Open   |
+| H-23 | Spec-to-test traceability check              | Open   |
+| H-24 | Mutation score for frozen tests              | Parked |
+| H-25 | Cap conversation growth in long agents       | Parked |
 
 ## Prioritization
 
-**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-22 before
+**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-25 before
 starting any. Proposed scoring, not yet agreed: value (what it stops or shows), effort, and what
 it unblocks. H-10 measures whether the others worked, which is a case for doing it early.
 
@@ -97,6 +100,10 @@ From `doc-writer`'s 2026-11-04 dry run on `THEME.md`. All in `generate-theme`'s 
 - **C. Gate on FUTs: moved to H-16.**
 - **Done 2026-12-08:** the Implement and Repair prompts in `build.js` and `implementer.md` now
   say to implement the rule, never hardcode an expected value, and dispute a test that needs it.
+- **Evidence (2026-12-08):** that step is a prompt, and prompts barely move reward hacking. METR
+  measured 80% hacking with its original prompt and 80% with "do not cheat" added. So it is not
+  counted as a control; the cheap control is H-12 C2. Source:
+  `research/reports/Multi agent harness patterns.md`.
 
 **If A is reopened** (from Claude Code's docs, not run here):
 
@@ -133,6 +140,12 @@ inside `/build`: adversarial findings would loop the gate.
 - **A. Widen the probes (recommended first):** a "loophole" probe category in `functional-tester`.
 - **B. Separate red-team stage** after `/functional-test`, with `defect-sweep` triage. Only if A
   keeps finding real issues.
+
+**Considered 2026-12-08:** promptfoo for this item. Its red-team plugins target security risks
+(object-level authorization, prompt injection), not business rules. Its direct verb calls with
+code assertions overlap the Jest MCP harness under `test/protocol/`, which was not compared in
+detail. No change to A or B. Source:
+`research/reports/Eval and observability tools for the harness.md`.
 
 ## H-10 Workflow observability and evals
 
@@ -185,12 +198,52 @@ by code):
   required files missing, and tokens spent on files not on the list.
 - **Escape rate** (H-08), joined to the run by story, as the long-run correctness score.
 
+**Tooling research (2026-12-08):** Langfuse, promptfoo, DeepEval and Phoenix, in
+`research/reports/Eval and observability tools for the harness.md`.
+
+**Proposed, not decided** (Claude's recommendation from that report):
+
+- **No platform on the required path.** The vendors' Claude Code integrations capture through
+  hooks and transcript parsing, as decided above. What they add is a second store and a second
+  UI, and both are decided here.
+- **Langfuse: skip.** Seven services to self-host, for capture this item already builds.
+- **DeepEval: skip.** Its value is LLM-judge metrics, which the first decision excludes.
+- **Phoenix: optional viewer, never required.** One process on SQLite or Postgres. No number is
+  read from it. Add it only if reading raw transcripts becomes routine; that trigger has no
+  definition yet.
+- **Each run links to its transcript file,** so a grade can be checked by reading the run.
+- **Trials in the data model, before the `/workshop` spec.** Three concepts: an eval, an arm
+  (before or after, tied to the `.claude/` commit), and a trial number. One run per arm cannot
+  separate a harness change from run-to-run noise.
+- **Noise baseline as the first use of golden-story replay.** One Done story, three runs on an
+  unchanged harness: gate result, FUTs, tokens, time. The spread sets the runs per arm.
+- **Runner for small evals: spike `claude plugin eval` and promptfoo** on one skill with
+  code-only graders, then keep one or neither. Each must load a project skill, run on the
+  existing login on native Windows, repeat runs, and write JSON a script can push through the
+  verb. Neither runs golden-story replay: promptfoo tests one agent call from the current
+  commit, and `claude plugin eval` is scoped to plugins.
+- **Second cost source.** The OTel `claude_code.api_request` event carries cost and `agent_id`;
+  trace spans carry tokens but no cost. Trace export is beta.
+- **Cost accounting rules** (2026-12-08; from the Agent SDK cost-tracking page, not run here).
+  Take a step's cost from `total_cost_usd` or `modelUsage`, never `usage`, which leaves out
+  subagents. Never sum results across resumes: a resumed session reports its earlier spend again.
+  A crash can report zero cost; store that as unknown, not 0. All figures are client-side
+  estimates, not plan usage. _verify_ the same holds for `claude -p` results.
+
 **Open:**
 
 - **How the tracker requirement is enforced.** A preflight in each workflow, or a `SubagentStart`
   hook that refuses the agent. _verify_ a `SubagentStart` hook can block.
 - **Hook cost.** It runs on every agent start and stop; measure the MCP client's start-up time.
-- **Sequencing** against `PT-W1` → `PT-W3` and the cutover: deferred to §Prioritization.
+- **Runs per arm.** Set by the noise baseline and the cost of one `/build` replay; neither is
+  measured.
+- **Which skill the runner spike uses.** `/commit-diff` is a candidate (H-22 needs a before and
+  after), but it makes commits.
+- _verify_ `claude plugin eval` can target a project skill that is not packaged as a plugin.
+- _verify_ promptfoo's Claude Agent SDK provider loads `.claude/agents` and project hooks.
+- _verify_ the OTel trace export covers Workflow-tool agents as it does Agent-tool subagents.
+- **Sequencing** against `PT-W1` → `PT-W3` and the cutover: deferred to §Prioritization. The
+  runner spike and the noise baseline wait for it too (Sandro, 2026-12-08).
 
 ## H-11 Agent memory review, approval and expiry
 
@@ -319,6 +372,13 @@ Expected: about 22k tokens off every agent's start-up, on every turn (the block 
   the code-writing agents can omit `CLAUDE.md` too and load only the layers they touch.
 - **C. Close the `Bash` hole.** A `PreToolUse` hook or per-agent permission rules limiting
   commands and write paths. Read-only agents get no shell write. Extends H-11 D.
+- **C2. Implementer cannot write tests** (proposed 2026-12-08). A `PreToolUse` hook denies `Write`
+  and `Edit` on `test/**` and the UI5 test folders when `agent_type` is `implementer`. Read-only
+  tests were ImpossibleBench's most effective mitigation for Claude, where over 79% of its
+  cheating was test edits. `Bash` can still write, so the gate's test-file hash stays as the
+  backstop. _verify_ `agent_type` reaches the hook payload for Workflow-tool agents, and that the
+  implementer never needs to write a support file under `test/`. Evidence:
+  `research/reports/Multi agent harness patterns.md`.
 - **D. Document scope per agent.** Read-deny rules: no agent reads `.env` or `db/seed/`; testers
   do not read `srv/`; the implementer does not read a holdout (H-06 A). _verify_ a deny holds
   for subagents and `Bash cat`.
@@ -358,6 +418,9 @@ repair routing and the round cap.
 - Classifying `logic` against `mechanical` inside a test failure: read it from Jest's JSON
   reporter and the UI5 gate's output, not from prose.
 - `gate-runner`'s memory (1.3 KB of lessons) moves into the script or is dropped.
+- **A fourth failure kind, `flaky`** (proposed 2026-12-08). The script reruns a failing test once;
+  a pass on the rerun is logged to H-10 as flaky and is not sent to the implementer as `logic`.
+  Otherwise a flake feeds the repair loop.
 
 ## H-14 Own orchestrator for unattended pipelines
 
@@ -399,6 +462,23 @@ gates. H-13 depends on it.
 - **Lost from the Workflow tool:** the `/workflows` live view, cached resume, the shared
   concurrency cap. Resume and progress become own code; H-10's UI covers the view.
 - **Port size:** `build.js` is about 1,100 lines, plus the two quality workflows.
+- **Adapter: Agent SDK `query()` as an alternative to `claude -p`** (proposed 2026-12-08; from the
+  SDK docs, not run here). Same binary, with a native Windows build. Hooks are in-process
+  callbacks, so the per-edit lint hook survives `settingSources: []`, and agents are defined per
+  call with `omitClaudeMd`, `tools` and `maxTurns`; that would answer the two items above. It
+  adds `maxBudgetUsd` and a caller-set session ID. **Blocker:** the docs point third-party
+  products to API keys instead of claude.ai login, and do not address personal use on one's own
+  login. Confirm before choosing; `claude -p` on the login is the verified fallback.
+- **Two more losses from the Workflow tool** (Claude Code docs, not run here): it restarts a
+  stalled agent up to 5 times, and its usage-limit pause does not work under `-p` or the SDK. The
+  orchestrator needs a stall watchdog per agent step and a rate-limit check that waits for the
+  reset instead of failing the step. Without them a run started overnight fails at the first
+  plan limit.
+- **Resume rules per step type** (proposed 2026-12-08). Journal "started" with a key of run, step
+  and attempt before the effect, and "done" after. On a start with no done: a code step reruns;
+  a file-editing agent step resets to the last checkpoint commit, then reruns; a commit step
+  checks HEAD for its trailer first; a tracker write sends the step key as an idempotency key.
+- Evidence for the three items above: `research/reports/Multi agent harness patterns.md`.
 
 ## H-15 One program from build to human review
 
@@ -429,6 +509,21 @@ be tuned from run data. Flowchart with every gate: https://claude.ai/artifact/Lv
 - **Worktree and checkpoint commits, both.** The worktree isolates the run on a scratch branch;
   a commit per stage and per fix round gives history and single-round revert. On accept the
   branch is squashed into the sprint branch as Sandro's commit.
+
+**Proposed, not decided** (2026-12-08, from
+`research/reports/Multi agent harness patterns.md`):
+
+- **Same-failure breaker.** Hash each round's failure set (test IDs plus the H-13 kind). Two
+  rounds in a row with the same hash exit as stuck, even if a count moved.
+- **No nested agents.** Every agent step disallows the `Agent` tool, so a step cannot spawn its
+  own subagents outside the budget and the journal.
+- **Review packet order.** (1) Intent: the BR and FUT IDs and the D-nn entries the run added.
+  (2) Any test-file change after the Red freeze. (3) Behaviour the spec left open. (4) Findings
+  raised, fixed and dismissed. (5) Diff by stage. (6) Metrics. Code marks the must-read files
+  (MCP verbs, `db/`). Answers the packet item below.
+- **Names derived from the run ID.** Port = base + hash(run ID) mod N, checked free; a Postgres
+  database named per run, created by the preflight and dropped on accept or abandon; both
+  written into the worktree's `.env` copy. Answers the collision item below, and H-16's.
 
 **Open:**
 
@@ -476,6 +571,10 @@ nothing re-checks them. H-03 watches CAP and UI5; nothing watches the harness's 
   last probed version and runs A only when it moved.
 - **C. Pin the CLI version** and raise it deliberately, like the `@sap/cds` pin. _verify_
   auto-update can be switched off.
+
+**Proposed (2026-12-08), from H-10's tooling research:** if an OTel beta variable or
+`claude plugin eval` is adopted, its behaviour joins the probed facts. `claude plugin eval`
+needs 2.1.269 or later.
 
 ## H-18 Line endings pinned to LF
 
@@ -632,3 +731,86 @@ commit message. The figure is his observation; nothing has measured where the to
 - Whether a direct model call from the driver is acceptable (API key, cost outside the plan).
 - The skill is stale in places and needs a pass in the same change: its prompt pins an old
   model name in the trailer, and its scope list names Financial Planner areas only.
+
+## H-23 Spec-to-test traceability check
+
+**Gap.** Nothing checks that every BR and FUT in a SPEC has a red test. "A rule with no test" is
+a recorded escape (H-06). H-10's brief fidelity compares IDs for the golden stories only; it is
+an eval, not a per-story check. Evidence: `research/reports/Multi agent harness patterns.md`.
+
+**Measured 2026-12-08** (Project Tracker): of 143 `.ts` files under `test/`, 2 cite a `BR-nn` ID
+and 3 cite a `FUT-nnn` ID. The tests do not carry the IDs today, so A cannot run as is.
+
+**Proposed, not decided** (2026-12-08):
+
+- **A. Linter after the Red freeze.** Code greps literal BR and FUT IDs in the SPEC and in the
+  frozen tests. "Gap": an ID with no test. "Orphan": a test citing no ID. A Gap stops the build
+  before Implement. It joins the shared suite, so it needs an H-20 fixture pair.
+- **B. Report only,** in the H-15 review packet, until a baseline shows its false-positive rate.
+- **C. Pre-build spec scan,** same script, on the SPEC before `/build`: unresolved TODO or `???`,
+  a BR with no FUT, open questions left in the text. _verify_ whether `/workshop` already ends
+  with this.
+
+**Open:**
+
+- Where a test cites its ID (test name or JSDoc), and the change to both test authors' prompts
+  that makes them do it. Existing tests: backfill, or new stories only.
+- The same matrix can score H-10's brief fidelity: one script, two uses.
+
+## H-24 Mutation score for frozen tests
+
+**Gap.** The gate's `coverage` kind (H-13) checks thresholds only, and coverage does not measure
+assertion strength: in one study, LLM-written tests reached 100% line coverage with a 4% mutation
+score. "A weak assertion" is a recorded escape (H-06). Evidence:
+`research/reports/Multi agent harness patterns.md`.
+
+**Decided (Sandro, 2026-12-08): parked behind H-10.** A probe comes before anything else: the
+research found no source running StrykerJS on CAP with Jest on in-memory SQLite.
+
+**Proposed, not decided:**
+
+- **A. Report in `/test-quality`.** After green, StrykerJS mutates only the source files the
+  story changed and runs the frozen tests. Surviving mutants are listed by file and line.
+- **B. Mutant-guided tests.** Each surviving mutant becomes a brief to `test-author`: write a test
+  that kills it. Sandro approves before it joins the frozen set.
+- **C. Gate,** only after A has set a baseline. Never 100%: equivalent mutants make that wrong.
+
+**Open:**
+
+- _verify_ StrykerJS runs with CAP and Jest on in-memory SQLite; measure run time on one Done
+  story.
+- The score goes to H-10 as the code-measured test-strength number, beside seeded-defect recall.
+
+## H-25 Cap conversation growth in long agents
+
+**Gap.** H-12 trims start-up, which is 30% of the `implementer`'s input over 169 turns. The other
+70% or so is the conversation it builds (file reads, test, `tsc` and lint output), re-sent every
+turn. That share is inferred from H-12's figures, not measured, and no item targets it. Evidence:
+`research/reports/Multi agent harness patterns.md`.
+
+**Decided (Sandro, 2026-12-08): parked behind H-10.** The first step is the measurement under
+Open; it picks between A, B and C.
+
+**Proposed, not decided** (tooling facts from Claude Code's docs, not run here):
+
+- **A. Output-trimming hook.** A `PreToolUse` hook on `Bash` rewrites the `jest`, `tsc`, `eslint`,
+  `cds build` and `lint:*` commands to print failures only. The full log goes to a file whose
+  path it prints.
+- **B. `autoCompactWindow`** in `implementer.md`, so compaction fires earlier.
+- **C. One BR or test group per implementer call,** with a progress file between calls. A
+  `build.js` change; fits H-14.
+- **D. `typescript-lsp` plugin.** Symbol navigation in place of grep-and-read, and type errors
+  reported after each edit, before the gate. No source gives a measured saving.
+- **E. `maxTurns` on every agent** as a runaway brake, set from H-10's turn distribution. At the
+  cap the agent returns partial output. The Workflow tool's size warning does not stop a run.
+
+**Open:**
+
+- **Measure the split first:** the implementer's conversation tokens by tool (Read, Bash output,
+  Edit).
+- Score with H-10: tokens per story, gate rounds, `mechanical` repairs, FUT pass.
+- A can hide a line the agent needed; the log path is the fallback.
+- _verify_ the TypeScript language server resolves `@cds-models` types without false
+  diagnostics, and that workflow agents receive the LSP tool. `.cds` files are not covered.
+- _verify_ `maxTurns` and `autoCompactWindow` apply to Workflow-tool agents as they do to
+  Agent-tool subagents.
