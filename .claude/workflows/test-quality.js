@@ -263,7 +263,7 @@ ${ui5Lenses.length ? `
 
 **\`tsc --noEmit\` is the ONLY authority on type errors.** ${gateIsScoped ? 'The test command below runs a scoped subset through ts-jest, whose per-file diagnostics can disagree with a full compile (it may flag a method as missing that exists, or miss a real error). Take every \`mechanical\`/type failure from `tsc`, never from the jest output — a TS line printed by jest is noise unless \`tsc\` also reports it.' : 'Report type errors from its output.'}
 
-\`npm run lint\` is ESLint plus 24 \`lint:*\` scripts chained with \`&&\`, so it halts at the first failing linter. Expected. Report what you got.
+\`npm run lint\` is ESLint plus 25 \`lint:*\` scripts chained with \`&&\`, so it halts at the first failing linter. Expected. Report what you got.
 
 ${gateIsScoped
       ? `The test command is **scoped to the modules under review** (\`${gateTestCommand}\`) — it runs only their tests, not the full ~266, and clears the coverage threshold so unrun modules do not raise phantom failures. The coverage table it prints therefore covers the target modules and whatever they exercise; that is the scope you are reviewing, so it is complete for this run. Report a \`coverage\` failure only by reading a target file's numbers against the targets below — jest will not exit non-zero on coverage here.`

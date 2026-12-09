@@ -23,6 +23,20 @@ const REDUNDANT_DEFAULTS: Array<{ attr: string; value: string }> = [
   { attr: "layout", value: "ResponsiveGridLayout" },
 ];
 
+/**
+ * Defaults that hold for one control only, so they are matched per element,
+ * not per line: `ObjectPageSection.titleUppercase` defaults to true, so its
+ * `"false"` is required while the SubSection's is redundant.
+ */
+const CONTROL_DEFAULTS: Array<{ tag: string; attr: string; value: string }> = [
+  { tag: "ObjectPageSubSection", attr: "titleUppercase", value: "false" },
+  { tag: "Panel", attr: "expanded", value: "false" },
+  { tag: "SimpleForm", attr: "editable", value: "false" },
+];
+
+/** A start tag may span lines, and a quoted `{i18n>key}` binding holds a `>`. */
+const START_TAG = /<(?:[\w.]+:)?([\w.]+)(\s(?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/g;
+
 interface Violation {
   filePath: string;
   line: number;
@@ -42,7 +56,27 @@ const PATTERNS = REDUNDANT_DEFAULTS.map(({ attr, value }) => ({
 
 function scanFile(filePath: string): Violation[] {
   const violations: Violation[] = [];
-  const lines = readFileSync(filePath, "utf8").split(/\r?\n/);
+  const source = readFileSync(filePath, "utf8");
+  const lines = source.split(/\r?\n/);
+  for (const element of source.matchAll(START_TAG)) {
+    const [whole, tag, attrs] = element;
+    const entries = CONTROL_DEFAULTS.filter(entry => entry.tag === tag);
+    for (const { attr, value } of entries) {
+      const attrMatch = new RegExp(
+        `\\s${attr}\\s*=\\s*["']${value}["']`,
+      ).exec(attrs);
+      if (attrMatch) {
+        const offset = (element.index ?? 0) + whole.indexOf(attrMatch[0]) + 1;
+        const line = source.slice(0, offset).split(/\r?\n/).length;
+        violations.push({
+          filePath: relative(ROOT_DIR, filePath),
+          line,
+          text: lines[line - 1].trim(),
+          match: `${tag}.${attr}="${value}"`,
+        });
+      }
+    }
+  }
   lines.forEach((text, index) => {
     for (const { attr, value, regex } of PATTERNS) {
       if (regex.test(text)) {
@@ -119,8 +153,8 @@ function main(): void {
     ),
     `\nFound ${violations.length} redundant default attribute(s). ` +
       `visible/enabled default to true on every control — omit them. ` +
-      `(Control-specific defaults like SimpleForm.editable and Panel.expanded ` +
-      `are intentionally NOT flagged; setting those to true can be required.) ` +
+      `Control-specific defaults (ObjectPageSubSection.titleUppercase, Panel.expanded, ` +
+      `SimpleForm.editable = false) are checked per element; true on those is required. ` +
       `Manifest horizontalAlign on a DataField:: column overrides FE's type-derived ` +
       `alignment — remove it; only custom (template) columns may set it.`,
   );
