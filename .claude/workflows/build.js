@@ -185,8 +185,8 @@ const IMPLEMENT_SCHEMA = {
   properties: {
     filesChanged: { type: 'array', items: { type: 'string' }, description: 'Source files created or modified, repo-relative' },
     summary: { type: 'string', description: 'What you built and the decisions a reviewer should know about' },
-    hasDispute: { type: 'boolean', description: 'True if a test cannot pass against any correct implementation' },
-    disputeDetail: { type: 'string', description: 'The file, the test, and the contradiction. Empty string when hasDispute is false' },
+    hasDispute: { type: 'boolean', description: 'True if a test cannot pass against any correct implementation, or a design doc conflicts with another constraint. Stop rather than pick a side' },
+    disputeDetail: { type: 'string', description: 'The file and the test, or the two conflicting sources, and the contradiction. Empty string when hasDispute is false' },
   },
   required: ['filesChanged', 'summary', 'hasDispute', 'disputeDetail'],
   additionalProperties: false,
@@ -629,7 +629,7 @@ cd "${moduleDir}" && npm run build
 One failure must not mask the other three — if you stop early, the repair agent fixes one thing
 per round and the loop runs out of budget.
 
-\`npm run lint\` is ESLint plus 23 \`lint:*\` scripts chained with \`&&\`, so it halts at the first
+\`npm run lint\` is ESLint plus 24 \`lint:*\` scripts chained with \`&&\`, so it halts at the first
 failing linter. Expected. Report what you got; do not run the rest by hand.
 
 \`npm test\` has \`--coverage\` baked in, and a module may add a \`posttest\` report generator. Both normal.
@@ -729,14 +729,14 @@ ${standardsFor(brief.layers)}`,
 if (!implement) return { storyId, built: false, note: 'implement agent failed' }
 
 if (implement.hasDispute) {
-  log('The implementer disputes a test rather than weakening it. Stopping for a human.')
+  log('The implementer disputes a test or a design doc rather than working around it. Stopping for a human.')
   return {
     storyId,
     storyName: brief.storyName,
     built: false,
     testDispute: implement.disputeDetail,
     testFiles: red.testFiles,
-    note: 'test dispute — the implementer says a test cannot pass against any correct implementation',
+    note: 'dispute — a test cannot pass against any correct implementation, or a design doc conflicts with another constraint',
   }
 }
 

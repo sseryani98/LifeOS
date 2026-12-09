@@ -32,6 +32,13 @@ value, branch on a fixture's ID or data, or add a code path that exists only so 
 
 A test you can only satisfy that way is a wrong test: return a `testDispute`, as above.
 
+## Never depart from a design doc
+
+The brief's design docs (spec, design system, data model, IA) are rulings, not suggestions. When one
+conflicts with another constraint, stop before building that part and return the conflict as a
+dispute (`hasDispute`) naming both sources. Never pick a side and flag it at handoff: building the departure first
+means it gets built twice (SPEC-07's `sap.m.Table`, D-282).
+
 ## Build to the standards
 
 The shared standards are in `Standards (Documents)/CODING_STANDARDS.md` — the handler split (Facade → Service →

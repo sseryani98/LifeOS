@@ -47,7 +47,7 @@ Life OS/
     eslint.config.mjs              The shared ESLint rules — single source for all modules
     tsconfig.base.json             Shared compilerOptions
     tsconfig.json                  Type-checks this folder's own scripts
-    scripts/                       Shared lint suite (23 linters) + generateTestReport
+    scripts/                       Shared lint suite (24 linters) + generateTestReport
 ```
 
 `package.json`, `package-lock.json`, and `node_modules/` also sit at the root — npm
@@ -87,7 +87,7 @@ second module forces the vocabulary apart; THEME.md, DATA_MODEL.md, specs/ are p
 
 ## The Shared Lint Suite
 
-`Standards (Technical + Linting)/scripts/` holds 23 architectural linters that no
+`Standards (Technical + Linting)/scripts/` holds 24 architectural linters that no
 off-the-shelf rule covers (facade purity, test structure, mapper placement, phantom
 enforcement claims). They are shared because they encode standards, not planner
 specifics. All 23 are wired into a module's `lint:*` block.
@@ -132,7 +132,7 @@ Run `/scaffold-module` — it executes these seven steps and reconciles this fil
 
 1. Create the folder and add it to `workspaces` in the root `package.json`.
 2. `package.json` — module deps and cds config only. Copy the `lint:*` block from
-   Financial Planner, then **audit it**: the 23 shared linters are module-relative, but
+   Financial Planner, then **audit it**: the 24 shared linters are module-relative, but
    the block also carries scripts that name a specific app folder (`lint:ui5` is
    `cd app/admin-master-data && ui5lint`). Those are planner text riding inside a block
    that is otherwise portable — drop or rewrite them. The `eslint` leg is `eslint .`, which

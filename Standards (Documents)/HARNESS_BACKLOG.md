@@ -86,7 +86,7 @@ arrives.
 **Sequence against Project Tracker: agreed (Sandro, 2026-12-08).** The tracker is not paused.
 Harness work runs in waves around `PT-W2` and `PT-W3`:
 
-1. **Build `SPEC-07`** and run the `PT-W2` boundary checkpoint.
+1. **Build `SPEC-07`** and run the `PT-W2` boundary checkpoint. Built 2026-12-08, uncommitted and at Human Review; checkpoint not yet run.
 2. **Run the exercise above.** Done 2026-12-08.
 3. **Wave A, before `PT-W3`,** timeboxed: H-19, H-18, H-12 step 1, H-12 C2, H-17 seed,
    H-11 B, H-16 A, H-23 step zero.
@@ -109,7 +109,7 @@ The table above places every item not named here. H-06, H-24 and H-25 stay parke
 
 **Open:**
 
-- Whether H-12 step 1 moves ahead of `SPEC-07`, to trim that build too.
+- ~~Whether H-12 step 1 moves ahead of `SPEC-07`, to trim that build too.~~ Moot: `SPEC-07` was built 2026-12-08 without it.
 - `omitClaudeMd` (H-12 step 1) and the C2 hook are verified from docs only. Each needs a probe
   before Wave A relies on it.
 - Wave A's timebox has no number, and it now holds eight items.

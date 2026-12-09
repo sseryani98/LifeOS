@@ -35,7 +35,7 @@ const VERB_PREFIXES = [
   "to", "from", "with", "navigate", "nav", "emit", "dispatch", "notify",
   "log", "throw", "reject", "attach", "detach", "enable", "disable",
   "select", "submit", "cancel", "confirm", "copy", "move", "import", "export",
-  "generate", "seed", "mock", "stub",
+  "generate", "seed", "mock", "stub", "assign",
 ];
 const methodVerbRegex = `^_?(?:${VERB_PREFIXES.join("|")})(?![a-z])`;
 
