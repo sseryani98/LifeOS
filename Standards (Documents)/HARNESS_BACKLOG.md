@@ -34,22 +34,68 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 
 ## Prioritization
 
-**Pending (Sandro, 2026-12-08).** No item is ranked. Run one exercise over H-01 to H-25 before
-starting any. Proposed scoring, not yet agreed: value (what it stops or shows), effort, and what
-it unblocks. H-10 measures whether the others worked, which is a case for doing it early.
+**Scoring agreed (Sandro, 2026-12-08),** from Claude's draft, unchanged. Low, Med or High per
+column. `PT-W3` is how far the item touches files or rules `PT-W3` also touches. Value order,
+left to Claude: fewer escaped defects, then safety, then token cost, then unattended runs.
+Parked items (H-06, H-24, H-25) are not scored. Rows run in proposed order within each wave.
+
+| ID   | Item                             | Value | Effort | Unblocks | PT-W3 | Wave | Why                                                     |
+| ---- | -------------------------------- | ----- | ------ | -------- | ----- | ---- | ------------------------------------------------------- |
+| H-19 | Backup and restore drill         | H     | L      | M        | L     | A    | Before `SPEC-12`'s decommission, which git cannot undo  |
+| H-18 | Line endings pinned to LF        | M     | L      | M        | M     | A    | Touches every file, so it runs between stories          |
+| H-12 | Least privilege and context trim | H     | L      | M        | M     | A, C | Step 1 and C2 now; step 2 needs H-10's before and after |
+| H-17 | Claude Code version watch        | M     | L      | M        | L     | A, C | Wave A's two probes become the script's first facts     |
+| H-23 | Spec-to-test traceability        | H     | M      | M        | L     | A, B | IDs as data constants now; the linter after cutover     |
+| H-10 | Observability and evals          | H     | H      | H        | H     | B    | A tracker spec; every measured item waits on it         |
+| H-08 | Defect escape rate               | H     | L      | H        | M     | B    | Sets the reopen test for H-06 and H-24                  |
+| H-22 | Token cost of /commit-diff       | M     | L      | L        | L     | B    | Measure once, then the warm path                        |
+| H-09 | Red-team probing                 | M     | L      | L        | L     | B    | After H-08, so its findings are counted                 |
+| H-14 | Own orchestrator                 | H     | H      | H        | H     | C    | Ports the files `SPEC-08` rewires                       |
+| H-13 | gate-runner as a script          | H     | M      | M        | M     | C    | Needs H-14                                              |
+| H-16 | FUTs block Build Done            | H     | M      | M        | H     | A, C | Postgres leg (A) first, if its probe passes; rest: H-15 |
+| H-15 | One program to human review      | H     | H      | M        | H     | C    | Needs H-14 and H-13                                     |
+| H-07 | Full gate outside the loop       | M     | M      | L        | L     | C    | Pre-push reuses H-14's gate code                        |
+| H-20 | Tests for the shared linters     | M     | M      | M        | L     | C    | H-23's linter needs its fixture pair                    |
+| H-11 | Agent memory review              | M     | M      | L        | L     | A, C | 17 of 44 claims stale; the purge (B) runs in Wave A     |
+| H-02 | Docs in sync with code           | M     | L      | L        | H     | C    | Option A edits `build.js`; H-15's docs gate covers it   |
+| H-01 | Combat entropy                   | M     | M      | L        | M     | C    | Sweep A leans on `/pm-update`, which `SPEC-08` retires  |
+| H-03 | CAP / UI5 releases               | L     | M      | L        | H     | D    | D-206 bars dependency changes until W1-S3 closes        |
+| H-21 | Comment-quality gate             | L     | M      | L        | L     | D    | Chain position waits on H-15                            |
+| H-04 | Domain-expert agents             | L     | M      | L        | L     | D    | Which domains is still open                             |
+| H-05 | doc-writer theme brief           | L     | L      | L        | L     | D    | Matters at the next module's Theme stage                |
+
+**Waves.** A: before `PT-W3`. B: measure, after cutover. C: restructure. D: when its trigger
+arrives.
+
+**Added to Wave A (Sandro, 2026-12-08):**
+
+- **H-17 as a seed.** The `omitClaudeMd` and C2 probes are written as the probe script's first
+  two facts, not as throwaway checks.
+- **H-11 B, the one-off purge.** Agents read the stale claims on every build.
+- **H-16 A, the Postgres leg,** pulled ahead of `PT-W3`. Gated on its probe: if it does not
+  compose with the coverage thresholds, it returns to Wave C.
+
+- **H-23 step zero.** Each new test carries its BR and FUT ID, held as named constants in
+  `test/**/data/`, as `test/integration/scenarios/data/functionalUnits.ts` already does for FUT
+  IDs. No lint change: `lintNoTrackingIds.ts` bans `BR-nn` and `FUT-nnn` in `test/` outside
+  fixture data, and that rule stays. Citing the ID in a test name or JSDoc was dropped for that
+  reason.
+
+**Noted while scoring:** H-07 C says CI waits until the repo has a remote. `origin` exists.
 
 **Sequence against Project Tracker: agreed (Sandro, 2026-12-08).** The tracker is not paused.
 Harness work runs in waves around `PT-W2` and `PT-W3`:
 
 1. **Build `SPEC-07`** and run the `PT-W2` boundary checkpoint.
-2. **Run the exercise above.** Its output is waves, not a ranked list. A fourth score joins the
-   three: whether the item touches files `PT-W3` also touches.
-3. **Wave A, before `PT-W3`,** timeboxed: H-19, H-18, H-12 step 1, H-12 C2.
+2. **Run the exercise above.** Done 2026-12-08.
+3. **Wave A, before `PT-W3`,** timeboxed: H-19, H-18, H-12 step 1, H-12 C2, H-17 seed,
+   H-11 B, H-16 A, H-23 step zero.
 4. **`PT-W3`:** `SPEC-08` to `SPEC-12`, cutover, then Financial Planner's `CNV-001`.
 5. **Wave B, measure:** H-10 as a tracker spec, the noise baseline, H-08, H-23.
-6. **Wave C, restructure:** H-14, then H-13, H-15, H-16, H-07, H-12 step 2.
+6. **Wave C, restructure:** H-14, then H-13, H-16, H-15, H-07, H-12 step 2, then the rest of
+   the table's Wave C rows.
 
-The exercise places every item not named here. H-06, H-24 and H-25 stay parked.
+The table above places every item not named here. H-06, H-24 and H-25 stay parked.
 
 **Why the tracker is not paused:**
 
@@ -63,10 +109,10 @@ The exercise places every item not named here. H-06, H-24 and H-25 stay parked.
 
 **Open:**
 
-- Whether steps 1 and 2 swap. The exercise is paper work and can run before or beside `SPEC-07`.
 - Whether H-12 step 1 moves ahead of `SPEC-07`, to trim that build too.
 - `omitClaudeMd` (H-12 step 1) and the C2 hook are verified from docs only. Each needs a probe
   before Wave A relies on it.
+- Wave A's timebox has no number, and it now holds eight items.
 
 ## H-01 Combat entropy
 
@@ -783,8 +829,11 @@ and 3 cite a `FUT-nnn` ID. The tests do not carry the IDs today, so A cannot run
 
 **Open:**
 
-- Where a test cites its ID (test name or JSDoc), and the change to both test authors' prompts
-  that makes them do it. Existing tests: backfill, or new stories only.
+- **Decided (Sandro, 2026-12-08):** a test's ID lives as a named constant in `test/**/data/`,
+  not in its name or JSDoc, which `lintNoTrackingIds.ts` bans. So A reads the data files and
+  which tests use each constant; a literal grep of the test files will not find the IDs.
+- The change to both test authors' prompts that makes them do it (Wave A). Existing tests:
+  backfill, or new stories only.
 - The same matrix can score H-10's brief fidelity: one script, two uses.
 
 ## H-24 Mutation score for frozen tests
