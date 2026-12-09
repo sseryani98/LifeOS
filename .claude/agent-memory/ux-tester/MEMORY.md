@@ -78,7 +78,7 @@ the findings likely to repeat there.
 
 ## Project Tracker
 
-- `app/project-view/webapp/index.html` boots the component standalone (no shell), so FP `theme-overrides.css` is NOT loaded: card radius 16px, canvas `#F5F6F7`, font 72. Theme (THEME.md §7) cannot be judged there; report it as unverifiable, not as defects. Server port is 4005 (`npm start`), URL `/project-view/webapp/index.html`.
+- [Standalone page has no theme](modules/project-tracker/standalone_page_has_no_theme.md) — stock Horizon values standalone; theme lens needs the shell; Postgres shell recipe; nested-list clipping check
 - Shell run recipe: PT `CDS_ENV=journey npx cds serve --port P1` (seeded in-memory, Workspace "Journey Board", no Defects/TestRuns), FP `CDS_ENV=development npx cds serve --port P2` (SQLite, no Postgres needed), proxy `ONE_ORIGIN_PORT=P3 ONE_ORIGIN_PREFIX_PORT=P1 ONE_ORIGIN_DEFAULT_PORT=P2 node serveOneOrigin.mjs`. Load `/index.html#ProjectView` first, then JS-click the `.sapTntNLISecondLevel` "Project View" (scrollIntoView first); a bare `/index.html` load + click does not navigate. Seed Defects/TestRuns by POST to `/service/trackerSvcs/Defects|TestRuns` (need `workspace_ID`, `description`) for reason list + gate tile.
 - Playwright viewport defaults to 354px tall: MessageToast (bottom-centre of viewport) then overlaps header content. Resize to 1440x900 before judging toast/overlap claims — the "toast overlaps reason list" claim was an artifact.
 - My contrast helper treats `rgba(0,0,0,0)` as black: resolve the painted ancestor bg first (placeholder 3.81:1 was a false alarm; real 5.27:1).

@@ -83,6 +83,11 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   scratch `tsconfig.json` `paths`, and run the *real* `*.qunit.ts` under `tsx --tsconfig` against a scratch correct
   implementation, then one env-switched mutant per rule. Works when the spec's imports are pure TS (data, support,
   type-only); a spec importing `sap/*` or a controller needs a trimmed copy.
+  **Simpler for any spec (PT SPEC-07, 2026-12-08): page.route on a scratch server** — `route.fulfill` a hand-written
+  `sap.ui.define` module for the missing class, and splice new formatter methods into the served transpiled
+  `formatter.js` at `return __exports;` (`Object.assign(__exports, {...})`; constants are in scope). Correct impl →
+  suite 104/104, then one mutant per rule. Write output to a file, ≤7 mutants per run: one 15-mutant run piped
+  through `tail` was killed at 600 s with nothing printed. Recipe: `opa_journey_recipe.md` first bullet.
 - **Prove a backfill red** by mutating a copy kept in the scratchpad, never `/tmp` (Git Bash `/tmp` ≠ the scratchpad
   path); restore and re-run green before returning.
 - **`lint:tracking-ids` bans decision/defect ids (`D-014`), `§` and SPEC/BR/FUT ids in every `app/**/test` file, JSDoc

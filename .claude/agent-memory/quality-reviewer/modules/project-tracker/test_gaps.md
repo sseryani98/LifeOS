@@ -61,6 +61,9 @@ metadata:
   Migrated sprint positions are 10/20/30, so max+10 == (count+1)*10 — a position test on that world is blind to
   count-vs-max; seed a gap (2026-12-08).
   Diff every field a verb copies from an OData virtual against what its parity helper actually returns.
+  SPEC-06 register order (2026-12-09): a verb `.sort()` over a gateway read that already `orderBy`s the first key
+  (`readActivities` = `occurredAt desc`) only adds the ID tie-break — pinned only if a fixture shares that key.
+  Migrated cuid IDs are random, so a 5-way tie is a 119/120 pin, but distinct-timestamp fixtures pin nothing.
 
 **Why:** these were the only real gaps a 99.5%-coverage suite still had; the numbers point elsewhere.
 **How to apply:** on any Project Tracker test-quality run, start from the facade registrations and TEST_STRATEGY §9's
@@ -137,3 +140,11 @@ sort against the entity's read handler before accepting it.
   Also `readActivityLog` returns `target`+`payload`, but form specs assert only kind/actor — grep each new Activity
   emitter's target/payload for an assert. A new bound action's own not-found guard (`checkWorkspaceTarget` on planSprint)
   is facade-registered, so coverage cannot show it is untested — grep `UNKNOWN_TARGET_ID` per action.
+
+- **SPEC-07 seams (2026-12-09):** (1) the page's real read is `PAGE_READ.PARAMETERS` (app `model/constants.ts`, nested
+  `$select`/`$orderby`), but the integration spec reads its own `CHAIN_REGISTERS_EXPAND` and the UI5 fake `bindList`
+  (`projectViewFakes.ts`) records only the path — so the page query reaches no backend in any test. Diff every new
+  `bindList` parameter against what a spec sends. (2) A UI5 fake Context missing a method the controller now awaits
+  (`buildFakeContext` = `{getPath}` vs `requestObject`) routes every run into the `catch` silently — grep each new
+  `context.xxx()` call against the fakes. (3) Gateway reads with their own `.orderBy` make a verb-side re-sort
+  deletable green unless a tie fixture exists (registerOrder.ts line 38 branch = activity tie never hit).

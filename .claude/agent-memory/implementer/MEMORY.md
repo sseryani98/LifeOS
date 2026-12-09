@@ -32,6 +32,11 @@
 - Inline edit on a read-only view row: `value="{ path: 'x', parameters: { $$noPatch: true } }"` keeps the edit in the cache with no PATCH; the save reads `page.getProperty('x')`.
 - The PT `app/**:85:80` UI5 row is ~60 lines total, so ~15 untested controller handler lines (dialog open/submit) drop it to 76%. Flag it in the summary; the journey/unit pass that covers them is ui5-test-author's (D-264).
 - `sap.m.CheckBox` `partiallySelected` only renders when `selected` is true, so it cannot show a null "unanswered" state; use `valueState="{= ${m>x} === null ? 'Warning' : 'None' }"`. Typings: `Input$LiveChangeEvent` (`sap/m/Input`), `DropInfo$DropEvent` (`sap/ui/core/dnd/DropInfo`).
+- One-read sections: give the page's `bindList` explicit `$expand` (with nested `$orderby`); `page.requestObject()` then returns the expanded collections from cache, no extra GET (PT SPEC-07 chain/registers, verified by request log).
+- Route `:?query:` + `navTo` refuses a value holding `/` ("Invalid value for segment"), and pre-encoding gets encoded twice more. Write `HashChanger.getInstance().replaceHash("?story=a/b", "Unknown")` (typings need the direction); the read side parses a raw `/` fine.
+- Binding `type: 'DateTimeOffset'` via a `core:require` alias does not resolve (it loads `DateTimeOffset.js` from the CDN root); keep the require but write the dotted `sap.ui.model.odata.type.DateTimeOffset`.
+- `sap-icon://robot` does not exist in UI5 1.136.16 (PT DS-001 §10 names it). Check a design-doc icon with `IconPool.getIconInfo(name)` in the browser.
+- PT controller unit fakes hand `_bindWorkspace` a context with only `getPath`: anything new after `setBindingContext` must catch its own failure and not set `/readFailed`, or `ProjectView.qunit` breaks.
 - `sap.fe.macros.Table` has no `noDataText`; `personalization="false"` + `variantManagement="None"` removes the sort/settings toolbar.
 
 ## Shell traps
