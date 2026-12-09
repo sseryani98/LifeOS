@@ -764,6 +764,16 @@ measured numerically. **Severity: low.**
 
 ## 8. Session log
 
+### 2026-12-08 — Build sequence agreed against the harness backlog: the tracker is not paused
+
+- **Agreed (Sandro):** `SPEC-07` and the `PT-W2` boundary checkpoint, then the harness
+  prioritisation exercise, then a short harness Wave A (H-19, H-18, H-12 step 1, H-12 C2), then
+  `PT-W3` (`SPEC-08` … `SPEC-12`), cutover and Financial Planner's `CNV-001`. Harness Waves B
+  (H-10 as a tracker spec, H-08, H-23) and C (H-14, H-13, H-15, H-16, H-07) follow cutover.
+- **Canonical record:** `Standards (Documents)/HARNESS_BACKLOG.md` §Prioritization, with the
+  reasons and the open points. Not restated here.
+- **Next:** unchanged — `SPEC-07` — `/build "Project Tracker/SPEC-07"`.
+
 ### 2026-12-08 — `SPEC-06` committed (`d903532`): sprint planning dialog, `planSprint` and `addStory`
 
 - **`SPEC-06` committed** (2026-12-08): FRM-002 — the Plan Sprint / Add Story dialog, the bound

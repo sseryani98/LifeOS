@@ -38,6 +38,36 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 starting any. Proposed scoring, not yet agreed: value (what it stops or shows), effort, and what
 it unblocks. H-10 measures whether the others worked, which is a case for doing it early.
 
+**Sequence against Project Tracker: agreed (Sandro, 2026-12-08).** The tracker is not paused.
+Harness work runs in waves around `PT-W2` and `PT-W3`:
+
+1. **Build `SPEC-07`** and run the `PT-W2` boundary checkpoint.
+2. **Run the exercise above.** Its output is waves, not a ranked list. A fourth score joins the
+   three: whether the item touches files `PT-W3` also touches.
+3. **Wave A, before `PT-W3`,** timeboxed: H-19, H-18, H-12 step 1, H-12 C2.
+4. **`PT-W3`:** `SPEC-08` to `SPEC-12`, cutover, then Financial Planner's `CNV-001`.
+5. **Wave B, measure:** H-10 as a tracker spec, the noise baseline, H-08, H-23.
+6. **Wave C, restructure:** H-14, then H-13, H-15, H-16, H-07, H-12 step 2.
+
+The exercise places every item not named here. H-06, H-24 and H-25 stay parked.
+
+**Why the tracker is not paused:**
+
+- H-10 stores in the tracker's Postgres through a new verb, so it needs a working tracker and a
+  `/workshop` spec first.
+- H-14 is the largest item and H-13 and H-15 depend on it; starting it now delays cutover by an
+  unknown time.
+- `CNV-001` and four deferred docket items (D-206) wait behind `PT-W3`.
+- `SPEC-08`'s rewiring surface is 16 references in 10 files, so porting `build.js` to H-14 after
+  it costs little rework.
+
+**Open:**
+
+- Whether steps 1 and 2 swap. The exercise is paper work and can run before or beside `SPEC-07`.
+- Whether H-12 step 1 moves ahead of `SPEC-07`, to trim that build too.
+- `omitClaudeMd` (H-12 step 1) and the C2 hook are verified from docs only. Each needs a probe
+  before Wave A relies on it.
+
 ## H-01 Combat entropy
 
 **Gap.** Agent output drifts: one-off patterns, stale memory, sprawl. `.claude/settings.json`
