@@ -8,7 +8,7 @@
     "#cds-models/*": "./@cds-models/*/index.js"
   },
   "scripts": {
-    "start": "cds serve --port 4005",
+    "start": "node scripts/startServer.mjs serve --port 4005",
     "build": "cds build",
     "install-mcp": "node scripts/installMcpServer.mjs",
     "migrate-financial-planner": "tsx scripts/migrateFinancialPlanner.ts",

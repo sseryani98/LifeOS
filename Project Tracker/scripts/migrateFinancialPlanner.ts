@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { parseEnv } from "node:util";
 
 import type cds from "@sap/cds";
 
@@ -30,6 +32,7 @@ export class MigrateFinancialPlanner {
     process.env.CDS_TYPESCRIPT ??= "true";
     // Started from anywhere; the project must load from the module root.
     process.chdir(join(dirname(process.argv[1] ?? ""), ".."));
+    MigrateFinancialPlanner._loadModuleEnv();
     const runtime = (await import("@sap/cds")).default;
     try {
       const tracker = await MigrateFinancialPlanner._startTracker(runtime);
@@ -48,6 +51,17 @@ export class MigrateFinancialPlanner {
       await (
         runtime as unknown as { disconnect: () => Promise<void> }
       ).disconnect();
+    }
+  }
+
+  /**
+   * Lets the module's `.env` beat an inherited variable. An editor can carry
+   * Financial Planner's DB password, and CAP ranks the process env above `.env`,
+   * so the login fails and surfaces only as a pool timeout.
+   */
+  private static _loadModuleEnv(): void {
+    if (existsSync(".env")) {
+      Object.assign(process.env, parseEnv(readFileSync(".env", "utf8")));
     }
   }
 
