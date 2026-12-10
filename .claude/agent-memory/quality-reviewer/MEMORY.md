@@ -2,7 +2,7 @@
 
 ## Test review — every module
 
-- [Test review gotchas](test_review_gotchas.md) — key-insensitive mocks, real-export fixture leaks, chained integration specs, OR-clause fixtures, unasserted mappers, dead data-map keys, twin TABLE maps, unasserted refusal keys, either/or quadrants, PG decimal-string coercion, empty-seed append blind spot, script coverage blind spot, UI5 stale selection field + stubbed-service wiring, mid-review churn, async pending-state races, page-read-path vs $expand, toContain tie dodge, two-row move swap, ruled-but-unwritten journey
+- [Test review gotchas](test_review_gotchas.md) — key-insensitive mocks, real-export fixture leaks, chained integration specs, OR-clause fixtures, unasserted mappers, dead data-map keys, twin TABLE maps, unasserted refusal keys, either/or quadrants, PG decimal-string coercion, empty-seed append blind spot, script coverage blind spot, UI5 stale selection field + stubbed-service wiring, mid-review churn, async pending-state races, page-read-path vs $expand, toContain tie dodge, two-row move swap, ruled-but-unwritten journey, linter scope-stack sibling-after-close + dropped line numbers, hook command path, hook matcher misses PowerShell tool
 - [Review gotchas](reference_review_gotchas.md) — **forked `code-review` that returns only "Skill execution completed" → return `[]`, never reconstruct**; cat -n offsets, Facade coverage blind spot, srv/mcp twin keys, spec-mandated twins, red-phase loader leftovers, cuid fill probe, after-READ sort over a paged read
 
 ## CAP

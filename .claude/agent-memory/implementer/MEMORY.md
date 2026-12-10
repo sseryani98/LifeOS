@@ -22,11 +22,12 @@
 - Istanbul counts every `??` as a two-way branch but not `?.`. A small `*Service.ts` (~11 branches) fell to 72% on three defensive `?? fallback`s; move the null-normalising to the Mapper and look up with `?.`. Validators are 100/100, so a spec rule with no test (e.g. a fatal 400 guard) belongs in the Service as `req.reject`, not in the Validator.
 - A method name fixed by the spec/test contract but outside the verb list (`reconcile`) needs `// eslint-disable-next-line @typescript-eslint/naming-convention` with a reason line.
 - `lint:tracking-ids` flags display values shaped like a decision ID (`D-001`) in tests too; expected strings go in a `test/**/data/` constants file (exempt).
-- `lint:tracking-ids` also bans `BR-18`/`SPEC-02 §4.2` in source comments — briefs cite them, so paraphrase the rule instead (hit in app/transactions ext/SplitActions.ts).
+- `lint:tracking-ids` also bans `BR-18`/`SPEC-02 §4.2`/`D-295` in source comments and test JSDoc, shared `Standards…/scripts/` included (per-edit hook) — even when a review finding's suggested wording carries the ID. Paraphrase ("as Sandro ruled").
 - `lint:tracking-ids` scans only `.ts .js .cds .xml .properties .css .html`. Ledger data full of story/defect IDs can live in a `.json` beside the domain (SPEC-03 snapshot); plain `import x from "./x.json"` works in tsc (Node16 rejects `with {type:"json"}`), ts-jest and tsx.
 - Module `scripts/*.ts` sit outside the type-aware ESLint project until `scripts/**/*.ts` is in the module `tsconfig.json` `include`.
 - `lint:grouped-constants` counts an exported `as const` array as a loose constant too; a third one in `shared/constants.ts` fails — nest it in a group object.
 - `lint:annotations`: a field block naming `ID` demands all five managed fields hidden, and one naming a managed field demands `ID` in it too. A read view has none, so hide its key as `annotate svc.X:ID with @UI.Hidden;` outside the block; a `managed` entity puts all five inside.
+- `lint:doc-claims` runs per module over the shared `CODING_STANDARDS.md` and fails **any** `lint:x` token that module lacks, enforcement phrase or not; name the linter file (`lintX.ts`) instead. `Standards (Technical + Linting)/scripts/` is linted only by root `npm run lint:standards` (+ `tsc -p` there), never by a module's `npm run lint`.
 - Never run `prettier --write` over existing `mcp/`/`srv/` files: they are not prettier-clean at 80 cols, so it churns unrelated lines into the review diff. Format only new files.
 
 ## UI5

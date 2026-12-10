@@ -16,8 +16,8 @@ not restated here, because three copies of it drifted apart within a day. The mo
 projection and an MCP verb server, plus a one-time migration (`srv/modules/migration/`, run by
 `npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
 `SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
-and `SPEC-07` (`ee1de25`). `UI5-MACROS` (D-282) rebuilt the page with `sap.fe.macros` only: built,
-green, uncommitted, awaiting review.
+and `SPEC-07` (`ee1de25`). `UI5-MACROS` (D-282) rebuilt the page with `sap.fe.macros` only: committed
+`2322d10`. `UI5-CARVEOUTS` (D-295, D-296, D-301) is built, uncommitted, awaiting review.
 
 What this means concretely:
 
@@ -225,7 +225,7 @@ Module-specific only — the shared Do NOT list applies here too and is not repe
   structurally, and nothing in slice 1 needs a cross-module read.
 - **Do not add a CRUD or raw-SQL path into project state.** D-05 removes the escape hatch on purpose;
   the intent verbs are what enforce the methodology, and a bypass makes them advisory.
-- **Do not enable the two cutover guards** — the `PreToolUse` hook and `lintNoMarkdownState` — before
+- **Do not enable the two cutover guards** — the INT-006 `PreToolUse` guard and `lintNoMarkdownState` — before
   cutover. While markdown is still authoritative they hard-deny legitimate Financial Planner work
   (D-07).
 - **Do not backfill history that was never recorded.** No stage detail for finished stories, no

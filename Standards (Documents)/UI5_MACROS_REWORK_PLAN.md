@@ -32,5 +32,5 @@ Financial Planner's `CNV-001` builds after story 5, because it calls the parser 
 
 ## State of the tree
 
-The `UI5-MACROS` build and the first linter carve-out are uncommitted. Sandro chose to build on
-top of them. Nothing is committed until he asks.
+`UI5-MACROS` is committed (`2322d10`). Story 1, `UI5-CARVEOUTS`, is built, uncommitted and
+awaiting Sandro's review. Nothing is committed until he asks.

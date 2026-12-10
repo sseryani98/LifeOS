@@ -199,7 +199,7 @@ export const captureServerStreams = (): Promise<CapturedStreams> => {
  * reports whether the process ended on its own. Closing stdin is the spec's
  * primary and only portable shutdown signal, and every other test here kills
  * the child instead — so nothing else would notice it stopped working.
- * @param graceMs How long the process gets to exit before it is killed.
+ * @param graceMs How long the process gets to exit, once stdin closes, before it is killed.
  * @returns Whether it exited unaided, and its code once it did.
  */
 export const captureStdinShutdown = (
@@ -221,14 +221,19 @@ export const captureStdinShutdown = (
   return new Promise(resolve => {
     let ready = false;
     let stderr = "";
-    const timer = setTimeout(() => {
+    const killUnexited = (): void => {
       child.kill();
       resolve({ exited: false, code: null });
-    }, graceMs);
+    };
+    // The grace window opens at stdin close: counting boot in it failed the
+    // test whenever a loaded full run slowed the boot past the window.
+    let timer = setTimeout(killUnexited, SPAWN_TIMEOUT_MS);
     child.stderr?.on("data", chunk => {
       stderr += String(chunk);
       if (ready || !stderr.includes(READY_LOG)) return;
       ready = true;
+      clearTimeout(timer);
+      timer = setTimeout(killUnexited, graceMs);
       child.stdin?.end();
     });
     child.on("exit", code => {

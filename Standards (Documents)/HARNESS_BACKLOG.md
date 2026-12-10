@@ -698,7 +698,9 @@ database required for every run, so losing it stops the harness as well as the d
 
 ## H-20 Tests for the shared linters
 
-**Gap.** The 23 shared linters and `lintAgentPrompts.ts` have no tests. A linter that stops
+**Gap.** The 25 shared linters and `lintAgentPrompts.ts` have no tests, except
+`lintBannedControls.ts`, the approvals-register guard and its installer, which have Script-tier
+tests in `Project Tracker/test/script` (`UI5-CARVEOUTS`, 2026-12-10). A linter that stops
 matching (a renamed folder, a changed glob) passes silently and looks green, which is how `mcp/`
 went unlinted under ESLint. They enforce the standards, and nothing enforces them.
 

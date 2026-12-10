@@ -239,7 +239,7 @@ not invent an answer — ask.
   gitignored** (`.gitignore:13`), so it is machine-local, not a repo artifact — a fresh clone has no
   MCP servers registered. Any server or hook the repo depends on therefore ships as a **tracked installer
   script** under `Standards (Technical + Linting)/scripts/` rather than as a committed config; see
-  Project Tracker D-32 (the `INT-006` hook) and D-44 (the `INT-001` verb server). Run `node "Standards (Technical + Linting)/scripts/installHooks.mjs"` once per clone; it registers the per-edit linter hook. Run `installUi5PluginConfig.mjs` from the same folder too; it points the VSCode ui5plugin at the shared `ui5plugin.json`, which the plugin accepts only as an absolute path.
+  Project Tracker D-32 (the `INT-006` hook) and D-44 (the `INT-001` verb server). Run `node "Standards (Technical + Linting)/scripts/installHooks.mjs"` once per clone; it registers the per-edit linter hook and the approvals-register guard (`guardApprovalsRegisterHook.mjs`, which asks Sandro before any write to a module's `design/BANNED_CONTROL_APPROVALS.json`). Run `installUi5PluginConfig.mjs` from the same folder too; it points the VSCode ui5plugin at the shared `ui5plugin.json`, which the plugin accepts only as an absolute path.
 - **Defect sweep** — `/defect-sweep <Module>/<Story>` runs the bounded test-fix loop: functional
   and UX testers in parallel, Medium-and-worse findings fixed test-first, one commit per round, stop
   when a round raises nothing Medium+ or after five rounds. Behaviour the spec leaves open is logged

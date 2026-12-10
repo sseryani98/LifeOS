@@ -1,7 +1,8 @@
 import { readFileSync } from "fs";
 import { join, relative } from "path";
 
-import { collectFiles, reportViolations } from "./lib/lintWalk.js";
+import { applyApprovalsRegister, type BannedFinding } from "./lib/bannedControlApprovals.js";
+import { collectFiles } from "./lib/lintWalk.js";
 
 const ROOT_DIR = process.cwd();
 const SOURCE_DIRS = [join(ROOT_DIR, "app")];
@@ -50,18 +51,40 @@ const BANNED: Array<{ library: string; control: string; remedy: string }> = [
   { library: "sap.m", control: "NumericContent", remedy: KPI },
 ];
 
+const BANNED_BY_NAME = new Map(BANNED.map(entry => [`${entry.library}.${entry.control}`, entry]));
+
 /**
- * A macros or grid table renders an `sap.m.Table` inside it, so a test page object
- * may name the type to reach rows; only app source is held to the ban.
+ * A custom dialog may hand-build every control, as Sandro ruled: its linked fields
+ * and entry rows have no macro to fall back on, in any module.
+ */
+const DIALOG = "sap.m.Dialog";
+
+/**
+ * An input in a custom column keeps one-click editing that macros:Field would
+ * cost, as Sandro ruled; display controls lose nothing as annotations, so they stay banned.
+ */
+const CUSTOM_COLUMN = "sap.fe.macros.table.Column";
+const CUSTOM_COLUMN_INPUTS = new Set([
+  "sap.m.Switch",
+  "sap.m.ComboBox",
+  "sap.m.Select",
+  "sap.m.Input",
+  "sap.m.CheckBox",
+]);
+
+/**
+ * A test page object may name a banned type to reach rows; only app source is held
+ * to the ban.
  */
 const TEST_SEGMENT = /[\\/]test[\\/]/;
 
-interface Violation {
-  filePath: string;
-  line: number;
-  control: string;
-  remedy: string;
-}
+/**
+ * Comments, processing instructions and CDATA first, so a commented-out control
+ * is never reported; then an open, close or self-closing tag whose attribute
+ * values may hold `>` inside expression bindings.
+ */
+const XML_TOKEN =
+  /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([\w.-]+(?::[\w.-]+)?)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
 
 /**
  * Maps every namespace prefix in the document to its library; the default
@@ -78,74 +101,62 @@ function readPrefixes(text: string): Map<string, string> {
   return prefixes;
 }
 
-/**
- * A dialog keeps hand-built fields and forms: FE's generated parameter dialog
- * cannot link two fields or show an error before submit. Tables stay banned
- * there too, since the missing sort, filter and personalization do not change.
- */
-const DIALOG_EXEMPT = new Set([FIELD, FORM]);
-
-function readDialogLines(
-  lines: string[],
-  prefixes: Map<string, string>,
-): Set<number> {
-  const inside = new Set<number>();
-  const tags = [...prefixes]
-    .filter(([, lib]) => lib === "sap.m")
-    .map(([prefix]) => (prefix ? `${prefix}:Dialog` : "Dialog"));
-  for (const tag of tags) {
-    const open = new RegExp(`<${tag}(?=[\\s/>]|$)`);
-    const close = new RegExp(`</${tag}\\s*>`);
-    let depth = 0;
-    lines.forEach((line, index) => {
-      if (open.test(line)) depth++;
-      if (depth > 0) inside.add(index);
-      if (close.test(line)) depth--;
-    });
-  }
-  return inside;
+/** Resolves a tag's name to its qualified control name, or null when its prefix is unbound. */
+function qualifyTag(tag: string, prefixes: Map<string, string>): string | null {
+  const colon = tag.indexOf(":");
+  const prefix = colon === -1 ? "" : tag.slice(0, colon);
+  const library = prefixes.get(prefix);
+  return library === undefined ? null : `${library}.${tag.slice(colon + 1)}`;
 }
 
-function scanXml(filePath: string): Violation[] {
+/** Whether a carve-out lets a banned control stand where the open elements place it. */
+function isCarvedOut(control: string, ancestors: Array<string | null>): boolean {
+  if (ancestors.includes(DIALOG)) return true;
+  return ancestors.includes(CUSTOM_COLUMN) && CUSTOM_COLUMN_INPUTS.has(control);
+}
+
+function scanXml(filePath: string): BannedFinding[] {
   const text = readFileSync(filePath, "utf8");
   const prefixes = readPrefixes(text);
-  const lines = text.split(/\r?\n/);
-  const dialogLines = readDialogLines(lines, prefixes);
-  const violations: Violation[] = [];
-  for (const { library, control, remedy } of BANNED) {
-    const tags = [...prefixes]
-      .filter(([, lib]) => lib === library)
-      .map(([prefix]) => (prefix ? `${prefix}:${control}` : control));
-    for (const tag of tags) {
-      const regex = new RegExp(`<${tag}(?=[\\s/>]|$)`);
-      lines.forEach((line, index) => {
-        const allowed = DIALOG_EXEMPT.has(remedy) && dialogLines.has(index);
-        if (regex.test(line) && !allowed) {
-          violations.push({
-            filePath: relative(ROOT_DIR, filePath),
-            line: index + 1,
-            control: `${library}.${control}`,
-            remedy,
-          });
-        }
-      });
+  const open: Array<{ tag: string; control: string | null }> = [];
+  const findings: BannedFinding[] = [];
+  let line = 1;
+  let counted = 0;
+  for (const match of text.matchAll(XML_TOKEN)) {
+    const [, closing, tag, , selfClosing] = match;
+    if (tag === undefined) continue;
+    for (let index = counted; index < match.index; index++) {
+      if (text[index] === "\n") line++;
     }
+    counted = match.index;
+    if (closing) {
+      const position = open.map(element => element.tag).lastIndexOf(tag);
+      if (position !== -1) open.length = position;
+      continue;
+    }
+    const control = qualifyTag(tag, prefixes);
+    const banned = control === null ? undefined : BANNED_BY_NAME.get(control);
+    const ancestors = open.map(element => element.control);
+    if (control !== null && banned && !isCarvedOut(control, ancestors)) {
+      findings.push({ filePath: relative(ROOT_DIR, filePath), line, control, remedy: banned.remedy });
+    }
+    if (!selfClosing) open.push({ tag, control });
   }
-  return violations;
+  return findings;
 }
 
 /**
- * FE renders these controls inside its building blocks, so code that walks an
- * FE page may name their types; a type-only import can never create one.
+ * A type-only import can never create a control, so code that walks a page may
+ * name one.
  */
 const TYPE_IMPORT = /^\s*import\s+type\s/;
 
-function scanTs(filePath: string): Violation[] {
+function scanTs(filePath: string): BannedFinding[] {
   const lines = readFileSync(filePath, "utf8").split(/\r?\n/);
-  const violations: Violation[] = [];
+  const violations: BannedFinding[] = [];
   for (const { library, control, remedy } of BANNED) {
-    const module = `${library.replace(/\./g, "/")}/${control}`;
-    const regex = new RegExp(`["']${module}["']`);
+    const importPath = `${library.replace(/\./g, "/")}/${control}`;
+    const regex = new RegExp(`["']${importPath}["']`);
     lines.forEach((line, index) => {
       if (regex.test(line) && !TYPE_IMPORT.test(line)) {
         violations.push({
@@ -160,22 +171,40 @@ function scanTs(filePath: string): Violation[] {
   return violations;
 }
 
+/**
+ * Prints the scan, then every finding, register problem and stale approval.
+ * The approval summary prints on success and failure alike, so an approval
+ * is never silent.
+ */
 function main(): void {
   const xmlFiles = SOURCE_DIRS.flatMap(dir => collectFiles(dir, [".xml"]));
   const tsFiles = SOURCE_DIRS.flatMap(dir => collectFiles(dir, [".ts"])).filter(
     file => !TEST_SEGMENT.test(file),
   );
-  const violations = [...xmlFiles.flatMap(scanXml), ...tsFiles.flatMap(scanTs)];
-
-  reportViolations(
-    `Scanning ${xmlFiles.length} UI5 view(s) and ${tsFiles.length} TS file(s) for banned controls...`,
-    "No banned controls found.",
-    violations.map(
-      violation =>
-        `${violation.filePath}:${violation.line}  ${violation.control}  →  ${violation.remedy}`,
-    ),
-    `\nFound ${violations.length} banned control(s).`,
+  const scanned = [...xmlFiles.flatMap(scanXml), ...tsFiles.flatMap(scanTs)];
+  const outcome = applyApprovalsRegister(ROOT_DIR, scanned);
+  const findingLines = outcome.findings.map(
+    finding => `${finding.filePath}:${finding.line}  ${finding.control}  →  ${finding.remedy}`,
   );
+  const failures = [...findingLines, ...outcome.problemLines, ...outcome.staleLines];
+
+  console.log(
+    `Scanning ${xmlFiles.length} UI5 view(s) and ${tsFiles.length} TS file(s) for banned controls...`,
+  );
+  if (failures.length === 0) {
+    console.log(outcome.summaryLine ? "No unapproved banned controls found." : "No banned controls found.");
+    if (outcome.summaryLine) console.log(outcome.summaryLine);
+    process.exit(0);
+  }
+
+  console.log();
+  for (const failure of failures) console.log(failure);
+  if (outcome.summaryLine) console.log(outcome.summaryLine);
+  console.log(
+    `\nFound ${outcome.findings.length} banned control(s), ` +
+      `${outcome.problemLines.length} register problem(s) and ${outcome.staleLines.length} stale register line(s).`,
+  );
+  process.exit(1);
 }
 
 main();

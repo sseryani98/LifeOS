@@ -4,7 +4,7 @@
 **Story:** `UI5-CARVEOUTS` — this spec is its build input; the story ID is not the spec's (as `UI5-MACROS` / `SPEC-13`, D-290).
 **FRICEW Objects:** **None.** The story changes shared tooling under `Standards (Technical + Linting)/scripts/` and the standards text; it owns no object and amends no object's spec.
 **Wave:** 2 — sprint `PT-W2`, after `UI5-MACROS` and before the `PT-W2` boundary checkpoint
-**CDS Service:** **None.** The story ships no `srv/`, `db/` or `app/` code in the module. Its tests sit in the Script tier, `Project Tracker/test/script/{data,support,tests}`, beside the linter's existing spec (`bannedControlsChain.test.ts`). The precedent for a Project Tracker story editing the shared linter is SPEC-13 BR-02.
+**CDS Service:** **None.** The story ships no `srv/`, `db/` or `app/` code in the module. Its tests sit in the Script tier, `Project Tracker/test/script/{data,support,tests}`, across `bannedControlsChain.test.ts`, `bannedControlsRegister.test.ts`, `guardApprovalsRegisterHook.test.ts` and `installHooks.test.ts`, with `support/bannedControlsHarness.ts` and `support/hookHarness.ts`. `bannedControlsChain.test.ts` was never committed before this build and ships with it. The precedent for a Project Tracker story editing the shared linter is SPEC-13 BR-02.
 **Status:** Approved
 
 ---
@@ -14,6 +14,7 @@
 | Date       | Author | Description                                                                                                                                                              |
 | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-10 | Claude | Initial creation from the `UI5-CARVEOUTS` workshop record (Sandro's rulings of 2026-12-10). Records **D-295** and **D-296**. Amends BP-001 and TST-001. 12 BRs, 13 FUTs. |
+| 2026-12-10 | Claude | Amended per D-301: matcher `Write\|Edit\|Bash\|PowerShell`; guard inspects PowerShell commands; register name compared case-insensitively. No BR or FUT count change. |
 
 ---
 
@@ -44,7 +45,7 @@ Measured 2026-12-10.
 | `lintBannedControls.ts` register                                          | None                                                                                                                                                                  | Reads, validates and applies `design/BANNED_CONTROL_APPROVALS.json` (BR-04 … BR-08)                                      |
 | `guardApprovalsRegisterHook.mjs`                                          | Does not exist                                                                                                                                                        | New `PreToolUse` hook (BR-09)                                                                                            |
 | `installHooks.mjs`                                                        | Registers one `PostToolUse` entry (`lintOnEditHook.mjs`) in `.claude/settings.json`                                                                                   | Also registers the guard under `PreToolUse`, and takes an optional settings-path argument (BR-10)                        |
-| `bannedControlsChain.test.ts`                                             | Three cases; the third, "lets a dialog hand-build an input but still bans a table inside it", asserts a dialog's table **is** reported                                | The first two cases stay. The third is replaced by FUT-001 and FUT-002, and FUT-003 … FUT-013 are added                  |
+| `bannedControlsChain.test.ts`                                             | Three cases; the third, "lets a dialog hand-build an input but still bans a table inside it", asserts a dialog's table **is** reported (on disk, never committed)     | The first two cases stay. The third is replaced by FUT-001 and FUT-002; FUT-003 … FUT-013 are added across it, `bannedControlsRegister.test.ts`, `guardApprovalsRegisterHook.test.ts` and `installHooks.test.ts` |
 | `CODING_STANDARDS.md` §SAPUI5 "Macros and annotations only"               | Says "a table inside a dialog is still banned" and "Financial Planner is red on 23 controls"                                                                          | Rewritten per BR-11                                                                                                      |
 | Root `CLAUDE.md` §Conventions, `installHooks.mjs` sentence                | Names only the per-edit linter hook                                                                                                                                   | Also names the approvals-register guard (BR-11)                                                                          |
 | `npm run lint:banned-controls`, Project Tracker                           | 0 findings                                                                                                                                                            | 0 findings, no register, no summary line (BR-12)                                                                         |
@@ -85,14 +86,14 @@ An entry whose `file` lies outside `app/`, or is not XML or TS, can match no fin
 
 | Input                                                                                                         | stdout                                                                                                                                                                                                   | Exit |
 | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `tool_name` `Write` or `Edit`, and the base name of `tool_input.file_path` is `BANNED_CONTROL_APPROVALS.json` | Exactly one JSON object: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"<text saying a banned-control approval needs Sandro's approval>"}}` | 0    |
-| `tool_name` `Bash`, and `tool_input.command` contains `BANNED_CONTROL_APPROVALS.json`                         | The same object                                                                                                                                                                                          | 0    |
+| `tool_name` `Write` or `Edit`, and the base name of `tool_input.file_path`, split on `/` and `\` and compared case-insensitively, is `BANNED_CONTROL_APPROVALS.json` | Exactly one JSON object: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"<text saying a banned-control approval needs Sandro's approval>"}}` | 0    |
+| `tool_name` `Bash` or `PowerShell`, and `tool_input.command` contains `BANNED_CONTROL_APPROVALS.json` in any casing                     | The same object                                                                                                                                                                                          | 0    |
 | Any other tool or path                                                                                        | Nothing                                                                                                                                                                                                  | 0    |
 | Empty or malformed stdin                                                                                      | Nothing. A broken guard must not block unrelated edits                                                                                                                                                   | 0    |
 
 ### 3.5 The installer
 
-`installHooks.mjs` registers the guard under `PreToolUse` with matcher `Write|Edit|Bash`, beside its existing `PostToolUse` entry. It keeps today's idempotency: it replaces only its own entries, so two runs leave one of each and any unrelated entry survives. It gains **one optional argument**, a settings-file path that replaces the default `.claude/settings.json`. Tests use it so they never write the real file. With no argument it behaves as today.
+`installHooks.mjs` registers the guard under `PreToolUse` with matcher `Write|Edit|Bash|PowerShell`, beside its existing `PostToolUse` entry. It keeps today's idempotency: it replaces only its own entries, so two runs leave one of each and any unrelated entry survives. It gains **one optional argument**, a settings-file path that replaces the default `.claude/settings.json`. Tests use it so they never write the real file. With no argument it behaves as today.
 
 ### 3.6 Documented limits
 
@@ -100,7 +101,7 @@ These are stated, not tested:
 
 - The Claude Code docs say `permissionDecision: "ask"` prompts the user in the default and auto modes. A call that needs approval is denied in a headless run with nobody to answer.
 - The docs do not cover behaviour under `bypassPermissions` or inside subagents. The tests therefore pin the hook's output only (FUT-011).
-- The hook guards agent edits made through Write, Edit and Bash. It is not a file-system lock.
+- The hook guards agent edits made through Write, Edit, Bash and PowerShell (Sandro, 2026-12-10: the machine's primary shell is a PowerShell tool). It is not a file-system lock.
 
 ---
 
@@ -178,7 +179,7 @@ FUT-009 asserts only that the line names the problem. The wording, and how the l
 
 ## 7. Functional Unit Tests
 
-Tier: all thirteen are **Script**, in `Project Tracker/test/script/{data,support,tests}`. They extend `bannedControlsChain.test.ts` and its harness, and build throwaway trees under the OS temp dir as the existing cases do. **Covers** reads "none" on every FUT: `UI5-CARVEOUTS` owns no FRICEW object (BP-001 §3), so each FUT names the rules it covers.
+Tier: all thirteen are **Script**, in `Project Tracker/test/script/{data,support,tests}`. They are spread across `bannedControlsChain.test.ts`, `bannedControlsRegister.test.ts`, `guardApprovalsRegisterHook.test.ts` and `installHooks.test.ts`, with `support/bannedControlsHarness.ts` and `support/hookHarness.ts`, and build throwaway trees under the OS temp dir as the existing cases do. **Covers** reads "none" on every FUT: `UI5-CARVEOUTS` owns no FRICEW object (BP-001 §3), so each FUT names the rules it covers.
 
 ### FUT-001: A dialog's contents pass
 
@@ -356,7 +357,7 @@ Tier: all thirteen are **Script**, in `Project Tracker/test/script/{data,support
 1. Run `guardApprovalsRegisterHook.mjs` once for each stdin:
    - a. Write to `…/design/BANNED_CONTROL_APPROVALS.json`
    - b. Edit to the same path
-   - c. Bash whose command names the file
+   - c. Bash, and PowerShell, whose command names the file
    - d. Write to another file
    - e. Bash whose command does not name it
    - f. empty stdin
@@ -381,7 +382,7 @@ Tier: all thirteen are **Script**, in `Project Tracker/test/script/{data,support
 
 **Expected Result:**
 
-- The file holds exactly one `PreToolUse` entry, with matcher `Write|Edit|Bash`, running the guard.
+- The file holds exactly one `PreToolUse` entry, with matcher `Write|Edit|Bash|PowerShell`, running the guard.
 - It holds exactly one `PostToolUse` entry running the per-edit linter hook.
 - The unrelated entry survives (BR-10).
 
@@ -407,4 +408,4 @@ Tier: all thirteen are **Script**, in `Project Tracker/test/script/{data,support
 
 ---
 
-_SPEC-14 is the build spec of story `UI5-CARVEOUTS` ([BP-001](../BUILD_PLAN.md) §3). It governs where `lintBannedControls.ts` allows a banned control, and how Sandro approves one. It amends [D-282](../DECISIONS_LOG.md) through D-295 and adds D-296. **SPEC-14 resolves no OI.**_
+_SPEC-14 is the build spec of story `UI5-CARVEOUTS` ([BP-001](../BUILD_PLAN.md) §3). It governs where `lintBannedControls.ts` allows a banned control, and how Sandro approves one. It amends [D-282](../DECISIONS_LOG.md) through D-295 and adds D-296, amended by D-301. **SPEC-14 resolves no OI.**_

@@ -1,11 +1,12 @@
 // Registers the repo's Claude Code hooks in the gitignored .claude/settings.json (D-32: a
 // tracked installer, not a committed config). Idempotent: it replaces only its own entries.
+// One optional argument names another settings file, so a test never writes the developer's own.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
-const SETTINGS = path.join(REPO_ROOT, ".claude", "settings.json");
+const SETTINGS = process.argv[2] ? path.resolve(process.argv[2]) : path.join(REPO_ROOT, ".claude", "settings.json");
 const JSON_INDENT = 2;
 // Claude Code hook timeouts are seconds, not milliseconds.
 const HOOK_TIMEOUT_SECONDS = 30;
@@ -13,6 +14,12 @@ const SCRIPT_DIR = "Standards (Technical + Linting)/scripts";
 
 // Commands are relative to the project directory, which is where Claude Code runs a hook.
 const HOOKS = {
+  PreToolUse: [
+    {
+      matcher: "Write|Edit|Bash|PowerShell",
+      hooks: [{ type: "command", command: `node "${SCRIPT_DIR}/guardApprovalsRegisterHook.mjs"`, timeout: HOOK_TIMEOUT_SECONDS }],
+    },
+  ],
   PostToolUse: [
     {
       matcher: "Write|Edit",
