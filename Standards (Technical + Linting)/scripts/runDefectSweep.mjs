@@ -16,10 +16,11 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 mkdirSync(LOG_DIR, { recursive: true });
 const log = createWriteStream(path.join(LOG_DIR, `${stamp}.log`));
 // Auto mode: no human is there to answer a prompt; anything it would refuse is refused, and the
-// skill stops and reports rather than retrying.
+// skill stops and reports rather than retrying. The prompt is pre-quoted: the shell joins argv with
+// spaces, so a bare prompt reaches claude as two args and every scheduled run died on `--pick`.
 const child = spawn(
   "claude",
-  ["-p", "/defect-sweep --pick", "--permission-mode", "auto"],
+  ["-p", '"/defect-sweep --pick"', "--permission-mode", "auto"],
   {
     cwd: REPO_ROOT,
     shell: true,

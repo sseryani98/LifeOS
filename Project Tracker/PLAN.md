@@ -844,6 +844,48 @@ CSS does not set. TH-001 §7 rules 0 on all containers and wrongly says
 `--sapElement_BorderCornerRadius` reaches `sap.m.Panel`. Owed upstream in Financial Planner's
 `theme-overrides.css`, with TH-001 §7 corrected. Found by the second UX run. **Severity: medium.**
 
+**58. OPEN — INT-002 workshop — Decisions move to the store; the markdown logs go (ruled by Sandro
+2026-12-10).** D-12 and `SPEC-12` BR-11 kept every `design/` decisions log as markdown, which with
+`record_decision` meant two homes for decisions. **Ruling: no duplicated data — the store is the only
+decisions log**, so D-12 and SPEC-12 BR-11 need amending. What that costs, to be settled in the workshop:
+(a) agents lose grep over past rulings — the verb server has no search, so this needs a read-only
+lookup (Postgres full-text, not vectors/RAG) carved out of the no-query ruling; (b) `record_decision`
+is append-only with no supersede, while the logs amend by strikethrough; (c) every `D-nn` citation in
+CLAUDE.md files, specs and agent memory must still resolve; (d) linters that parse the logs
+(`lintDesignCounts.ts`, `lintDocClaims.ts`, `lintAgentPrompts.ts`) and the skills that read them
+(`/workshop`, `/pm-update`); (e) the migration of every existing `D-nn` from both modules' logs.
+**Severity: high.** Found 2026-12-10 (cutover regression sweep).
+
+**59. OPEN — INT-002 workshop — Agents cannot read the defect register cheaply.** `project_view` is the
+only read and returns every defect, all columns, unfiltered (`mcp/verbs/shared/trackerGateway.ts:242-247`):
+Financial Planner's 100-row log is ~100 KB per call, possibly past the MCP output cap (inferred).
+`resolve_defect` takes a UUID (`resolveDefect.ts:33`) obtainable only from that dump. Proposed: Open
+defects in full, Closed as number + title; `resolve_defect` accepts `D-nnn`. **Severity: high.**
+Found 2026-12-10 (cutover regression sweep).
+
+**60. OPEN — INT-002 workshop — A logged defect cannot be amended.** No verb edits a defect, a second
+`resolve_defect` returns 409 (item 13), and status is Open/Closed only (`SPEC-01` BR-18). Git history
+of `Financial Planner/project/DEFECT_LOG.md` shows 16 edits to already-Closed rows and 3 to Open ones —
+descriptions, resolutions, "needs Sandro" flags; `/defect-sweep` §4.2 and §4.4 depend on it. Proposed:
+an amendment is a new `log_defect` citing the old number, plus one human-only edit action on the page.
+**Severity: high.** Found 2026-12-10 (cutover regression sweep).
+
+**61. OPEN — INT-002 workshop — Subagents have no grant for the verbs `SPEC-08` gives them, and every
+write is `sandro`.** `tools:` in `.claude/agents/build-briefer.md`, `implementer.md` and `gate-runner.md`
+names no `mcp__project-tracker__*` tool, yet `SPEC-08` BR-08, BR-11 and BR-12 have them call verbs.
+The one registration declares actor `sandro` (`scripts/installMcpServer.mjs:55`), against D-41;
+functional-tester, ux-tester and quality-reviewer are not seeded actors. Already flagged in D-248 and
+`HARNESS_BACKLOG.md`. Proposed: tool grants on `SPEC-08`'s edit list; one registration per actor.
+**Severity: high.** Found 2026-12-10 (cutover regression sweep).
+
+**62. OPEN — INT-002 workshop — `SPEC-08`'s rewiring list misses four harness files.** Token-bearing:
+`.claude/skills/defect-sweep/SKILL.md:25,34`, `.claude/commands/test-quality.md:144`. Token-free, so
+neither cutover guard sees them: `.claude/commands/functional-test.md:24` and `ux-test.md:21` ("Build
+Done on a module's board"). Also `Standards (Documents)/research/` holds 6 retired tokens with no opt-out
+under `SPEC-10` BR-21/22, which fails `SPEC-12` BR-02's zero-violation precondition. Proposed: re-measure,
+add the four to `SPEC-08` §3, drop `research/` from the scan root. **Severity: medium.** Found 2026-12-10
+(cutover regression sweep).
+
 ---
 
 ## 8. Session log
