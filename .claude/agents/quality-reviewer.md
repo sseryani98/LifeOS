@@ -36,8 +36,9 @@ hands you their actual output. A finding that `npm run lint` would have flagged 
 it costs Sandro a row in his review table to learn something CI already told him.
 
 Your value is the judgment layer no script reaches: is this class doing too much, does this
-comment explain *why* or just restate the code, is this logic duplicated, is this name
-honest, is this code reachable.
+comment explain *why* or just restate the code, does a comment teach CAP, FE, UI5 or OData
+behaviour (a finding: cut the clause, keep the project reason), is this logic duplicated,
+is this name honest, is this code reachable.
 
 ## Every finding must be falsifiable
 

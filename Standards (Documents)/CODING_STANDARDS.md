@@ -147,6 +147,6 @@ Authored in TypeScript, transpiled to classic `sap.ui.define` AMD at serve/build
 - Use `any`; log secrets or decrypted data; use `!important` in CSS overrides
 - Duplicate information already in design docs — reference it
 - Comment the _what_ — comment the _why_ (rationale, gotchas, invariants); inline ≤3 lines, JSDoc ≤5 (`.ts`/`.js`/`.cds`, `lint:comment-length`). A why names what breaks if the code changes. Never open by restating the identifier's name, and never count or list what sits below the comment ("the three writes") — it goes stale on the next edit
-- Explain CAP framework behaviour in a comment, not even one clause — state the project reason only; CAP gotchas go in `.claude/agent-memory/implementer/cap_runtime_gotchas.md`
+- Explain framework behaviour (CAP, Fiori Elements, UI5, OData) in a comment, not even one clause. This covers `.ts`, `.cds`, `.xml` and test JSDoc. State the project reason only, and say what breaks in this app's terms. Framework gotchas go in agent memory (CAP: `.claude/agent-memory/implementer/cap_runtime_gotchas.md`)
 - Use FRICEW IDs (FRM-xxx, RPT-xxx) in source code — semantic names only; FRICEW IDs belong in design docs and commit bodies
 - Commit `.env`, `logs/`, `node_modules/`, `gen/`

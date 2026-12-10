@@ -732,14 +732,26 @@ and `/test-quality`:
 - **B. Checklist verdict.** The agent runs each comment against a fixed checklist and returns
   pass or fail per item with a proposed rewrite. Starting checklist: states a why; names what
   breaks if the code changes; does not open by restating the identifier; holds no count or list
-  of what sits below it; teaches no CAP or UI5 behaviour; no tracking IDs.
+  of what sits below it; teaches no framework behaviour (rule below); no tracking IDs.
+- **No framework teaching (Sandro, 2026-12-10).** A comment states the project reason and what
+  breaks in this app's terms, never how CAP, Fiori Elements, UI5 or OData work. Test: delete the
+  framework clause; if the reason still stands, the clause goes. If nothing is left, the comment
+  goes. The fact itself belongs in agent memory (`cap_runtime_gotchas.md` or the UI5 equivalent).
+  Example cut: "A header status colours only through a DataPoint; a plain field renders grey."
+  Evidence: a sweep of the SPEC-07 diff the same day rewrote or deleted about 25 such comments in
+  `.ts`, `.cds` and `.xml`, test JSDoc included ("which 404s", "FE's dialog already shows").
 - **C. The comment standards move to that agent** as its checklist.
+- **Split (Sandro, 2026-12-10).** The gate runs its own `comment-reviewer` agent, not
+  `quality-reviewer`. When it lands, comment judgment leaves `quality-reviewer.md`: drop the
+  "does this comment explain *why*" and framework-teaching lines from its judgment paragraph,
+  so no comment is reviewed twice. Until then `quality-reviewer` keeps both lines as the interim
+  check.
 
 **Interim (2026-12-08).** Three of the checklist items are written down as prose now, in the
 `CODING_STANDARDS.md` Do NOT line on comments and the user memory `feedback_comment_why_not_what`:
 no counts or lists of what sits below, no opener restating the identifier, a why names what
-breaks. The existing count comments were swept the same day. The gate replaces that prose when
-it is built.
+breaks, and (2026-12-10) no framework teaching of any kind, CAP, FE, UI5 or OData. The
+existing count comments were swept the same day. The gate replaces that prose when it is built.
 
 **Proposed, not decided:**
 
