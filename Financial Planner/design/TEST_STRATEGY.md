@@ -21,6 +21,7 @@
 | 2026-11-04 | Sandro          | **Status → Approved.** UI5-testing amendment approved by Sandro; gate mechanics stay provisional until Sprint 2 story 1 closes R1.                                                                                                                                                 |
 | 2026-11-04 | Sandro & Claude | Sprint 2 story 1 executes the gate. R1 and R9 closed; D-331 … D-334 logged. §3, §8.4, §9, §11 and §12.6 now state measured mechanics, not provisional ones.                                                                                                                     |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits.                                                                                                                                                                                                               |
+| 2026-12-10 | Sandro & Claude | D-340, D-341, D-345: FRM-003 scenario row on staging rows; `csv-import-wizard` moves from Freestyle to FE FPM custom page; `ClearPropagation` unit tree deleted; `test/script/` named in §11. |
 
 ---
 
@@ -225,7 +226,7 @@ rather than by endpoint:
 | ------------------------- | ---------------------------------------------------------------------------------------- |
 | Weekly review (WFL-001)   | Trigger sync → GET new transactions → PATCH categorizations → verify dashboard data      |
 | Card onboarding (WFL-004) | POST card instance → POST provider account → trigger sync → verify bonus tracking starts |
-| CSV import (FRM-003)      | POST CSV upload action → GET review buckets → PATCH approvals → verify counts            |
+| CSV import (FRM-003)      | POST `startCsvImport` → GET staging rows → PATCH rows + row actions → `save` → verify counts (D-340) |
 | Card lifecycle (WFL-002)  | Create Focus card → meet bonus → verify auto-transition → manually cancel → close        |
 
 **(b) The Functional Test stage's evidence, for a story that ships no UI. Mandatory.** Methodology
@@ -459,8 +460,8 @@ UI5 tests are written by a dedicated `ui5-test-author` agent, selected by the bu
 | Surface                      | Apps (measured)                                                                                                       | UI5 unit (QUnit)                                                                                  | UI5 journey (OPA5)                                                                                       | Excluded from UI5 coverage                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **FE ListReport/ObjectPage** | `admin-master-data` (one `ControllerExtension`), `transactions` (two `ControllerExtension`s in `ext/controller/`; `ext/` logic class + handler modules) | Every logic class — e.g. `ext/SplitActions.ts`, `ext/CategorizationActions.ts` — and `model/{App}Service.ts` intent methods | At least one **contract journey** per app via `sap.fe.test` (D-325)                                      | The thin `ext/` handler module (`TransactionsListActions.ts`); the `ControllerExtension` (`ObjectPageExt.controller.ts`) once it delegates (D-323) |
-| **FE FPM custom page**       | `connection-manager` (`sap.fe.core.fpm`, `controller/ConnectionManager.controller.ts`)                                | Every logic class — e.g. `model/ConnectionService.ts`                                             | At least one contract journey, with **plain OPA5 page objects** — `sap.fe.test` has none for FPM (D-322) | None                                                                                                                                               |
-| **Freestyle**                | `csv-import-wizard` (`controller/CsvImportWizard.controller.ts`)                                                      | Controller logic and every `model/` class                                                         | Freestyle flows, plain OPA5 page objects                                                                 | None                                                                                                                                               |
+| **FE FPM custom page**       | `connection-manager` (`sap.fe.core.fpm`, `controller/ConnectionManager.controller.ts`); `csv-import-wizard` (`controller/CsvImportWizard.controller.ts`, D-341) | Every logic class — e.g. `model/ConnectionService.ts`                                             | At least one contract journey, with **plain OPA5 page objects** — `sap.fe.test` has none for FPM (D-322) | None                                                                                                                                               |
+| **Freestyle**                | ~~`csv-import-wizard` (`controller/CsvImportWizard.controller.ts`)~~ none since D-341                                 | Controller logic and every `model/` class                                                         | Freestyle flows, plain OPA5 page objects                                                                 | None                                                                                                                                               |
 | **Shell**                    | `shell` (`sap.tnt.ToolPage`, `controller/App.controller.ts`; **no `webapp/` folder**)                                 | Controller logic                                                                                  | Hosts every journey's start: a custom Shell page object at the shell route (D-324)                       | None                                                                                                                                               |
 | **Shared library**           | `shared/` (11 non-test `.ts` files, two of them `*.gen.d.ts`; namespace `com.financialplanner.shared`, served at `/shared`)    | `util/**` including `formatter.ts`, custom controls, base classes                                 | None of its own — it hosts the shared page objects                                                       | `*.gen.d.ts`                                                                                                                                       |
 | **Life OS shared helpers**   | repo-root `Shared/app/` (4 `.ts` files — `DialogManager`, `Messaging`, `I18n`, `types`; workspace `lifeos-shared`, namespace `com.lifeos.shared`, served at `/lifeos-shared`) | Every class                                                                                       | None                                                                                                     | None                                                                                                                                               |
@@ -635,7 +636,7 @@ Test scope grows with each wave. Earlier waves carry heavier test weight because
 
 ## 11. Test File Structure
 
-**The contract (`lint:test-structure`).** Every backend test file lives under `test/{unit|integration}/{module}/{data|support|tests}/`, plus one cross-cutting `test/shared/{data,support}/`:
+**The contract (`lint:test-structure`).** Every backend test file lives under `test/{unit|integration}/{module}/{data|support|tests}/`, plus one cross-cutting `test/shared/{data,support}/`. Tests of the module's own wiring (`package.json` scripts) live in `test/script/{data,tests}/` (D-345):
 
 | Role folder | Holds                                                                                                   | Rule                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -672,7 +673,7 @@ test/
 │   │       ├── categorizationContext.test.ts
 │   │       ├── categorizationMapper.test.ts
 │   │       └── categorizationService.test.ts
-│   ├── csv-import-wizard/
+│   ├── csv-import-wizard/                ← deleted with ClearPropagation by the FRM-003 rework (D-340)
 │   │   ├── data/
 │   │   │   └── clearPropagation.ts
 │   │   └── tests/

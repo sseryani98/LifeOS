@@ -15,6 +15,8 @@
 | 2026-02-16 | Sandro & Claude | Added table standards: 100% column widths, filter-column parity, table titles with counts, search on all tables, personalization on all tables, collection/reference facet pattern for object pages. |
 | 2026-02-20 | Claude          | Status → Approved. Step 12 complete — all 21 specs approved.                                                                                                                                         |
 | 2026-02-21 | Sandro & Claude | §6 (D-60) amended by TH-001. Custom brand palette (Warm Charcoal `#3D3A38`) replaces "no custom accent." Semantic colors unchanged. See [THEME.md](THEME.md) for full override spec.                 |
+| 2026-12-10 | Sandro & Claude | Status-to-Component Mapping: the Sync Status rows render as a Criticality DataField over the `SyncStatusType` code list, not an ObjectStatus (D-338). |
+| 2026-12-10 | Sandro & Claude | FRM-003 is an FPM custom page over `sap.fe.macros`, no longer a freestyle wizard flow (D-341); Status-to-Component Mapping gains the Duplicate Decision, Card Import and Excluded Field rows (D-343, D-344). |
 
 ---
 
@@ -29,7 +31,7 @@
 | **Colors**            | Warm Charcoal brand (`#3D3A38`) + standard Horizon semantic colors. See [TH-001](THEME.md).  |
 | **Charts**            | VizFrame primary, ApexCharts fallback. Domain-mapped colors for issuers.                     |
 | **Status Indicators** | `ObjectStatus` / `ObjectNumber` with Horizon semantic states                                 |
-| **Page Patterns**     | Fiori Elements (scrolling object pages) + Freestyle (GridContainer dashboards, Wizard flows) |
+| **Page Patterns**     | Fiori Elements (scrolling object pages) + Freestyle (GridContainer dashboards, Wizard flows). FRM-003's wizard is an FPM custom page over `sap.fe.macros` (D-341) |
 | **Empty States**      | Standard `noDataText` — no illustrated empty states in V1                                    |
 
 ---
@@ -216,9 +218,14 @@ If a specific dashboard needs richer interaction, it requests it explicitly in i
 | Categorization | Auto           | ObjectStatus | Success     | —                         |
 | Categorization | User Corrected | ObjectStatus | Information | —                         |
 | Categorization | Uncategorized  | ObjectStatus | Warning     | —                         |
-| Sync Status    | Success        | ObjectStatus | Success     | —                         |
-| Sync Status    | Error          | ObjectStatus | Error       | —                         |
-| Sync Status    | Never Synced   | ObjectStatus | None        | —                         |
+| Sync Status    | Connected      | Criticality DataField (3) | Success | FE criticality icon |
+| Sync Status    | Error          | Criticality DataField (1) | Error   | FE criticality icon |
+| Sync Status    | Never Synced   | Criticality DataField (0) | None    | none (D-338)        |
+| Duplicate Decision | Undecided  | Criticality DataField (2) | Warning | FE criticality icon |
+| Duplicate Decision | Skip       | Criticality DataField (0) | None    | none                |
+| Duplicate Decision | Import Anyway | Criticality DataField (3) | Success | FE criticality icon (D-343) |
+| Card Import    | In Progress    | Criticality DataField (2) | Warning | FE criticality icon (D-342) |
+| Excluded Row   | Error field    | Criticality DataField (1) | Error   | FE criticality icon (D-344) |
 | Budget Amount  | Under/on track | ObjectNumber | Success     | —                         |
 | Budget Amount  | Near limit     | ObjectNumber | Warning     | —                         |
 | Budget Amount  | Over budget    | ObjectNumber | Error       | —                         |
@@ -271,7 +278,7 @@ Applies to all tables: list reports, object page tables, value help dialogs, and
 | Flow       | Linear steps, no branching |
 | Final step | Review step before save    |
 
-Applies to FRM-003 (CSV Import) and FRM-006 (Card Onboarding).
+Applies to FRM-003 (CSV Import) and FRM-006 (Card Onboarding). FRM-003 keeps the `sap.m.Wizard` steps inside its FPM page (D-341).
 
 ### 9.4 Empty States & Loading
 

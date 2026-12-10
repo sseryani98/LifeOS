@@ -24,6 +24,9 @@
 | 2026-02-20 | Claude          | SPEC-17 amendment: Transaction.source enum +manual (§5.1).                                                                                                                                                                                                             |
 | 2026-02-20 | Claude          | SPEC-18 amendments: Market Card +status (§4.1), Offer +is_current +offer_url (§4.2).                                                                                                                                                                                   |
 | 2026-02-20 | Claude          | SPEC-02 amendments: Remove usage_count from Purchase Type (§3.3), Earning Category (§3.4), Vendor (§4.8). Vendor Category Stats (§4.15) converted from stored entity to CDS view. Merchant Pattern +amount (§4.9). 48→47 stored entities.                              |
+| 2026-12-10 | Sandro & Claude | D-338: §4.12 and §9 `last_sync_status` rows name the `SyncStatusType` label code list. Entity counts unchanged: label code lists are not DM-001 entities, as with `CategorizationStatusType`. |
+| 2026-12-10 | Sandro & Claude | D-339: §5.2 `my_share_pct` is a percent 0–100, `decimal(5,2)` (was a 0–1 fraction). Entity counts unchanged. |
+| 2026-12-10 | Sandro & Claude | D-340, D-342, D-343: +Import Session (§5.12), +Import Session File (§5.13), +Import Staging Row (§5.14) for the FRM-003 rework; §2, §7.4, §7.7, §9 and §10 rows. 47→50 stored entities. The three label code lists are not DM-001 entities, as with `SyncStatusType`. |
 
 ---
 
@@ -33,9 +36,9 @@
 | ---------------------- | ------ | -------------------------------------------------------------------------------------- |
 | **Reference Data**     | 19     | SM30-style config tables. System-wide, rarely changed, seeded at conversion (CNV-002). |
 | **Master Data**        | 16     | Core business objects. User-maintained, changes occasionally.                          |
-| **Transactional Data** | 11     | High volume, append-mostly, event-driven.                                              |
+| **Transactional Data** | 14     | High volume, append-mostly, event-driven.                                              |
 | **Cross-cutting**      | 1      | Spans multiple domains.                                                                |
-| **Total**              | **47** |                                                                                        |
+| **Total**              | **50** |                                                                                        |
 
 ### Entity Index
 
@@ -89,6 +92,9 @@
 | 46  | Scrape Run                | Transactional  | D-181, SPEC-13                                |
 | 47  | Scrape Queue Item         | Transactional  | D-181, SPEC-13                                |
 | 48  | Scrape Mapping            | Reference      | D-182, SPEC-13                                |
+| 49  | Import Session            | Transactional  | D-340, D-342, SPEC-01                         |
+| 50  | Import Session File       | Transactional  | D-340, SPEC-01                                |
+| 51  | Import Staging Row        | Transactional  | D-340, D-343, SPEC-01                         |
 
 ---
 
@@ -440,7 +446,7 @@ Spending goals can have linked transactions (via Transaction.goal_id).
 | display_name       | text      | yes      | "Main SimpleFIN", "Amex Supp SimpleFIN" |
 | access_url_enc     | text      | yes      | Encrypted SimpleFIN access URL          |
 | last_sync_at       | timestamp | no       | Last successful data pull               |
-| last_sync_status   | enum      | yes      | `success` · `error` · `never_synced`    |
+| last_sync_status   | enum      | yes      | `success` · `error` · `never_synced`; labels from the `SyncStatusType` code list (D-338) |
 | last_error_message | text      | no       | From SimpleFIN `errors` array (D-34)    |
 | is_active          | boolean   | yes      | Whether to include in daily polling     |
 
@@ -541,7 +547,7 @@ Fee transactions identified by Purchase Type = "Subscriptions > Credit Card Fee"
 | ----------------- | ---------------- | -------- | ---------------------------------------------------- |
 | id                | PK               | yes      |                                                      |
 | transaction_id    | FK → Transaction | yes      | 1:1 — at most one split per transaction              |
-| my_share_pct      | decimal          | no       | e.g., 0.25 for 25%. Null if absolute amount entered. |
+| my_share_pct      | decimal(5,2)     | no       | Percent 0–100, e.g., 25 for 25% (D-339; was a 0–1 fraction). Null if absolute amount entered. |
 | my_share_amount   | decimal          | yes      | The user's portion in dollars                        |
 | split_description | text             | no       | "Padel with friends"                                 |
 | is_recurring      | boolean          | yes      | ENH-009 suggests recurring splits for same vendor    |
@@ -674,6 +680,72 @@ Atomic: on save, creates two Points Adjustments — transfer_out on source (amou
 
 Approval queue for scraped changes. User reviews proposed vs existing data before applying (D-181, SPEC-13).
 
+### 5.12 Import Session
+
+| Attribute        | Type               | Required | Notes                                                                                   |
+| ---------------- | ------------------ | -------- | --------------------------------------------------------------------------------------- |
+| id               | PK                 | yes      |                                                                                         |
+| card_instance_id | FK → Card Instance | yes      | The card the files belong to (D-108)                                                    |
+| state            | enum               | yes      | `open` · `saved`; labels from the `ImportSessionStateType` code list (D-342)            |
+| wizard_step      | integer            | yes      | 1–3; the step a resumed import reopens at                                               |
+| show_card_column | boolean            | yes      | Set at start: the card has a supplementary card and its format has a cardmember column (D-91) |
+| import_log_id    | FK → Import Log    | no       | Set when saved                                                                          |
+| created_at       | timestamp          | yes      | `managed`; the cut-off for the summary's new vendors (SPEC-01 BR-37)                    |
+
+One CSV import under review. At most one `open` session per card; discarding deletes it with its files and rows, saving deletes its files and rows and keeps it `saved` (D-340, D-342). Files and rows are compositions.
+
+### 5.13 Import Session File
+
+| Attribute          | Type                  | Required | Notes                                                    |
+| ------------------ | --------------------- | -------- | -------------------------------------------------------- |
+| id                 | PK                    | yes      |                                                          |
+| import_session_id  | FK → Import Session   | yes      | Composition parent                                       |
+| file_name          | text                  | yes      | Original file name                                       |
+| file_content       | text                  | yes      | The uploaded CSV text; kept for an Excluded row's re-decode; not exposed over OData |
+| format_config_name | text                  | yes      | The CSV Format Config that parsed it                     |
+| parsed_row_count   | integer               | yes      | Rows parsed from the file                                |
+| skipped_count      | integer               | yes      | Rows the status filter skipped (pending)                 |
+
+One uploaded file of a session (D-340).
+
+### 5.14 Import Staging Row
+
+| Attribute                          | Type                     | Required | Notes                                                                                          |
+| ---------------------------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------- |
+| id                                 | PK                       | yes      |                                                                                                |
+| import_session_id                  | FK → Import Session      | yes      | Composition parent                                                                             |
+| file_id                            | FK → Import Session File | yes      | The file the row came from                                                                     |
+| source_row_number                  | integer                  | yes      | Line in its own file                                                                           |
+| bucket                             | enum                     | yes      | `new` · `duplicate` · `excluded`; labels from the `ImportBucketType` code list                 |
+| posted_at                          | date                     | no       | Null only on an Excluded row                                                                   |
+| amount                             | decimal                  | no       | Null only on an Excluded row                                                                   |
+| raw_description                    | text                     | no       | Null only on an Excluded row                                                                   |
+| card_instance_id                   | FK → Card Instance       | no       | Attributed card (cardmember match); null only on an Excluded row                               |
+| vendor_id                          | FK → Vendor              | no       |                                                                                                |
+| purchase_type_id                   | FK → Purchase Type       | no       |                                                                                                |
+| earning_category_id                | FK → Earning Category    | no       |                                                                                                |
+| vendor_user_set                    | boolean                  | yes      | True once the user set the value; re-evaluation never overwrites it (D-343)                    |
+| purchase_type_user_set             | boolean                  | yes      | As above                                                                                       |
+| earning_category_user_set          | boolean                  | yes      | As above                                                                                       |
+| suggested_vendor_id                | FK → Vendor              | no       | ENH-001 suggestion                                                                             |
+| suggested_purchase_type_id         | FK → Purchase Type       | no       | ENH-001 suggestion                                                                             |
+| suggested_earning_category_id      | FK → Earning Category    | no       | ENH-001 suggestion                                                                             |
+| suggestion_confidence              | decimal                  | no       | ENH-001 confidence                                                                             |
+| is_cleared                         | boolean                  | yes      | Confirmed for import                                                                           |
+| filled_by_id                       | FK → Import Staging Row  | no       | The row whose Clear filled this one; Undo Clear reverts it                                     |
+| prior_vendor_user_set              | boolean                  | no       | Flag before the fill                                                                           |
+| prior_purchase_type_user_set       | boolean                  | no       | Flag before the fill                                                                           |
+| prior_earning_category_user_set    | boolean                  | no       | Flag before the fill                                                                           |
+| matched_transaction_id             | FK → Transaction         | no       | Set on a `duplicate` row (ENH-008)                                                             |
+| duplicate_decision                 | enum                     | no       | `undecided` · `skip` · `import`; labels from the `DuplicateDecisionType` code list (D-343)     |
+| error_field                        | text                     | no       | Excluded row: the cell that failed                                                             |
+| error_message_key                  | text                     | no       | Excluded row: the i18n key of the failure                                                      |
+| error_value                        | text                     | no       | Excluded row: the value as read                                                                |
+| corrected_value                    | text                     | no       | Excluded row: the user's correction; starts as `error_value`                                   |
+| raw_line                           | text                     | no       | Excluded row: the cells joined ", "                                                            |
+
+One parsed row under review. Server-side dedup and categorization re-run on an edit of date, amount, description or card (D-340, D-343).
+
 ---
 
 ## 6. Cross-cutting Entities
@@ -775,6 +847,13 @@ Merchant Pattern —→ Vendor ←— Vendor Category Stats
 - Transaction → Goal: N:1, optional
 - Transaction Split → Transaction: 1:1, required
 - Import Log → Card Instance: N:1, required
+- Import Session → Card Instance: N:1, required
+- Import Session → Import Log: 1:1, optional
+- Import Session File → Import Session: N:1, required (composition)
+- Import Staging Row → Import Session: N:1, required (composition)
+- Import Staging Row → Import Session File: N:1, required
+- Import Staging Row → Card Instance, Vendor, Purchase Type, Earning Category: N:1, optional
+- Import Staging Row → Transaction: N:1, optional (matched duplicate)
 - Points Adjustment → Rewards Program: N:1, required
 - Points Adjustment → Card Instance: N:1, optional
 - Points Adjustment → Adjustment Type: N:1, required
@@ -809,7 +888,7 @@ Merchant Pattern —→ Vendor ←— Vendor Category Stats
 
 | Entity                | Inbound FKs                                                                                                                                                                                         | Role                                           |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **Card Instance**     | Transaction, Points Adjustment, Redemption, Recurrent Expense, Card Perk, Provider Account, Import Log, Alert, Card Instance (supp), Earning Multiplier (override), Soft Perk Definition (override) | Central hub — everything connects to "my card" |
+| **Card Instance**     | Transaction, Points Adjustment, Redemption, Recurrent Expense, Card Perk, Provider Account, Import Log, Import Session, Alert, Card Instance (supp), Earning Multiplier (override), Soft Perk Definition (override) | Central hub — everything connects to "my card" |
 | **Market Card**       | Card Instance, Offer, Earning Multiplier, Soft Perk Definition, Scrape Queue Item, Issuer Application Rule                                                                                          | Product catalog hub                            |
 | **Purchase Type**     | Transaction, Vendor Category Stats, Budget Allocation, Recurrent Expense, Purchase Type (subtypes)                                                                                                  | Budget taxonomy hub                            |
 | **Rewards Program**   | Market Card, Points Adjustment, Redemption, Program Tier, Issuer Application Rule, Points Transfer (from/to)                                                                                        | Points ecosystem hub                           |
@@ -861,7 +940,10 @@ Enums are used where application logic branches on specific values (D-45). Addin
 | Scrape Queue Item       | status                | `queued` · `approved` · `rejected`                                                                                         |
 | Scrape Mapping          | entity_type           | `EarningCategory` · `Issuer` · `RewardsProgram` · `PerkType` · `CardNetwork`                                               |
 | Provider Connection     | provider_type         | `simplefin`                                                                                                                |
-| Provider Connection     | last_sync_status      | `success` · `error` · `never_synced`                                                                                       |
+| Provider Connection     | last_sync_status      | `success` · `error` · `never_synced`; labels from the `SyncStatusType` code list (D-338)                                   |
+| Import Session          | state                 | `open` · `saved`; labels from the `ImportSessionStateType` code list (D-342) |
+| Import Staging Row      | bucket                | `new` · `duplicate` · `excluded`; labels from the `ImportBucketType` code list (D-340) |
+| Import Staging Row      | duplicate_decision    | `undecided` · `skip` · `import`; labels from the `DuplicateDecisionType` code list (D-343) |
 | CSV Format Config       | amount_sign           | `NEGATIVE_IS_DEBIT` · `POSITIVE_IS_DEBIT`                                                                                  |
 | Alert                   | status                | `active` · `dismissed` · `acknowledged`                                                                                    |
 
@@ -911,7 +993,10 @@ Decisions made during data model design (Step 5):
 | D-254 | Manual Transaction Source           | Transaction.source + manual value (SPEC-17)                                                     |
 | D-270 | Market Card Status                  | active/discontinued enum for catalog management (SPEC-18)                                       |
 | D-271 | Offer Current Flag + URL            | is_current boolean and offer_url on Offer (SPEC-18)                                             |
+| D-340 | CSV Import Staging Rows             | Import Session, Import Session File, Import Staging Row (SPEC-01)                               |
+| D-342 | Resumable Import Session            | One open session per card; state open/saved (SPEC-01)                                           |
+| D-343 | Staging Row Re-Evaluation           | User-set flags, fill provenance and duplicate decision on Import Staging Row (SPEC-01)          |
 
 ---
 
-_This document is the single source of truth for the Financial Planner data model (47 stored entities + 1 CDS view). Every entity traces back to the [Problem Statement & Vision](PROBLEM_STATEMENT_AND_VISION.md), [Decisions Log](user-profile/DECISIONS_LOG.md), and [Business Architecture](BUSINESS_ARCHITECTURE.md). All spec amendments from Step 12 have been consolidated._
+_This document is the single source of truth for the Financial Planner data model (50 stored entities + 1 CDS view). Every entity traces back to the [Problem Statement & Vision](PROBLEM_STATEMENT_AND_VISION.md), [Decisions Log](user-profile/DECISIONS_LOG.md), and [Business Architecture](BUSINESS_ARCHITECTURE.md). All spec amendments from Step 12 have been consolidated._

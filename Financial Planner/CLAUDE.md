@@ -16,7 +16,7 @@ Personal financial management system for a Canadian credit card churner. TypeScr
 ## Architecture
 
 - **Backend:** CAP with @cap-js/postgres — 4 CDS services (Transaction, Churning, Budget, Admin)
-- **Frontend:** SAPUI5 1.136.16 in **TypeScript** (transpiled to AMD via `ui5-tooling-transpile` + `cds-plugin-ui5`) — Fiori Elements for CRUD (`admin-master-data`, `transactions`), Freestyle for the shell, dashboards and wizards (`shell`, `connection-manager`, `csv-import-wizard`)
+- **Frontend:** SAPUI5 1.136.16 in **TypeScript** (transpiled to AMD via `ui5-tooling-transpile` + `cds-plugin-ui5`) — Fiori Elements for CRUD (`admin-master-data`, `transactions`), FPM custom pages over `sap.fe.macros` (`connection-manager`, `csv-import-wizard` — D-341), Freestyle for the shell and dashboards (`shell`)
 - **API:** OData V4 auto-generated from CDS
 - **Theme:** sap_horizon + custom overrides in `app/shared/css/theme-overrides.css`
 - **Background jobs:** node-cron inside CAP process via `cds.spawn()`
@@ -36,13 +36,13 @@ Personal financial management system for a Canadian credit card churner. TypeScr
   Shared/                    lifeos-shared UI5 helpers (DialogManager, Messaging, I18n) — a devDependency served at /lifeos-shared
 db/                          CDS entity models (9 domain folders)
   common/                    Shared aspects + enums.cds (all enum types)
-  reference/schema.cds       26 reference entities
+  reference/schema.cds       30 reference entities
   cards/schema.cds           7 card entities
   transactions/schema.cds    3 transaction entities + 1 view
   points/schema.cds          2 points entities
   budget/schema.cds          4 budget entities
   financial/schema.cds       2 financial entities
-  ingestion/schema.cds       3 ingestion entities
+  ingestion/schema.cds       6 ingestion entities
   alerts/schema.cds          1 alert entity
   seed/                      CSV seed data (CNV-002, CNV-003)
 srv/

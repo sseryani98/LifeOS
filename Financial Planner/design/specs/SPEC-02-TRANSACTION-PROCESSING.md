@@ -19,6 +19,7 @@
 | 2026-11-04 | Claude          | §6 adopts two guards the code already enforced (Apply Categories needs a vendor; Split needs exactly one row), found by the first UI5 test run. Defect D-029. |
 | 2026-11-05 | Claude          | Doc refresh: D-336 amendment recorded (list read-only; §4.3 columns, BR-21, BR-25, FUT-012, FUT-015 and the §6 vendor row now describe object-page editing). D-335: Recurring Splits table names the `suggestRecurringSplit` surface and template order; §6 adopts its two app-tier guards. |
 | 2026-11-05 | Sandro & Claude | D-337: BR-12, BR-23 and BR-24 state the three defaults Sandro confirmed (defects D-076, D-065, D-055). |
+| 2026-12-10 | Sandro & Claude | D-339: My Share % is stored as a percent 0–100 and rendered on the object page by annotation with a `%` unit (§3 Amendment 4, §4.2, §4.3 Split section, BR-13, §6 range row, FUT-008 amended; BR-30 … BR-36 and FUT-016 … FUT-022 added). The hand-built field, its handler and `PercentFractionType` are deleted. |
 
 ---
 
@@ -26,7 +27,7 @@
 
 Transaction processing is the heart of the weekly review session. Transactions arrive via SPEC-01's ingestion pipeline, then ENH-001 normalizes raw merchant descriptions to known vendors and assigns dual categories (Purchase Type for budget, Earning Category for churning). ENH-009 handles shared expenses with "my share" splits, ensuring churning uses full amounts while budget uses the user's portion. FRM-001 is the main review surface where the user approves auto-categorizations, corrects exceptions, initiates splits, and attributes supplementary card transactions.
 
-Key decisions: D-05 (two taxonomies), D-08 (splits), D-32 (in-house categorization), D-43 (count-based ranking), D-114 (matching algorithm), D-115 (no auto-vendor creation), D-116 (learning mechanism), D-117 (computed usage counts), D-118 (amount on Merchant Pattern), D-119 (split remainder Reimbursable), D-120 (recurring split suggestions), D-121 (FRM-001 list actions; inline editing superseded by D-336), D-122 (vendor merge on FRM-009).
+Key decisions: D-05 (two taxonomies), D-08 (splits), D-32 (in-house categorization), D-43 (count-based ranking), D-114 (matching algorithm), D-115 (no auto-vendor creation), D-116 (learning mechanism), D-117 (computed usage counts), D-118 (amount on Merchant Pattern), D-119 (split remainder Reimbursable), D-120 (recurring split suggestions), D-121 (FRM-001 list actions; inline editing superseded by D-336), D-122 (vendor merge on FRM-009), D-339 (My Share % stored 0–100, rendered by annotation).
 
 ---
 
@@ -35,7 +36,7 @@ Key decisions: D-05 (two taxonomies), D-08 (splits), D-32 (in-house categorizati
 | Entity                | Role                                                          | DM-001 Ref | Amendment?                             |
 | --------------------- | ------------------------------------------------------------- | ---------- | -------------------------------------- |
 | Transaction           | Categorized by ENH-001, split by ENH-009, reviewed in FRM-001 | §5.1       | —                                      |
-| Transaction Split     | "My share" record for shared expenses                         | §5.2       | —                                      |
+| Transaction Split     | "My share" record for shared expenses                         | §5.2       | `my_share_pct` 0–1 fraction → 0–100 percent, `Decimal(5,2)` (D-339) |
 | Vendor                | Matched from raw merchant descriptions                        | §4.8       | Remove `usage_count` — applied           |
 | Merchant Pattern      | Pattern rules for vendor matching                             | §4.9       | Add `amount` (decimal, optional) — applied |
 | Vendor Category Stats | Suggestion ranking for PT + EC combos                         | §4.15      | Convert to CDS view — applied          |
@@ -76,6 +77,14 @@ ENH-001 queries this view for category suggestions. Always accurate, zero mainte
 | `amount`      | decimal | no       | When set, pattern only matches if description AND amount match. Null = amount ignored. |
 
 Enables same-description-different-vendor matching (e.g., APPLE.COM/BILL at $13.99 = YouTube Premium, at $3.99 = iCloud).
+
+**Amendment 4 — My Share % stored as a percent (D-339):**
+
+| Attribute | Was | Becomes |
+| --------- | --- | ------- |
+| `my_share_pct` (`TransactionSplit.mySharePct`) | `Decimal(5,4)`, a 0–1 fraction | `Decimal(5,2)`, a 0–100 percent, `@assert.range: [0, 100]` |
+
+Existing data: none is migrated. `cds deploy` refuses `Decimal(5,4)` → `Decimal(5,2)` as a lossy scale change, and Postgres will not retype a column a view selects, so the story recreates the local `financial_planner` database and runs a full deploy ([TECH_STACK](../TECH_STACK.md) §8). That is acceptable only because the database holds no data (Sandro, 2026-12-10: "the db is empty right now."); a populated database would need a scripted conversion instead (§9). The journey seed `test/journey/data/com.financialplanner-TransactionSplit.csv` value `0.2` becomes `20`.
 
 ### SPEC-06 Amendment — Vendor Merge (D-122)
 
@@ -160,7 +169,7 @@ When a user assigns or corrects a transaction's vendor + categories:
 
 ### 4.2 ENH-009 — Split Transaction Logic [Enhancement]
 
-**Inputs:** `transaction_id`, either `my_share_pct` (decimal 0–1) or `my_share_amount` (decimal)
+**Inputs:** `transaction_id`, either `my_share_pct` (~~decimal 0–1~~ percent 0–100, `Decimal(5,2)` — D-339) or `my_share_amount` (decimal)
 
 **Outputs:** Transaction Split record created/updated
 
@@ -168,10 +177,12 @@ When a user assigns or corrects a transaction's vendor + categories:
 
 | Input                 | Stored Values                                                                           |
 | --------------------- | --------------------------------------------------------------------------------------- |
-| Percentage entered    | `my_share_pct` = entered value, `my_share_amount` = `transaction.amount × my_share_pct` |
+| Percentage entered    | `my_share_pct` = entered value, `my_share_amount` = ~~`transaction.amount × my_share_pct`~~ `roundToCents(abs(transaction.amount) × (my_share_pct ÷ 100))` (D-339) |
 | Dollar amount entered | `my_share_pct` = null, `my_share_amount` = entered value                                |
 
 `my_share_amount` is always populated — it's what the budget engine reads.
+
+Examples: 20 on a $120.00 charge → $24.00. 35 on $85.00 → 29.749999999999996 → $29.75. Dividing by 100 before multiplying keeps the product non-exact, so the cents rounding is still exercised (D-339).
 
 **Budget Impact (D-119):**
 
@@ -284,7 +295,7 @@ Only visible when split exists or user initiates.
 
 | Field           | Editable | Notes                                    |
 | --------------- | -------- | ---------------------------------------- |
-| My Share %      | Yes      | Percentage input                         |
+| ~~My Share %~~ My Share | Yes | ~~Percentage input~~ FE field: `Decimal(5,2)` with `@Measures.Unit: '%'`, first in the section, renders "20.00 %" (BR-32, D-339) |
 | My Share Amount | Yes      | Dollar input — either/or with percentage |
 | Description     | Yes      | "Padel with friends"                     |
 | Recurring       | Yes      | Toggle                                   |
@@ -325,12 +336,14 @@ Helps the user understand why the system suggested what it did and pick alternat
 | Rule  | Description                                                                                                                                                                                                            |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | BR-12 | User enters either `my_share_pct` or `my_share_amount` — not both. In the Split dialog, as on the object page (D-063), editing the amount clears the %, and editing the % recomputes the amount, so the screen always shows what will be saved (D-337). |
-| BR-13 | `my_share_amount` always populated. If percentage entered, computed as `amount × my_share_pct`.                                                                                                                        |
+| BR-13 | `my_share_amount` always populated. If percentage entered, computed as ~~`amount × my_share_pct`~~ `roundToCents(abs(amount) × (my_share_pct ÷ 100))` — divide first, then multiply (D-339).                                                                                                                        |
 | BR-14 | Churning metrics (points, MSR progress) always use full `transaction.amount`.                                                                                                                                          |
 | BR-15 | Budget uses `my_share_amount` under the transaction's Purchase Type. Remainder (`amount - my_share_amount`) is implicitly Reimbursable (excluded from budget via D-97).                                                |
 | BR-16 | Reimbursed transaction = split with `my_share_pct = 0`, `my_share_amount = 0`.                                                                                                                                         |
 | BR-17 | Recurring split suggestion: when incoming transaction matches a vendor with an existing `is_recurring = true` split, suggest same terms. Percentage-based recalculates on new amount; dollar-based keeps fixed amount. |
 | BR-18 | Recurring splits are suggested only, never auto-applied. User confirms during review.                                                                                                                                  |
+| BR-30 | `my_share_pct` is a percentage 0–100, `Decimal(5,2)`, on `TransactionSplit`, the `splitTransaction` parameter, `SplitResult` and `SplitSuggestion`; the recurring suggestion carries the percent. No layer converts it to or from a fraction (D-339). |
+| BR-31 | `@assert.range: [0, 100]` on the `splitTransaction` parameter (message `transaction.split.pctOutOfRange`, "Enter a percentage between 0 and 100") and on the `TransactionSplit.mySharePct` element (D-339). |
 
 ### FRM-001 — Transaction List & Review
 
@@ -345,6 +358,11 @@ Helps the user understand why the system suggested what it did and pick alternat
 | BR-25 | On object-page save or Apply Categories: learning mechanism fires — Merchant Pattern created per BR-08/BR-09.                                                                |
 | BR-26 | Re-categorize action on list toolbar: re-runs ENH-001 on selected rows. Skips `user_corrected` transactions.                                                                 |
 | BR-27 | Categorization suggestions section on object page: shows matched pattern, confidence, and alternative (PT, EC) combos.                                                       |
+| BR-32 | Object-page Split section: `{Value: mySharePct}` is the first entry of the `TransactionSplits` `FieldGroup #General`, the element carries `@Measures.Unit: '%'`, and its label is "My Share" (`TransactionSplit.mySharePct` in `srv/_i18n/i18n.properties` and in `app/transactions/webapp/i18n/i18n.properties`). Rendering is FE's default for a `Decimal(5,2)` with a unit ("20.00 %"). The hand-built field's fixes (defects D-067, D-071, D-078) retire with it and are not re-asserted (D-339). |
+| BR-33 | Editing My Share on the object page re-reads My Share Amount through the existing `@Common.SideEffects #Share` (`mySharePct` a source, both shares targets). No UI5 handler (D-339). |
+| BR-34 | Deleted: the `MySharePercent` custom-field block in `app/transactions/webapp/manifest.json`; `ext/fragment/MySharePercentField.fragment.xml`; `ext/MySharePercentFieldHandlers.ts`; `app/shared/util/PercentFractionType.ts`, its `app/shared/test/unit/PercentFractionType.qunit.ts` and that file's import in `app/shared/test/unit/unitTests.qunit.ts`; `TransactionsService.refreshSplitShare`, its QUnit module "TransactionsService — Split share refresh" and the test constant `SPLIT_SHARE_REFRESH`; `SPLIT_SHARE`; `SPLIT_PERCENT.FRACTION_DECIMALS`; `PERCENT.SHOWN_DECIMALS` and `PERCENT.STORED_DECIMALS` (`PERCENT.DIVISOR` stays for `SplitTerms.deriveAmount`); any constant left with no reader; the custom-field comment above `FieldGroup #General` in `app/transactions/annotations/transactions.cds`. The i18n keys the Split dialog reads (`splitMySharePct`, `splitPctUnit`, `splitPctEmptyPlaceholder`) stay (D-339). |
+| BR-35 | The Split dialog stays a custom dialog. `SplitTerms.buildSeed` and `SplitTerms.resolveShares` pass the percentage through unconverted; the dialog's 0–100 range and two-decimal checks are unchanged (D-339). |
+| BR-36 | Nothing in `app/transactions/` holds an `sap.m.ObjectNumber` or `sap.m.Input` outside a dialog. With Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built, `lintBannedControls.ts` run from `Financial Planner/` reports no finding under `app/transactions/` (D-339). |
 
 ### Vendor Merge (SPEC-06 Amendment — D-122)
 
@@ -361,7 +379,7 @@ Helps the user understand why the system suggested what it did and pick alternat
 | ---------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- |
 | Vendor value help: no match for typed text                 | Show "Create new vendor" option                   | `transaction.vendor.createNew`         |
 | Split: both percentage and amount entered                  | Validation error — enter one or the other         | `transaction.split.enterOneInput`      |
-| Split: percentage outside 0–1 fraction range               | Validation error                                  | `@assert.range` on `mySharePct`        |
+| Split: percentage outside ~~0–1 fraction range~~ 0–100 (D-339) | Validation error                              | `transaction.split.pctOutOfRange` on the action; `@assert.range` on the parameter and on `TransactionSplit.mySharePct` |
 | Split: neither percentage nor amount entered               | Validation error — enter one                      | `transaction.split.noInput`            |
 | Split: my_share_amount below zero                          | Validation error                                  | `transaction.split.amountNegative`     |
 | Split: my_share_amount exceeds transaction amount          | Validation error                                  | `transaction.split.amountExceedsTotal` |
@@ -546,7 +564,7 @@ Helps the user understand why the system suggested what it did and pick alternat
 
 **Expected Result:**
 
-- Transaction Split created: `my_share_pct = 0.20`, `my_share_amount = $22.00`, `is_recurring = true`
+- Transaction Split created: `my_share_pct = ~~0.20~~ 20` (D-339), `my_share_amount = $22.00`, `is_recurring = true`
 - Budget: $22.00 under Entertainment, $88.00 implicitly Reimbursable
 - Churning: full $110.00
 
@@ -709,6 +727,140 @@ Helps the user understand why the system suggested what it did and pick alternat
 
 ---
 
+### FUT-016: Percentage split stored as a percent
+
+**Covers:** ENH-009
+
+**Preconditions:**
+
+- A $120.00 charge with no split (OData integration tier, `cds.test` + SQLite)
+
+**Steps:**
+
+1. Call `splitTransaction` with `mySharePct = 20`
+
+**Expected Result:**
+
+- Transaction Split stored with `mySharePct = 20`, `myShareAmount = 24.00`
+- The returned `SplitResult` carries `mySharePct = 20`
+
+---
+
+### FUT-017: Out-of-range percentage refused
+
+**Covers:** ENH-009, FRM-001
+
+**Preconditions:**
+
+- A $120.00 charge with no split, and a transaction with a percentage split opened as a draft on the object page (OData integration tier)
+
+**Steps:**
+
+1. Call `splitTransaction` with `mySharePct = 100.01`
+2. Call `splitTransaction` with `mySharePct = -0.01`
+3. PATCH the draft split's `mySharePct` to 100.01
+4. PATCH the draft split's `mySharePct` to -0.01, then save the draft
+
+**Expected Result:**
+
+- Steps 1 and 2: 400 `transaction.split.pctOutOfRange` (BR-31); no split written
+- Step 3: 400 `transaction.split.amountExceedsTotal`. The draft-edit handler refuses a share above the charge before the value is stored, as the existing test "refuses a percentage that books more than the charge" pins
+- Step 4: the save is refused and the active split's `mySharePct` is unchanged (BR-31: the entity range holds a negative percentage out of the active row, whichever layer answers first)
+
+---
+
+### FUT-018: Percentage share rounds to cents
+
+**Covers:** ENH-009
+
+**Preconditions:**
+
+- An $85.00 charge (the existing drift case, `transactionSplitService.test.ts`)
+
+**Steps:**
+
+1. Split with `mySharePct = 35`
+
+**Expected Result:**
+
+- `myShareAmount = 29.75` — 85 × (35 ÷ 100) is 29.749999999999996 in IEEE-754 and rounds to cents (BR-13)
+
+---
+
+### FUT-019: My Share declared a percent in the service metadata
+
+**Covers:** FRM-001
+
+**Preconditions:**
+
+- TransactionService served (OData integration tier)
+
+**Steps:**
+
+1. Read `$metadata`
+
+**Expected Result:**
+
+- `TransactionSplits/mySharePct` carries `Org.OData.Measures.V1.Unit` = `%` (contract assertion, as "declares the split share a CAD currency value" makes for `myShareAmount`)
+
+---
+
+### FUT-020: Object page shows My Share as an annotation field
+
+**Covers:** FRM-001
+
+**Preconditions:**
+
+- Journey seed: PADEL HAUS TORONTO OCT, $110.00 charge, split `mySharePct = 20`, `myShareAmount = 22.00`
+
+**Steps:**
+
+1. Open the transaction's object page through the shell (OPA5, `TransactionsJourney.qunit.ts`)
+
+**Expected Result:**
+
+- The Split section shows My Share as an FE field with value 20 and unit % (BR-32)
+- Replaces the percentage assertion of "shows the split share as a percentage and hides an empty transaction date", whose Transaction-Date-hidden assertion stays, and the journeys "shows a dash, not a bare percent sign, for an amount-only split's share", "edits an amount-only split's share end-aligned, with a dash for the empty percentage" and "edits the split shares at one width, as the Split dialog does". "colours a user-corrected amount-only split's header status as Information, with its icon" stays unchanged
+
+---
+
+### FUT-021: Editing My Share re-reads My Share Amount
+
+**Covers:** FRM-001
+
+**Preconditions:**
+
+- The FUT-020 transaction: $110.00 charge, `mySharePct = 20`
+
+**Steps:**
+
+1. On the object page, click Edit
+2. Change My Share to 25 and leave the field
+
+**Expected Result:**
+
+- My Share Amount shows 27.50 without a reload (BR-33)
+
+---
+
+### FUT-022: No banned control left in the transactions app
+
+**Covers:** FRM-001
+
+**Preconditions:**
+
+- Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built
+
+**Steps:**
+
+1. Run `lintBannedControls.ts` from `Financial Planner/`
+
+**Expected Result:**
+
+- No finding under `app/transactions/` (BR-36)
+
+---
+
 ## 9. Cross-Spec Notes
 
 | Target Spec                     | Note                                                                                                                                                 |
@@ -720,7 +872,9 @@ Helps the user understand why the system suggested what it did and pick alternat
 | SPEC-05 (Budget Pipeline)       | Vendor Category Stats is a CDS view, not a stored entity. Budget engine and dropdown ranking query it directly.                                      |
 | SPEC-14 (Historical Backfill)   | ENH-001 is tier 1 of three-tier backfill categorization. Patterns bootstrapped by CNV-001 corrections feed into learned patterns.                    |
 | SPEC-03 (Card Lifecycle)        | Card reassignment dropdown on FRM-001 object page — needs card lifecycle states for filtering (exclude Closed).                                      |
+| SPEC-14 (Historical Backfill)   | D-339 recreates the local database, which is safe only while it is empty; CNV-001 runs after the rework (BUILD_PLAN §6.3). Once the database holds data, retyping a stored split column needs a scripted conversion — not designed here. |
+| Project Tracker SPEC-14 (`UI5-CARVEOUTS`) | Prerequisite of the My Share % rework (D-339), as for the FRM-010 rework (D-338). |
 
 ---
 
-_This spec traces to [Business Architecture](../BUSINESS_ARCHITECTURE.md) objects ENH-001, ENH-009, FRM-001 and [Data Model](../DATA_MODEL.md) entities listed in §3. New decisions D-114–D-122 logged, amended by D-335, D-336 and D-337 in [Decisions Log](../user-profile/DECISIONS_LOG.md)._
+_This spec traces to [Business Architecture](../BUSINESS_ARCHITECTURE.md) objects ENH-001, ENH-009, FRM-001 and [Data Model](../DATA_MODEL.md) entities listed in §3. New decisions D-114–D-122 logged, amended by D-335, D-336, D-337 and D-339 in [Decisions Log](../user-profile/DECISIONS_LOG.md)._

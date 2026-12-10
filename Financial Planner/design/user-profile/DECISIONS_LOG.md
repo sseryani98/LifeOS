@@ -2302,3 +2302,86 @@ All decisions made during the discovery and design phases. Each decision is refe
   - **BR-23 (defect D-065):** Split on a row that already has a split opens pre-populated with that split's share, description and recurring flag; the vendor's recurring suggestion applies only to a row with no split.
   - **BR-12 (defect D-076):** in the Split dialog, editing the amount clears the %, and editing the % recomputes the amount, on both the fresh and the suggestion path, matching the object page (D-063).
 - **Consequences:** SPEC-02 BR-12, BR-23 and BR-24 carry the rulings. Defects D-055, D-065 and D-076 stay Closed; their existing tests pin the behaviour.
+
+## D-338: Connection Sync Status Renders From a Label Code List and a Criticality Column (Amends SPEC-01 §4.5; D-45 Stands)
+
+- **Context:** 2026-12-10. The shared standard bans a hand-built UI5 control on a page where a `sap.fe.macros` building block renders it from annotations (Project Tracker D-282, amended by Project Tracker D-295: dialogs are exempt; Switch, ComboBox, Select, Input and CheckBox are allowed inside a `macros:Table` custom column, display controls are not). `lintBannedControls.ts` is not yet chained here; it reports 23 findings in this module, 20 once Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) lands. FRM-010's connection table shows `ProviderConnection.lastSyncStatus` (the `LastSyncStatus` enum, D-45) through a hand-built `sap.m.ObjectStatus` custom column with three formatters, and renders it after Error Message where SPEC-01 §4.5 puts it before.
+- **Options:**
+  - A) Approve the hand-built ObjectStatus in a register. Rejected by Sandro: "this is exactly the laziness i am trying to guard against. nothing is approved or in prod, this is a pet project. we should always strive for the correct technical approach."
+  - B) Convert the column to a managed association to a code list. Rejected: D-45 keeps `last_sync_status` an enum because ingestion logic branches on it, and the module's D-036/D-051 pattern (`Transaction.categorizationStatus`) already answers display text for a logic enum.
+  - C) An annotation DataField over the raw enum value. Rejected: the cell would read `never_synced`, not the wording the page shows today.
+  - D) The D-036/D-051 pattern: keep the enum, add a label code list joined by an unmanaged association, and a CDS `case` criticality column. Ruled.
+- **Decision:** D, confirmed by Sandro 2026-12-10. `lastSyncStatus` stays the enum; code list `SyncStatusType` (seeded Connected / Error / Never Synced); unmanaged association `lastSyncStatusType`; `AdminService.SyncStatusTypes` `@readonly`; `lastSyncStatusCriticality` = 3 / 1 / 0 in a new `srv/admin/calculations.cds`; a Criticality DataField placed third in the LineItem (Display Name 30%, Last Sync 20%, Status 15%, Error Message 35%, the Active Switch column last). The custom status column, `model/formatter.ts`, `SYNC_STATUS`, four i18n keys and their tests are deleted. Accepted UX change: FE's criticality icon replaces the custom icon, and Never Synced shows none.
+- **Rationale:** One annotation renders what three formatters, a constants map and a custom column did, with no ingestion change. The precedent is in the module already, so the build copies a working pattern.
+- **Consequences:** SPEC-01 §3, §4.5, BR-39 … BR-46 and FUT-016 … FUT-018. DM-001 §4.12 and §9 name the code list on the `last_sync_status` rows. DESIGN_SYSTEM's Sync Status rows become a criticality DataField. FRM-010 is reopened in W1-S3, blocked by Project Tracker `UI5-CARVEOUTS`.
+
+## D-339: My Share % Is Stored as 0–100 and Rendered by Annotation With a `%` Unit (Amends SPEC-02 BR-13, §4.2, §6, FUT-008)
+
+- **Context:** 2026-12-10. The shared standard bans a hand-built UI5 control on a page where an annotation can render it (Project Tracker D-282, amended by Project Tracker D-295: dialogs are exempt). FRM-001's object page shows `TransactionSplit.mySharePct`, stored as a 0–1 fraction (`Decimal(5,4)`), through a manifest custom field: `ext/fragment/MySharePercentField.fragment.xml` (an `ObjectNumber` and an `Input`) bound through `app/shared/util/PercentFractionType.ts` to read as 0–100, and `ext/MySharePercentFieldHandlers.ts` to re-read the dollar share after an edit, since no annotated side effect fires for a custom field. `lintBannedControls.ts` reports the fragment's controls. The Split dialog already works in 0–100 and `SplitTerms` converts at both ends.
+- **Options:**
+  - A) Approve the hand-built field in a register. Recommended by the host and accepted by Sandro, then withdrawn by the host under his ruling: "nothing is approved or in prod, this is a pet project. we should always strive for the correct technical approach."
+  - B) A second, calculated percent column with a write-back handler. Rejected: two representations of one value.
+  - C) Store the percent. Ruled.
+- **Decision:** C. Sandro confirmed "yes" on 2026-12-10, after being told the field likely shows `50.00 %` instead of `50` and loses its placeholder hint. `mySharePct` is a 0–100 `Decimal(5,2)` on `TransactionSplit`, the `splitTransaction` parameter, `SplitResult` and `SplitSuggestion`, with `@assert.range: [0, 100]` on the parameter and the element. `myShareAmount = roundToCents(abs(amount) × (mySharePct ÷ 100))`, dividing first. The object page renders it as the first `FieldGroup #General` entry with `@Measures.Unit: '%'`, labelled "My Share", and the existing `@Common.SideEffects #Share` re-reads My Share Amount. The custom field, its handler, `PercentFractionType`, `TransactionsService.refreshSplitShare`, their constants and their tests are deleted. The Split dialog stays custom and `SplitTerms` stops converting. Existing data, ruled 2026-12-10 ("the db is empty right now."): nothing is migrated; the local `financial_planner` database is recreated and fully deployed.
+- **Rationale:** One representation end to end removes a custom field, a handler, a model type and two conversion sites, and FE fires the existing side effect.
+- **Consequences:** SPEC-02 §3 (Amendment 4), §4.2, §4.3, BR-13, BR-30 … BR-36, §6, FUT-008 and FUT-016 … FUT-022; DM-001 §5.2. `cds deploy` refuses the `Decimal(5,4)` → `Decimal(5,2)` change as a lossy scale change and Postgres will not retype a column a view selects, so the build recreates the database (TECH_STACK §8). That is acceptable only while it holds no data; a populated one needs a scripted conversion. The fixes of defects D-067, D-071 and D-078 retire with the field and are not re-asserted. FRM-001 is reopened in W1-S3 with ENH-009, blocked by Project Tracker `UI5-CARVEOUTS`.
+
+## D-340: FRM-003 Is Rebuilt on Server-Side Staging Rows (Amends D-89, D-108)
+
+- **Context:** 2026-12-10. The shared standard bans hand-built tables and display controls on a page where a `sap.fe.macros` building block renders them from annotations (Project Tracker D-282, amended by Project Tracker D-295 and D-296). `app/csv-import-wizard/webapp/view/CsvImportWizard.view.xml` (639 lines, freestyle) holds three `sap.m.Table`s over a client JSON model of parsed rows; `lintBannedControls.ts` reports 17 findings in it (3 `Table`, 5 `ComboBox`, 4 `Input`, 3 `ObjectNumber`, 2 `ObjectStatus`). A `macros:Table` needs an OData entity, and the review state (clears, the propagation memory, duplicate decisions) lives only in the browser.
+- **Options:**
+  - A) Exempt the wizard in a per-module approvals register (Project Tracker D-296). Recommended by the host and accepted by Sandro ("sure we can exempt the wizard"), then withdrawn under his ruling: "this is exactly the laziness i am trying to guard against. nothing is approved or in prod, this is a pet project. we should always strive for the correct technical approach."
+  - B) Persist the review as staging rows and rebuild the page on macros. Ruled.
+- **Decision:** B. Sandro confirmed "yes" on 2026-12-10; the data design is the host's under his ruling. Three persisted entities in `db/ingestion/schema.cds`, `ImportSession`, `ImportSessionFile` and `ImportStagingRow` (DM-001 §5.12 … §5.14), as plain `cuid, managed` entities with no draft: a draft would add a second activation step, and the import's own Save already is one. Enums `ImportSessionState`, `ImportBucket` and `DuplicateDecision` get label code lists and `case` criticality columns, the pattern of defects D-036 and D-051. The OData actions `parseCsvImport`, `reclassifyCsvRow` and `saveCsvImport` are removed and replaced by the session actions of SPEC-01 §4.4. The stateless `CsvImportService.parseFile` stays for CNV-001. `ImportLog` stays one row per save. Database: Sandro, 2026-12-10, "the db is empty right now." The tables are new, so a plain `npx cds deploy --profile production` adds them; nothing is migrated.
+- **Rationale:** Server-side state is what a `macros:Table` binds to, and it lets an unfinished import survive a reload (D-342). The parse, dedup and categorization engines are untouched; only who holds their result changes.
+- **Consequences:** SPEC-01 §3, §4.4, §6, §9, BR-18 … BR-28, BR-36, BR-37, BR-47 … BR-65, FUT-008, FUT-009, FUT-011, FUT-015 and FUT-019 … FUT-033. DM-001 §5.12 … §5.14 (47 → 50 stored entities). FRM-003 is reopened in W1-S3 (BUILD_PLAN §6.3 Prompt 6), blocked by Project Tracker `UI5-CARVEOUTS`, FRM-010 and FRM-001.
+
+## D-341: FRM-003 Is an FPM Custom Page Over `sap.fe.macros` (Amends D-47 for FRM-003)
+
+- **Context:** 2026-12-10, follows D-340. D-47 put wizards in freestyle SAPUI5. A `macros:Table` needs an FE owner component, and the Step 1 card `ComboBox` sits on the page, where the shared linter bans it outside a dialog or a `macros:Table` custom column.
+- **Decision:** Host design under Sandro's ruling, except where noted.
+  - The app's `Component` extends `sap.fe.core.AppComponent`; one `sap.fe.core.fpm` target hosts `CsvImportWizard.view.xml`, whose controller extends `BasePageController`. The `sap.m.Wizard` and its three steps stay. The route keeps name `CsvImportWizard` and pattern `CsvImport:?query:`, so the shell mounts it unchanged, as it mounts the FPM `connection-manager`.
+  - **Step 1 card pick (Sandro, 2026-12-10: "Card table (Recommended)"):** a single-select `macros:Table` over `CardInstances` filtered `lifecycleState ne 'Closed'`, with an Import column (a Criticality DataField: "In Progress" when the card has an open session). The filter replaces `'closed'`, which never matched the enum value `Closed`, so closed cards were offered.
+  - Every review table is a `macros:Table` over `ImportStagingRows` (`@UI.LineItem#New`, `#Duplicate`, `#Excluded`). Editors are `Input` and `ComboBox` in custom columns, allowed once Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) lands. Row actions are inline `UI.DataFieldForAction`s. Statuses are Criticality DataFields, and read-only values are annotation columns or `macros:Field`. Dialogs stay custom through `DialogManager`.
+  - The Card column is shown or hidden by a logic class through the macros Table's `getPresentationVariant` / `setPresentationVariant`. Verified against the pinned 1.136.16 runtime: `sap/fe/macros/table/Table.js` forwards both to `TableAPI`, which applies a `Content` entry left out of the new variant as hidden (`table/adapter/TablePVToState.js`).
+  - Counts are `macros:Field`s over calculated session fields. The `ProgressIndicator`, which is not a banned control, stays bound to `progressPercent` so the visual cue is kept.
+- **Rationale:** `connection-manager` already runs this shape in the module, so the build copies a working page. Every value comes from annotations, which is what the shared standard asks.
+- **Consequences:** SPEC-01 §4.4, BR-61 … BR-65. DESIGN_SYSTEM §1 and §9.3, TECH_STACK §2 and the planner `CLAUDE.md` architecture line stop calling the wizard freestyle; TEST_STRATEGY §9.2 moves `csv-import-wizard` to the FPM row.
+
+## D-342: An Unfinished Import Is Kept and Resumable; One Open Session per Card
+
+- **Context:** 2026-12-10, follows D-340. Server-side review state outlives the page, so its lifecycle needs rules.
+- **Decision:**
+  - Sandro's answers: an unfinished import is kept and resumable. There is one open session per card instance. Selecting a card with an open session offers Resume or Discard. There is no expiry timer. Discard deletes the session, its files and its rows.
+  - Host rulings under his "correct technical approach" ruling: the state code list is `open` · `saved` only, because Discard deletes the session and so `discarded` could never be stored. Save deletes the staging rows and the files in the same transaction, sets the session `saved` and keeps `importLog : Association to ImportLog` on it. The Import Log row is the audit record.
+- **Rationale:** One open session per card keeps the dedup context unambiguous. Deleting at Save keeps stored file content from piling up.
+- **Consequences:** SPEC-01 BR-52, BR-53, BR-60, FUT-019, FUT-027, FUT-030.
+
+## D-343: A Row Edit Re-Evaluates Dedup and Categorization; Save Waits for Every Duplicate
+
+- **Context:** 2026-12-10, follows D-340. The old client re-ran nothing after an edit, and saved with undecided duplicates silently skipped.
+- **Decision:**
+  - Sandro's answers: editing a field that feeds dedup or categorization (date, amount, description, card, the four editable today) re-runs both for that row. Its bucket and match may change, and its suggestion refreshes unless the user set that value himself. Save is blocked until every potential duplicate is decided (Skip, Import Anyway or Move to New), and the refusal names how many remain.
+  - Host rulings under his "correct technical approach" ruling: a value written by a PATCH, by Apply to Selected or by Clear propagation counts as user-set. `undoClear` restores the values and the flags to their state before the fill. Clear and Undo run server-side. The match key is `rawDescription` by exact equality, which is what `ClearPropagation.ts` matches today, and a Clear fills only uncleared rows that carry no vendor, purchase type or earning category.
+- **Rationale:** A stale suggestion or bucket after an edit would import a duplicate or a wrong category. A user's explicit choice must never be overwritten by a machine refresh.
+- **Consequences:** SPEC-01 BR-21 … BR-23, BR-54 … BR-60, FUT-011, FUT-020 … FUT-022, FUT-028 … FUT-030.
+
+## D-344: FRM-003 UX Additions: Table Standards, Card and Reference Fixes, Counts and Summary (Amends D-89)
+
+- **Context:** 2026-12-10. Sandro picked three groups from the host's UX list: "Table standards", "Card and reference fixes", "Counts and summary".
+- **Decision:**
+  - **Table standards:** every wizard table shows a title with its row count, search and personalization; the review tables sort and group by description.
+  - **Card and reference fixes:** the Card column follows D-91's condition (the card has supplementary cards and its issuer's format sets `cardmember_column`), served as `ImportSession.showCardColumn`; host ruling. The row's card dropdown lists the selected card and its supplementary cards, as D-91 states; today it lists every card. A New Purchase Type button is added (SPEC-01 BR-26); its dialog takes Name and Category, since `PurchaseType.category` is mandatory.
+  - **Counts and summary:** host ruling. Step 3 shows To Import (cleared New rows plus Import Anyway duplicates), Duplicates Skipped, Excluded and Skipped (pending). `ImportLog.skippedCount` keeps its SPEC-14 meaning, the status-filtered rows. The post-import summary lists new vendors.
+  - Apply to Selected (D-89 item 4) is kept as the unbound action `applyCsvCategorization`; host ruling.
+  - **Earning yield (Sandro, 2026-12-10: "Drop until W1-S4 (Recommended)"):** the column and the yield part of the running total are removed until W1-S4.
+  - **Import History:** not selected. It stays unbuilt and out of this rework.
+- **Rationale:** These close the gaps between SPEC-01 §4.4 and the built wizard while the page is being rebuilt anyway.
+- **Consequences:** SPEC-01 §4.4, BR-25 … BR-28, BR-36, BR-37, BR-62 … BR-64, FUT-015, FUT-023 … FUT-025, FUT-030.
+
+## D-345: `lint:banned-controls` Joins the Planner's Lint Chain as FRM-003's Last Step
+
+- **Context:** 2026-12-10. `lintBannedControls.ts` is wired into Project Tracker's lint chain only. `CODING_STANDARDS.md:87` names `lint:banned-controls`, which the planner's `package.json` lacks, so `lint:doc-claims` is red here. FRM-003 clears the last 17 findings once FRM-010 (D-338) and FRM-001 (D-339) clear theirs.
+- **Decision:** The FRM-003 build's last step adds `"lint:banned-controls"`, with Project Tracker's command form, to `Financial Planner/package.json` and to the end of its `lint` chain. It rewrites the root `CLAUDE.md` §The Shared Lint Suite sentence and the `CODING_STANDARDS.md` macros bullet to say both modules enforce it. The chain-wiring test is `test/script/tests/bannedControlsChain.test.ts` with `data/` and `support/` siblings. The planner has no `test/script/` yet; this mirrors Project Tracker, and `lint:test-structure` accepts any `tests/` role folder.
+- **Rationale:** A linter no chain runs enforces nothing, and the claim in the shared standards becomes true for both modules.
+- **Consequences:** SPEC-01 BR-65, FUT-032, FUT-033. `lint:doc-claims` turns green in the planner.

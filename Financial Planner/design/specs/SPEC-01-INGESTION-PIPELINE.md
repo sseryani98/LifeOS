@@ -16,6 +16,8 @@
 | ---------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-02-16 | Sandro & Claude | Initial creation — workshop complete. D-87 through D-91 logged.                                                                               |
 | 2026-02-16 | Sandro & Claude | Cross-spec amendments from SPEC-14: FRM-003 multi-file upload (D-108), Import Log `skipped_count`, System Config `SIMPLEFIN_CONNECTION_DATE`. |
+| 2026-12-10 | Sandro & Claude | D-338: FRM-010 reopened — sync status renders from the `SyncStatusType` code list and a criticality column, not a hand-built ObjectStatus (§3, §4.5, BR-39 … BR-46, FUT-016 … FUT-018). D-45 stands. |
+| 2026-12-10 | Sandro & Claude | D-340 … D-345: FRM-003 reopened — the wizard is rebuilt on server-side staging rows (`ImportSession`, `ImportSessionFile`, `ImportStagingRow`) as an FPM page over `sap.fe.macros`; `parseCsvImport`, `reclassifyCsvRow`, `saveCsvImport` removed; `lint:banned-controls` chained (§3, §4.4, §6, §9, BR-18 … BR-28, BR-36, BR-37, BR-47 … BR-65, FUT-008, FUT-009, FUT-011, FUT-015, FUT-019 … FUT-033). |
 
 ---
 
@@ -23,7 +25,7 @@
 
 The ingestion pipeline is how transactions enter the system. SimpleFIN Bridge pulls daily from TD, Amex, and CIBC (INT-001). CSV import handles Scotiabank ongoing and provides backfill infrastructure shared with CNV-001 (INT-002). A shared deduplication engine (ENH-008) prevents double-counting across sources and repeat imports. FRM-003 is the wizard UI for CSV imports with batch categorization. FRM-010 manages SimpleFIN connections and account-to-card mapping.
 
-Key decisions: D-30 (SimpleFIN as V1 aggregator), D-31 (Scotia CSV), D-33 (Amex supp workaround), D-34 (broken connection detection), D-42 (ignore pending), D-87 (System Config), D-88 (two-tier dedup), D-89 (batch import UX), D-90 (CSV Format Config expansion), D-91 (Amex supp card CSV attribution).
+Key decisions: D-30 (SimpleFIN as V1 aggregator), D-31 (Scotia CSV), D-33 (Amex supp workaround), D-34 (broken connection detection), D-42 (ignore pending), D-87 (System Config), D-88 (two-tier dedup), D-89 (batch import UX), D-90 (CSV Format Config expansion), D-91 (Amex supp card CSV attribution), D-338 (FRM-010 sync status by annotation), D-340 … D-345 (FRM-003 on staging rows).
 
 ---
 
@@ -32,14 +34,19 @@ Key decisions: D-30 (SimpleFIN as V1 aggregator), D-31 (Scotia CSV), D-33 (Amex 
 | Entity              | Role                                             | DM-001 Ref | Amendment?                                                                                                                                     |
 | ------------------- | ------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Transaction         | Target for all ingested transactions             | §5.1       | —                                                                                                                                              |
-| Provider Connection | SimpleFIN credentials + health status            | §4.12      | —                                                                                                                                              |
+| Provider Connection | SimpleFIN credentials + health status            | §4.12      | Add unmanaged association `lastSyncStatusType` → Sync Status Type on `code = lastSyncStatus`; no column added or retyped (D-338)               |
+| **Sync Status Type** | **NEW** — label code list for `last_sync_status` | §4.12      | New `sap.common.CodeList`, `key code : String(20)`, display only; the enum stays (D-45, D-338)                                                  |
 | Provider Account    | Maps SimpleFIN accounts → card instances         | §4.13      | —                                                                                                                                              |
 | Card Instance       | Transaction attribution target                   | §4.4       | Add `cardholder_name` (text, optional)                                                                                                         |
 | CSV Format Config   | Issuer-specific parsing rules                    | §3.6       | Add `status_column`, `status_posted_value`, `debit_column`, `credit_column`, `cardmember_column`. Make `amount_column`/`amount_sign` optional. |
 | Vendor              | Created on-the-fly during CSV review             | §4.8       | —                                                                                                                                              |
 | Alert               | Connection errors, stale data, unmapped accounts | §6.1       | —                                                                                                                                              |
 | **System Config**   | **NEW** — TVARVC-style runtime parameters        | —          | New entity (D-87)                                                                                                                              |
-| **Import Log**      | **NEW** — CSV import history                     | —          | New entity (D-89)                                                                                                                              |
+| **Import Log**      | **NEW** — CSV import history                     | —          | New entity (D-89). Still one row per save, written by `save` (D-340)                                                                          |
+| **Import Session** | **NEW** — one CSV import, open or saved, per card | §5.12 | New entity; `files` and `rows` are compositions (D-340, D-342) |
+| **Import Session File** | **NEW** — an uploaded file and its content | §5.13 | New entity (D-340) |
+| **Import Staging Row** | **NEW** — one parsed row under review | §5.14 | New entity (D-340, D-343) |
+| **Import Session State Type**, **Import Bucket Type**, **Duplicate Decision Type** | **NEW** — label code lists for the three new enums | §5.12, §5.14 | `sap.common.CodeList`, `key code : String(20)`, display only; the enums stay (D-340) |
 
 ### System Config (NEW — D-87)
 
@@ -201,58 +208,91 @@ Actual CSV samples: `design/actual-csvs/`
 
 ### 4.4 FRM-003 — CSV Import Wizard [Form]
 
-**Type:** Freestyle SAPUI5 Wizard (`sap.m.Wizard`). TransactionService.
+**Type:** ~~Freestyle SAPUI5 Wizard (`sap.m.Wizard`).~~ FPM custom page over `sap.fe.macros`, keeping the three-step `sap.m.Wizard` (D-341). TransactionService. The review lives in persisted staging rows (D-340), so an unfinished import survives a reload (D-342). Rewritten 2026-12-10: the client JSON model, `ReviewState` and `ClearPropagation` are gone.
+
+**App shape:** `Component` extends `sap.fe.core.AppComponent`. The manifest's one route keeps name `CsvImportWizard` and pattern `CsvImport:?query:`; its target is `sap.fe.core.fpm` with `viewName` `com.financialplanner.csvimportwizard.view.CsvImportWizard` and `contextPath` `/ImportSessions`. The controller extends `BasePageController`. The shell's `CSV_IMPORT` entry (`app/shell/constants.ts`) mounts the app by component, route and hash, as it mounts the FPM `connection-manager`, so the shell does not change. `view/App.view.xml` goes. Annotations live in `app/csv-import-wizard/annotations/`, loaded by `app/csv-import-wizard/index.cds`.
 
 **Step 1 — Upload & Select Card:**
 
-- Drag-and-drop or file picker (`.csv` only)
-- Card selector: dropdown of non-closed card instances
-- Auto-resolves CSV Format Config from card's issuer; warning if unrecognized
+| Element | Control | Behaviour |
+| ------- | ------- | --------- |
+| Card table | `macros:Table` over `CardInstances`, `@UI.LineItem#ImportCards`, single selection | Cards whose `lifecycleState` ≠ `Closed`, main and supplementary. Columns: Card (`marketCard_ID`, text = market card name) 40%, Cardholder (`cardholderName`) 40%, Import (Criticality DataField over `openImportState`: "In Progress" at criticality 2 when the card has an open session, empty otherwise) 20% |
+| Drop zone + file picker | `sap.ui.unified.FileUploader` (`multiple`, `.csv`) inside the drop zone | Files for the selected card only (D-108), read as text in the browser (BR-38) |
+| Parse & Review | `Button` | Enabled with ≥1 file and a selected card. Calls `startCsvImport`, binds the page to the returned session and opens Step 2 |
 
-**Step 2 — Review:**
+Selecting a card whose `openImportState` is `open` opens the Resume / Discard dialog (BR-53).
 
-Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
+**Step 2 — Review:** an `IconTabBar` with three tabs, **New** | **Potential Duplicates** | **Excluded**, whose badges are the session's `newCount`, `duplicateCount` and `excludedCount`. Each tab holds one `macros:Table` over the session's `newRows`, `duplicateRows` or `excludedRows` (BR-47), with the table standards of BR-62.
 
-**New Tab Columns:**
+**New Table** (`@UI.LineItem#New`):
 
-| Column                | Source             | Editable       | Notes                                                   |
-| --------------------- | ------------------ | -------------- | ------------------------------------------------------- |
-| Date                  | Parsed             | Yes            |                                                         |
-| Description           | `raw_description`  | Yes            |                                                         |
-| Amount                | Parsed             | Yes            |                                                         |
-| Vendor                | ENH-001 suggestion | Yes            | Fuzzy search value help (fuse.js). On-the-fly creation. |
-| Purchase Type/Subtype | ENH-001 suggestion | Yes            | Dropdown. On-the-fly creation.                          |
-| Earning Category      | ENH-001 suggestion | Yes            | Dropdown. On-the-fly creation.                          |
-| Earning Yield         | Computed           | No             | `amount × multiplier × CPP / 100`                       |
-| Card                  | Cardmember match   | Yes (dropdown) | Only shown when card has supplementary cards            |
+| Column | Source | Editable | Rendering |
+| ------ | ------ | -------- | --------- |
+| Date | `postedAt` | Yes | Custom column, `Input` |
+| Description | `rawDescription` | Yes | Custom column, `Input` |
+| Amount | `amount` | Yes | Custom column, `Input`, end-aligned |
+| Vendor | `vendor_ID`, pre-filled from the ENH-001 suggestion | Yes | Custom column, `ComboBox` over `/Vendors` |
+| Purchase Type | `purchaseType_ID`, pre-filled | Yes | Custom column, `ComboBox` over `/PurchaseTypes` |
+| Earning Category | `earningCategory_ID`, pre-filled | Yes | Custom column, `ComboBox` over `/EarningCategories` |
+| Card | `cardInstance_ID`, from the cardmember match | Yes | Custom column `cardColumn`, `ComboBox` over the session's `attributionCards`; shown only when `showCardColumn` (BR-63) |
+| Clear · Clear All Matching · Undo | Bound actions | — | Inline `DataFieldForAction`s, 34% / 33% / 33% |
+| ~~Earning Yield~~ | ~~Computed~~ | ~~No~~ | Dropped until W1-S4 (D-344, BR-25) |
 
-**Batch Categorization Workflow:**
+Every editor is read-only on a cleared row. The table toolbar carries Apply to Selected, New Vendor, New Purchase Type and New Earning Category (`mtable:Action`s). Above the table sit `macros:Field`s for `clearedCount`, `newCount` and `clearedAmount`, and a `ProgressIndicator` bound to `progressPercent`.
 
-| Action                   | Behavior                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| **Clear**                | Confirms row (read-only). Propagates vendor, PT/subtype, EC to all uncleared rows with same `raw_description`. |
-| **Clear All Matching**   | Bulk-confirms all pre-filled rows with same `raw_description`.                                                 |
-| **Undo Clear**           | Reverts row + all values it propagated.                                                                        |
-| **Multi-select Apply**   | Apply same vendor/categories to multiple selected rows.                                                        |
-| **Import Uncategorized** | Clear without vendor/categories → imports as `uncategorized`.                                                  |
+**Batch Categorization Workflow** (server-side, D-343):
 
-**Sort/Group:** By `raw_description` to cluster identical descriptions.
+| Action | Behavior |
+| ------ | -------- |
+| **Clear** | `clear`: confirms the row (read-only). Propagates vendor, PT/subtype and EC to the session's uncleared New rows with the same `raw_description` that carry none of the three (BR-54). |
+| **Clear All Matching** | `clearMatching`: clears every uncleared New row with the same `raw_description` that carries any of the three (BR-22). |
+| **Undo Clear** | `undoClear`: reopens the row and reverts each row its Clear filled, unless that row changed since (BR-55). |
+| **Multi-select Apply** | `applyCsvCategorization`: copies the first selected row's three values onto the other selected rows (BR-58). |
+| **Import Uncategorized** | Clear a row with none of the three set → imports as `uncategorized`. |
+| **Edit** | A PATCH of date, description, amount or card re-runs ENH-008 and ENH-001 for the row (BR-57). |
 
-**Running Totals (cleared rows only):** Total amount, total points, total points value, overall yield.
+**Sort/Group:** By `raw_description` on all three review tables, to cluster identical descriptions (BR-62).
 
-**Progress Indicator:** "{N} of {total} cleared"
+**Running Totals (cleared rows only):** Total amount (`clearedAmount`). ~~Total points, total points value, overall yield.~~ Deferred to W1-S4 (D-344).
 
-**Potential Duplicates Tab:** Side-by-side (CSV row vs existing). Actions: Skip or Import Anyway.
+**Progress Indicator:** "{N} of {total} cleared": `clearedCount` of `newCount`, and the `ProgressIndicator` at `progressPercent` (BR-64).
 
-**Excluded Tab:** Parse-error rows with erroneous field in error state. User edits to fix → row moves to New.
+**Potential Duplicates Table** (`@UI.LineItem#Duplicate`), side by side:
+
+| Column | Source | Width |
+| ------ | ------ | ----- |
+| CSV Date | `postedAt` | 9% |
+| CSV Description | `rawDescription` | 16% |
+| CSV Amount | `amount` | 9% |
+| Existing Date | `matchedPostedAt` | 9% |
+| Existing Description | `matchedRawDescription` | 16% |
+| Existing Amount | `matchedAmount` | 9% |
+| Decision | `duplicateDecision`, Criticality DataField: Undecided (2) · Skip (0) · Import Anyway (3) | 14% |
+| Skip · Import Anyway · Move to New | Inline `DataFieldForAction`s | 6% each |
+
+**Excluded Table** (`@UI.LineItem#Excluded`): Row (`sourceRowNumber`) 8%, File (`fileName`) 17%, Field (`errorField`, Criticality DataField at `errorCriticality` = 1) 10%, Raw Cells (`rawLine`) 45%, Move to New (inline action) 20%; plus a Corrected Value custom column (`correctedValue`, `Input`). Correcting the value and pressing Move to New re-decodes the row; a row that now parses moves to New or Potential Duplicates (BR-59).
 
 **Step 3 — Confirm & Save:**
 
-- Summary: new count, duplicates skipped, excluded count
-- Save imports cleared rows from New + overridden duplicates only
-- Post-import summary: transaction count, top vendor, new vendors created, earning yield, total amount
+- Four `macros:Field`s over the session: To Import (`toImportCount`: cleared New rows plus Import Anyway duplicates), Duplicates Skipped (`duplicatesSkippedCount`), Excluded (`excludedCount`), Skipped (pending) (`pendingSkippedCount`, the status-filtered rows) (BR-64)
+- Save Import calls `save`; it is refused while any duplicate is undecided (BR-60)
+- Post-import summary (`MessageStrip`): transaction count, total amount, top vendor, new vendors (BR-37)
 
-**Import History:** Viewable from FRM-003. Records: date, file name, card, transaction count, total amount.
+**Import History:** ~~Viewable from FRM-003. Records: date, file name, card, transaction count, total amount.~~ Not shown in FRM-003 (D-344); `save` still writes one Import Log row (BR-36).
+
+**Server contract** (TransactionService, Facade/Service/DataService/Validator/Mapper per the shared handler pattern):
+
+| Operation | Binding | Parameters | Returns | Side effects | Errors |
+| --------- | ------- | ---------- | ------- | ------------ | ------ |
+| `startCsvImport` | Unbound | `cardInstance_ID: UUID @mandatory`, `files: many CsvImportFile` (`fileName: String`, `fileContent: LargeString`) | `ImportSessions` | None; the page binds to the returned session | `csv.cardRequired`, `csv.fileRequired` (400); `ingestion.csv.noFormatConfig`, `ingestion.csv.sessionOpen` (409) |
+| PATCH `ImportStagingRows` | Entity | BR-56's writable elements | The row | `#Reevaluate` (BR-57) | `ingestion.csv.rowNotEditable` (409); `csv.rowDateRequired`, `csv.rowAmountInvalid`, `csv.rowDescriptionRequired`, `csv.rowCardRequired` (400) |
+| `clear`, `undoClear`, `clearMatching`, `skip`, `importAnyway` | `ImportStagingRows` | — | — | `in/session` and its three row navigations | `ingestion.csv.actionNotAvailable` (409) |
+| `moveToNew` | `ImportStagingRows` | — (an Excluded row's stored `correctedValue`) | — | Same | `ingestion.csv.actionNotAvailable` (409); `csv.correctionRequired`, `ingestion.csv.parseErrorDate`, `ingestion.csv.parseErrorAmount` (400, target `correctedValue`) |
+| `applyCsvCategorization` | Unbound | `sourceRow_ID: UUID @mandatory`, `targetRow_IDs: many UUID` | — | None (unbound); the model service refreshes the session binding | `ingestion.csv.applyNeedsTwoRows` (400); `ingestion.csv.actionNotAvailable` (409) |
+| `discard` | `ImportSessions` | — | — | None; the page returns to Step 1 | `ingestion.csv.sessionNotOpen` (409) |
+| `save` | `ImportSessions` | — | `CsvImportSummary` | `in` | `ingestion.csv.sessionNotOpen`, `ingestion.csv.undecidedDuplicates` (409); `csv.noRowsToSave` (400) |
+
+`wrapHandler` failure keys: `ingestion.csv.parseFailed` for `startCsvImport`, `ingestion.csv.saveFailed` for `save`, `ingestion.csv.reviewFailed` for every other operation.
 
 ### 4.5 FRM-010 — SimpleFIN Connection Manager [Form]
 
@@ -262,13 +302,13 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 
 **Connection List:**
 
-| Column        | Type         | Notes                                               |
-| ------------- | ------------ | --------------------------------------------------- |
-| Display Name  | text         |                                                     |
-| Last Sync     | timestamp    |                                                     |
-| Status        | ObjectStatus | success (green) / error (red) / never_synced (grey) |
-| Error Message | text         | Shown when status = error                           |
-| Active        | toggle       |                                                     |
+| Column        | Type                                  | Width | Notes                                                                                     |
+| ------------- | ------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| Display Name  | text                                  | 30%   |                                                                                           |
+| Last Sync     | timestamp                             | 20%   |                                                                                           |
+| Status        | annotation DataField with Criticality | 15%   | Text from Sync Status Type: Connected (3) / Error (1) / Never Synced (0, no icon) — D-338 |
+| Error Message | text                                  | 35%   | Shown when status = error                                                                 |
+| Active        | toggle                                | —     | Custom Switch column, last                                                                |
 
 **Provider Account List:**
 
@@ -331,20 +371,39 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 
 | Rule  | Description                                                                            |
 | ----- | -------------------------------------------------------------------------------------- |
-| BR-18 | Step 1 requires file + card selection.                                                 |
-| BR-19 | Three tabs: New, Potential Duplicates, Excluded. Badge counts on labels.               |
-| BR-20 | New tab pre-populates vendor, PT/subtype, EC from ENH-001 matching.                    |
-| BR-21 | Clear propagates vendor, PT/subtype, EC to uncleared rows with same `raw_description`. |
-| BR-22 | "Clear All Matching" bulk-confirms pre-filled rows with same `raw_description`.        |
-| BR-23 | Undo clear reverts row + all propagated values.                                        |
-| BR-24 | Only cleared rows submitted on Save.                                                   |
-| BR-25 | Earning yield per row. Running totals (cleared): amount, points, value, yield.         |
-| BR-26 | On-the-fly creation via value help: Vendors, Purchase Types, Earning Categories.       |
-| BR-27 | Multi-select: apply same vendor/categories to multiple rows.                           |
-| BR-28 | Potential Duplicates: side-by-side, Skip or Import Anyway.                             |
-| BR-36 | Import history log: date, file name, card, count, total amount.                        |
-| BR-37 | Post-import summary: count, top vendor, new vendors, yield, total.                     |
+| BR-18 | Step 1 requires file + card selection. The card is picked in the Step 1 card table (BR-61, D-341). |
+| BR-19 | Three tabs: New, Potential Duplicates, Excluded. Badge counts on labels, from the session (BR-64). |
+| BR-20 | New tab pre-populates vendor, PT/subtype, EC from ENH-001 matching, server-side at `startCsvImport` and on re-evaluation (BR-52, BR-57). |
+| BR-21 | Clear propagates vendor, PT/subtype, EC to uncleared rows with same `raw_description` that carry none of the three, server-side (BR-54, D-343). |
+| BR-22 | "Clear All Matching" bulk-confirms pre-filled rows with same `raw_description`: `clearMatching` (an uncleared New row, else 409 `ingestion.csv.actionNotAvailable`) clears every uncleared New row of the session with that `rawDescription` that carries a vendor, PT or EC (D-343). |
+| BR-23 | Undo clear reverts row + all propagated values, server-side (BR-55, D-343). |
+| BR-24 | Only cleared rows submitted on Save, plus the Import Anyway duplicates (BR-60). |
+| BR-25 | ~~Earning yield per row. Running totals (cleared): amount, points, value, yield.~~ Running total (cleared): amount. Earning yield per row and the points, value and yield totals are deferred to W1-S4 (D-344). |
+| BR-26 | On-the-fly creation via value help: Vendors, Purchase Types, Earning Categories. New Vendor, New Purchase Type and New Earning Category buttons on the New table open one custom create dialog; Purchase Type takes Name and Category, because `PurchaseType.category` is mandatory (D-344). |
+| BR-27 | Multi-select: apply same vendor/categories to multiple rows, through `applyCsvCategorization` (BR-58). |
+| BR-28 | Potential Duplicates: side-by-side, Skip or Import Anyway, or Move to New; Save waits until every one is decided (BR-59, BR-60). |
+| BR-36 | Import history log: date, file name, card, count, total amount. Written by `save`; no history view in FRM-003 (D-344). |
+| BR-37 | Post-import summary: count, top vendor, new vendors, ~~yield,~~ total (yield deferred to W1-S4, D-344). New vendors are the names of vendors assigned to imported rows whose `createdAt` is at or after the session's `createdAt`; `CsvImportSummary` gains `newVendorNames : many String`. |
 | BR-38 | Drag-and-drop upload alongside file picker.                                            |
+| BR-47 | Staging entities `ImportSession`, `ImportSessionFile` and `ImportStagingRow` in `db/ingestion/schema.cds`, elements per DM-001 §5.12 … §5.14: `cuid, managed`, no `@odata.draft.enabled` (D-340). `ImportSession.files` and `ImportSession.rows` are compositions, so deleting a session deletes its files and rows. `ImportSession` navigations: `newRows`, `duplicateRows`, `excludedRows` (`rows` whose `bucket` is `'new'`, `'duplicate'` or `'excluded'`) and `attributionCards` (the session's card and every card whose `parentCardInstance` is it, one `or` on-condition). |
+| BR-48 | Enums in `db/common/enums.cds`: `ImportSessionState` (`open` · `saved`), `ImportBucket` (`new` · `duplicate` · `excluded`), `DuplicateDecision` (`undecided` · `skip` · `import`). Label code lists (`sap.common.CodeList`, `key code : String(20)`) in `db/reference/schema.cds`, seeded by `db/data/com.financialplanner-<Name>.csv` with exactly: `ImportSessionStateType` `open,In Progress` · `saved,Saved`; `ImportBucketType` `new,New` · `duplicate,Potential Duplicate` · `excluded,Excluded`; `DuplicateDecisionType` `undecided,Undecided` · `skip,Skip` · `import,Import Anyway`. Each is joined by an unmanaged association on `code` (`stateType`, `bucketType`, `duplicateDecisionType`), as `Transaction.categorizationStatusType` is (defects D-036, D-051). |
+| BR-49 | `srv/transaction/entities.cds` exposes: `ImportSessions`, where only `wizardStep` is writable (`@assert.range: [1, 3]`), and which OData cannot insert or delete; `ImportSessionFiles` `@readonly`, without `fileContent`; `ImportStagingRows`, which OData cannot insert or delete and where only BR-56's elements are writable; and `ImportSessionStateTypes`, `ImportBucketTypes`, `DuplicateDecisionTypes`, `PurchaseCategories` as `@readonly` projections. |
+| BR-50 | Calculated in `srv/transaction/calculations.cds` (scalar subqueries, never stored). `ImportSessions`: `newCount`; `clearedCount` (New and `isCleared`); `clearedAmount` (sum of those rows' `amount`, 0 when none); `progressPercent` (`round(clearedCount × 100 ÷ newCount)`, 0 when `newCount` = 0); `duplicateCount`; `undecidedDuplicateCount`; `duplicatesSkippedCount` (decision `skip`); `excludedCount`; `toImportCount` (`clearedCount` + duplicates with decision `import`); `pendingSkippedCount` (sum of the files' `skippedCount`). `ImportStagingRows`: `bucketCriticality` (new 3 · duplicate 2 · excluded 1), `duplicateDecisionCriticality` (undecided 2 · skip 0 · import 3), `errorCriticality` = 1, `matchedPostedAt`, `matchedRawDescription`, `matchedAmount` (from `matchedTransaction`), `fileName` (from `file`), and the action guards `canClear` (New, not cleared), `canUndoClear` (New, cleared), `canDecide` (duplicate), `canMoveToNew` (duplicate or excluded). `CardInstances`: `openImportState` (`'open'` when an `open` session exists for the card, else null), `openImportCriticality` (2 when open, else 0), and `openImportStateType` to `ImportSessionStateTypes` for its text. |
+| BR-51 | Removed: the OData actions `parseCsvImport`, `reclassifyCsvRow`, `saveCsvImport`; the types `CsvParseResult`, `CsvClassifiedRow`, `CsvExcludedRow`, `CsvSaveRow`; the `req`-taking entry points `CsvImportService.parse`, `CsvImportService.reclassify`, `CsvImportSaveService.save`; `CsvImportFacade`, `CsvImportSaveValidator`; the message `csv.rowNumberInvalid`. Kept: `CsvImportService.parseFile(request)` unchanged for CNV-001, the corrected-row re-decode (made public for `moveToNew`), and `CsvImportSaveService.writeImport`. |
+| BR-52 | `startCsvImport(cardInstance_ID, files)` refuses: no card (`csv.cardRequired`) or no file (`csv.fileRequired`), 400; a card with an `open` session (`ingestion.csv.sessionOpen`), 409; a card whose issuer has no CSV Format Config (`ingestion.csv.noFormatConfig`), 409, creating nothing (BR-10). Otherwise, in one transaction, it creates: an `open` session at `wizardStep` 2; one `ImportSessionFile` per file (`fileName`, `fileContent`, `formatConfigName`, `parsedRowCount`, `skippedCount` from `parseFile`); and one row per parsed row. `new` and `potential_duplicate` rows become `new` and `duplicate` (with `matchedTransaction` and decision `undecided`). They carry the parsed fields, the suggestion and its confidence, and vendor, PT and EC equal to the suggestion, with every user-set flag false. Parse failures become `excluded` rows with `errorField`, `errorMessageKey`, `errorValue`, `correctedValue` = `errorValue` and `rawLine` = the cells joined ", ". `sourceRowNumber` is the line in its own file. `showCardColumn` follows BR-63. Returns the session. |
+| BR-53 | One `open` session per card. Selecting a card whose `openImportState` is `open` opens a custom Resume / Discard dialog (`DialogManager`). Resume binds the page to that session and opens its `wizardStep`. Discard calls `discard`, which deletes the session, its files and its rows (D-342), then Step 1 continues. There is no expiry. The page PATCHes `wizardStep` on every step change. |
+| BR-54 | `clear` takes an uncleared New row (else 409 `ingestion.csv.actionNotAvailable`) and sets `isCleared`. If the row has a vendor, PT or EC, every other uncleared New row of the session with the same `rawDescription` (exact; trimmed at parse, BR-13) and none of the three gets: the row's three values; all three user-set flags true; `filledBy` = the row; and `priorVendorUserSet`, `priorPurchaseTypeUserSet`, `priorEarningCategoryUserSet` = its flags before the fill. |
+| BR-55 | `undoClear` takes a cleared New row (else 409) and clears `isCleared`. Each row with `filledBy` = this row that is uncleared and still holds this row's three values gets null values and its prior flags back. Every row it filled loses `filledBy` and its prior flags. |
+| BR-56 | PATCH on `ImportStagingRows` may write `postedAt`, `amount`, `rawDescription`, `cardInstance_ID`, `vendor_ID`, `purchaseType_ID` and `earningCategory_ID` on an uncleared New row, and `correctedValue` on an Excluded row, in an `open` session. Anything else is refused, 409 `ingestion.csv.rowNotEditable`. A null `postedAt`, `amount`, `rawDescription` or `cardInstance_ID` is refused, 400, with `csv.rowDateRequired`, `csv.rowAmountInvalid`, `csv.rowDescriptionRequired` or `csv.rowCardRequired`. Writing `vendor_ID`, `purchaseType_ID` or `earningCategory_ID` sets that value's user-set flag (D-343). |
+| BR-57 | A PATCH that changes `postedAt`, `amount`, `rawDescription` or `cardInstance_ID` re-runs ENH-008 (BR-16) and ENH-001 for that row in the same request. A match moves it to `duplicate`, with `matchedTransaction` set and decision `undecided`; no match keeps it `new`. The suggestion and its confidence are replaced. Each of vendor, PT and EC whose flag is false takes the new suggestion (null when none); a flagged value is never touched. `@Common.SideEffects #Reevaluate` on those four sources re-reads the row's bucket, suggestion and three values, and also `session`, `session/newRows` and `session/duplicateRows`. |
+| BR-58 | `applyCsvCategorization(sourceRow_ID, targetRow_IDs)`: the page refuses fewer than two selected rows with `msgSelectAtLeastTwo` before calling. The action refuses an empty `targetRow_IDs` (`ingestion.csv.applyNeedsTwoRows`, 400), and any target that is not an uncleared New row of the source's `open` session (`ingestion.csv.actionNotAvailable`, 409). In one transaction it copies the source's vendor, PT and EC, nulls included, onto every target and sets the targets' three flags. |
+| BR-59 | `skip` and `importAnyway` take a `duplicate` row (else 409) and set its decision to `skip` or `import`; either can be pressed again to change it. `moveToNew` on a `duplicate` row sets bucket `new`, decision `undecided` and `isCleared` false; the row is then categorised and cleared like any New row. On an `excluded` row, `moveToNew` re-decodes the file line with `correctedValue` in the failed cell. An empty value is refused (`csv.correctionRequired`); a value that still does not parse is refused with `ingestion.csv.parseErrorDate` or `ingestion.csv.parseErrorAmount`, targeting `correctedValue`, and the row stays Excluded. On success the decoded fields fill the row, and BR-57's re-run places it in `new` or `duplicate`. |
+| BR-60 | `save` takes an `open` session (else 409 `ingestion.csv.sessionNotOpen`). It is refused, 409 `ingestion.csv.undecidedDuplicates` naming `undecidedDuplicateCount`, while any duplicate is `undecided` (D-343), and refused, 400 `csv.noRowsToSave`, when `toImportCount` is 0. Otherwise, in one transaction: cleared New rows and `import` duplicates become Transactions through `CsvImportSaveMapper.toTransactionInsert` (source `csv`, status as today); one Import Log row is written (card = the session's card, `fileName` = the files' names joined ", " in upload order, `transactionCount`, `totalAmount`, `skippedCount` = `pendingSkippedCount`); the session's rows and files are deleted; `state` becomes `saved` and `importLog` is set. Any failure rolls all of it back and leaves the session open. Returns `CsvImportSummary` (BR-37). |
+| BR-61 | The page follows §4.4: `macros:Table`s over `@UI.LineItem#ImportCards`, `#New`, `#Duplicate` and `#Excluded`. Row actions are inline `UI.DataFieldForAction`s with `@Core.OperationAvailable` paths (`in/canClear` for `clear` and `clearMatching`, `in/canUndoClear`, `in/canDecide` for `skip` and `importAnyway`, `in/canMoveToNew`), and `@Common.SideEffects` targeting `in/session`, `in/session/newRows`, `in/session/duplicateRows` and `in/session/excludedRows`. Editors are `Input` and `ComboBox` in `mtable:Column` custom columns only, bound to the row and PATCHing through the page's `$auto` group. Statuses are Criticality DataFields, and read-only values are annotation columns or `macros:Field`. The create dialog (BR-26), the Resume / Discard dialog and confirmations are custom dialogs through `DialogManager`; the Purchase Type Category is a `ComboBox` over `/PurchaseCategories`. |
+| BR-62 | Each of the four tables shows a title with its row count, a search field, and personalization of columns, sort and group. The three review tables' `PresentationVariant` sorts by `rawDescription` ascending and groups by it; the card table sorts by card. Annotation columns carry `@HTML5.CssDefaults` widths totalling 100% per LineItem (§4.4); custom columns carry rem widths. `ID`, the `managed` fields, the flags, the guards and the criticality columns are `@UI.Hidden`. `ImportStagingRows` `SelectionFields`: `postedAt`, `rawDescription`, `amount`. |
+| BR-63 | `showCardColumn` is true when the session's card has at least one supplementary card and its issuer's CSV Format Config sets `cardmemberColumn` (D-91); `startCsvImport` sets it. A logic class shows or hides the New table's `cardColumn` through the macros Table API: `getPresentationVariant()`, then `setPresentationVariant()` with the Card entry kept in or removed from `Content`; an entry left out is applied hidden. The API is present at 1.136.16 (D-341). The Card `ComboBox` lists `session/attributionCards`: the card and its supplementary cards. The default stays BR-33's cardmember match. |
+| BR-64 | Counts come from the session (BR-50) and refresh through side effects. Tab badges: `newCount`, `duplicateCount`, `excludedCount`. Above the New table: `macros:Field`s for `clearedCount`, `newCount` and `clearedAmount`, and a `ProgressIndicator` at `progressPercent`. Step 3: four `macros:Field`s, To Import (`toImportCount`), Duplicates Skipped (`duplicatesSkippedCount`), Excluded (`excludedCount`) and Skipped (pending) (`pendingSkippedCount`). `ImportLog.skippedCount` keeps its SPEC-14 meaning, the status-filtered rows; no Import Log column is added. |
+| BR-65 | The page holds no `sap.m.Table`, `ObjectStatus`, `ObjectNumber`, or `Text` bound to a data value. With Project Tracker `UI5-CARVEOUTS` built and no approvals register present, `lintBannedControls.ts` reports 0 findings for the whole module. The build's last step adds `"lint:banned-controls": "tsx \"../Standards (Technical + Linting)/scripts/lintBannedControls.ts\""` to `Financial Planner/package.json` and `npm run lint:banned-controls` to the end of its `lint` chain (D-345). |
 
 ### FRM-010 — SimpleFIN Connection Manager
 
@@ -354,6 +413,14 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 | BR-30 | Card mapping dropdown on Provider Account. Update triggers BR-07 backfill. |
 | BR-31 | Sync Now: immediate sync, same retry logic as scheduled (BR-03).           |
 | BR-32 | Deactivated connections skipped during daily sync.                         |
+| BR-39 | `lastSyncStatus` stays the `LastSyncStatus` enum column. No column is renamed or retyped and no ingestion code changes (D-45, D-338). |
+| BR-40 | Code list `SyncStatusType` (`sap.common.CodeList`, `key code : String(20)`) in `db/reference/schema.cds`, seeded by `db/data/com.financialplanner-SyncStatusType.csv` with exactly `success,Connected` · `error,Error` · `never_synced,Never Synced`. |
+| BR-41 | `ProviderConnection` gains the unmanaged association `lastSyncStatusType : Association to SyncStatusType on lastSyncStatusType.code = lastSyncStatus`. |
+| BR-42 | `AdminService` exposes `SyncStatusTypes` as a `@readonly` projection. New `srv/admin/calculations.cds`, loaded from `srv/admin-service.cds`, extends the `ProviderConnections` projection with `lastSyncStatusCriticality : Integer` = `case lastSyncStatus when 'success' then 3 when 'error' then 1 else 0 end`, never null. |
+| BR-43 | In `app/connection-manager/annotations/connections.cds`: `lastSyncStatus` gets `@Common: { Text: lastSyncStatusType.name, TextArrangement: #TextOnly }`; `SyncStatusTypes.code` gets `@UI.Hidden` and `@Common: { Text: name, TextArrangement: #TextOnly }`; `lastSyncStatusCriticality` is `@UI.Hidden`; the `LineItem` gains a `UI.DataField` for `lastSyncStatus` with `Criticality: lastSyncStatusCriticality`, third. Order and widths: Display Name 30%, Last Sync 20%, Status 15%, Error Message 35% (sum 100%); the Active custom Switch column stays last. |
+| BR-44 | Deleted: the `statusColumn` custom column, `model/formatter.ts`, `SYNC_STATUS` in `model/constants.ts`, and the i18n keys `colStatus`, `statusSuccess`, `statusError`, `statusNeverSynced`; with them `test/unit/formatter.qunit.ts`, its import in `test/unit/unitTests.qunit.ts`, `formatStatusTextKey` in `test/support/connectionFakes.ts` and `SYNC_STATUS_CODE` in `test/data/constants.ts`. The journey's pinned column order (`CONNECTIONS_COLUMNS`) follows BR-43. |
+| BR-45 | The status icon is FE's criticality icon; Never Synced (criticality 0) shows no icon instead of the grey one. Accepted UX change (Sandro, 2026-12-10). |
+| BR-46 | `ConnectionManager.view.xml` holds no `sap.m.ObjectStatus`. With Project Tracker `UI5-CARVEOUTS` built, `lintBannedControls.ts` reports no finding in `app/connection-manager/`: its two `Switch`es and one `ComboBox` sit in `macros:Table` custom columns. |
 
 ---
 
@@ -366,9 +433,18 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 | No sync for N days                     | `stale_data` alert                                   | `ingestion.simplefin.staleData`       |
 | Unrecognized SimpleFIN account         | Auto-create + `unmapped_account` alert               | `ingestion.simplefin.unmappedAccount` |
 | Access token invalid                   | `connection_error` alert, prompt re-setup            | `ingestion.simplefin.invalidToken`    |
-| No CSV Format Config for issuer        | Warning, import blocked                              | `ingestion.csv.noFormatConfig`        |
-| CSV row parse failure                  | Row to Excluded tab, field in error state            | `ingestion.csv.parseError`            |
+| No CSV Format Config for issuer        | Warning, import blocked: `startCsvImport` refused (409), no session created (D-340) | `ingestion.csv.noFormatConfig`        |
+| CSV row parse failure                  | Row to Excluded tab, field in error state            | ~~`ingestion.csv.parseError`~~ `ingestion.csv.parseErrorDate`, `ingestion.csv.parseErrorAmount` (the keys in `messages.properties`) |
 | CSV file empty or unreadable           | Error message, import aborted                        | `ingestion.csv.invalidFile`           |
+| Card already has an open import | `startCsvImport` refused (409) | `ingestion.csv.sessionOpen` |
+| Import already saved | `save`, `discard` or a PATCH refused (409) | `ingestion.csv.sessionNotOpen` |
+| Row action on a row in the wrong bucket or state | Refused (409); FE also disables the action through `Core.OperationAvailable` | `ingestion.csv.actionNotAvailable` |
+| PATCH of a non-editable row or element | Refused (409) | `ingestion.csv.rowNotEditable` |
+| Save with undecided potential duplicates | Refused (409), names how many remain | `ingestion.csv.undecidedDuplicates` |
+| Save with nothing to import | Refused (400) | `csv.noRowsToSave` |
+| Apply to Selected with fewer than two rows | Page warning before the call; the action refuses an empty target list (400) | `msgSelectAtLeastTwo` (app), `ingestion.csv.applyNeedsTwoRows` |
+| Excluded correction empty | `moveToNew` refused (400) | `csv.correctionRequired` |
+| Unexpected failure in a staging operation | `wrapHandler` 500 | `ingestion.csv.parseFailed` (start), `ingestion.csv.saveFailed` (save), `ingestion.csv.reviewFailed` (others) |
 
 ---
 
@@ -544,6 +620,7 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 - Progress showed "20 of 20 cleared"
 - Post-import summary displayed
 - Import log entry created
+- The session is `saved` with `importLog` set; its staging rows and files are gone (BR-60, D-342)
 
 ---
 
@@ -564,6 +641,7 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 **Expected Result:**
 
 - 11 transactions created (10 new + 1 override)
+- Step 3 showed Duplicates Skipped 4 (BR-64)
 
 ---
 
@@ -595,15 +673,18 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 **Preconditions:**
 
 - CSV with 8 rows, 5 share `raw_description` "AMZN MKTP US"
+- Journey tier: the open session is seeded (D-343)
 
 **Steps:**
 
 1. Categorize first Amazon row: Vendor=Amazon, PT=Shopping, EC=Online Shopping
 2. Clear → 4 matching rows auto-fill
-3. Undo clear
+3. Reload the page and Resume the import
+4. Undo clear
 
 **Expected Result:**
 
+- After the reload the first row is still cleared and the 4 rows still filled
 - First row reverts to uncleared, editable
 - 4 propagated rows revert to pre-propagation state
 
@@ -690,6 +771,397 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 **Expected Result:**
 
 - Transactions attributed to correct card instances per cardmember
+- Each row's Card dropdown listed Amex Cobalt and its two supplementary cards only (BR-63)
+
+---
+
+### FUT-016: Sync status label and criticality served by AdminService
+
+**Covers:** FRM-010
+
+**Preconditions:**
+
+- Three Provider Connections, one each with `lastSyncStatus` = `success`, `error`, `never_synced` (OData integration tier, `cds.test` + SQLite)
+
+**Steps:**
+
+1. Read `ProviderConnections` with `$expand=lastSyncStatusType`
+2. Read `$metadata`
+
+**Expected Result:**
+
+- `lastSyncStatusCriticality` is 3 / 1 / 0 for `success` / `error` / `never_synced`
+- `lastSyncStatusType/name` is Connected / Error / Never Synced respectively
+- `$metadata` carries `Common.Text` → `lastSyncStatusType/name` on `lastSyncStatus`, and `Common.Text` → `name` on `SyncStatusTypes/code` (contract assertions, as `test/integration/transaction/tests/transactionActions.test.ts` makes for categorization status)
+
+---
+
+### FUT-017: Connections table renders status from annotations
+
+**Covers:** FRM-010
+
+**Preconditions:**
+
+- A never-synced Provider Connection in the journey seed. `test/journey/data/` holds no `ProviderConnection` rows today, so the story adds `test/journey/data/com.financialplanner-ProviderConnection.csv` with one row, `lastSyncStatus = never_synced`
+
+**Steps:**
+
+1. Open Connection Manager through the shell (the existing OPA5 journey)
+
+**Expected Result:**
+
+- The connections table columns read, in order: Display Name, Last Sync, Status, Error Message, Active (BR-43)
+- The never-synced connection's Status cell reads "Never Synced"
+
+---
+
+### FUT-018: No banned control left in Connection Manager
+
+**Covers:** FRM-010
+
+**Preconditions:**
+
+- Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built, so `macros:Table` custom-column inputs are exempt
+
+**Steps:**
+
+1. Run `lintBannedControls.ts` from `Financial Planner/`
+
+**Expected Result:**
+
+- No finding under `app/connection-manager/` (BR-46)
+
+---
+
+### FUT-019: Resume or discard an open import
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- Journey seed: card "Journey Amex" with an `open` ImportSession at `wizardStep` 2 holding 3 New rows
+
+**Steps:**
+
+1. Open CSV Import through the shell
+2. Select Journey Amex in the card table; choose Resume
+3. Return to Step 1, select Journey Amex again; choose Discard
+
+**Expected Result:**
+
+- Before step 2, Journey Amex's Import cell reads "In Progress"
+- Selecting the card opens the Resume / Discard dialog; Resume opens Step 2 with New (3)
+- After Discard, Journey Amex's Import cell is empty and Step 1 stays open
+
+---
+
+### FUT-020: Editing a row refreshes its suggestion
+
+**Covers:** FRM-003, ENH-001
+
+**Preconditions:**
+
+- Journey seed: an open session with a New row "UNKNOWN SHOP", no vendor, no flags set; the journey MerchantPattern "PADEL HAUS TORONTO" (`starts_with`) points at vendor Padel Haus
+- The bucket move is asserted in FUT-029: the journey Transaction seed has no card, so no natural-key match is possible there
+
+**Steps:**
+
+1. Resume the session
+2. Change the row's Description to "PADEL HAUS TORONTO DEC"
+
+**Expected Result:**
+
+- Without a reload, the row's Vendor reads Padel Haus (BR-57)
+- The row stays in the New table
+
+---
+
+### FUT-021: A value the user set survives re-evaluation
+
+**Covers:** FRM-003, ENH-001
+
+**Preconditions:**
+
+- Journey seed as FUT-020, with a second New row "ANOTHER SHOP", no values set
+
+**Steps:**
+
+1. Resume the session
+2. Set the row's Purchase Type to a seeded purchase type other than Padel Haus's usual one
+3. Change its Description to "PADEL HAUS TORONTO DEC"
+
+**Expected Result:**
+
+- Vendor becomes Padel Haus
+- Purchase Type keeps the user's choice (BR-56, BR-57, D-343)
+
+---
+
+### FUT-022: Save is blocked while a duplicate is undecided
+
+**Covers:** FRM-003, ENH-008
+
+**Preconditions:**
+
+- Journey seed: an open session with one cleared New row and two `duplicate` rows, both `undecided`
+
+**Steps:**
+
+1. Resume the session and go to Step 3
+2. Press Save Import
+3. Back in Potential Duplicates, Skip one row and Import Anyway the other; return to Step 3
+
+**Expected Result:**
+
+- Step 2 is refused with "Decide 2 potential duplicates before saving" (`ingestion.csv.undecidedDuplicates`); nothing is imported
+- The Decision cells read Skip and Import Anyway
+- Step 3 reads To Import 2, Duplicates Skipped 1 (the save itself is FUT-030's: a journey must not write transactions other journeys read)
+
+---
+
+### FUT-023: Review tables meet the table standards
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- Journey seed: an open session with rows in all three buckets, two New rows sharing a description
+
+**Steps:**
+
+1. Resume the session
+2. Open each tab
+
+**Expected Result:**
+
+- Each table's title carries its row count, and each shows a search field and the personalization button
+- The New table groups the two shared-description rows under that description, with descriptions ascending
+- Potential Duplicates columns read, in order: CSV Date, CSV Description, CSV Amount, Existing Date, Existing Description, Existing Amount, Decision, then the three actions
+
+---
+
+### FUT-024: Card column follows the card's supplementary cards
+
+**Covers:** FRM-003, INT-002
+
+**Preconditions:**
+
+- Journey seed: Journey Amex (Amex issuer, whose format sets `cardmemberColumn`) with one supplementary card, and an open session with `showCardColumn` true; Journey Scotia (no supplementary card) with an open session with `showCardColumn` false
+
+**Steps:**
+
+1. Resume the Journey Amex session; open a New row's Card dropdown
+2. Return to Step 1 and resume the Journey Scotia session
+
+**Expected Result:**
+
+- Journey Amex: the Card column shows, and the dropdown lists exactly Journey Amex and its supplementary card (BR-63)
+- Journey Scotia: no Card column
+
+---
+
+### FUT-025: Counts follow the review
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- Journey seed: an open session with 3 New rows (one cleared, amount −25.00; one uncleared at −10.00), 2 duplicates (one `skip`, one `import`), 1 Excluded row, and files whose `skippedCount` totals 4
+
+**Steps:**
+
+1. Resume the session
+2. Clear the −10.00 row
+3. Go to Step 3
+
+**Expected Result:**
+
+- At step 1: badges New (3), Potential Duplicates (2), Excluded (1); cleared 1 of 3; cleared total −25.00
+- After step 2: cleared 2 of 3; cleared total −35.00; the `ProgressIndicator` at 67
+- Step 3 reads To Import 3, Duplicates Skipped 1, Excluded 1, Skipped (pending) 4 (BR-64)
+
+---
+
+### FUT-026: startCsvImport builds a session from the uploaded files
+
+**Covers:** INT-002, ENH-008, ENH-001, FRM-003
+
+**Preconditions:**
+
+- OData integration tier (`cds.test` + SQLite): a Scotiabank card instance with no open session; a persisted transaction equal to row 2 of a Scotiabank CSV with 4 data rows and 1 pending row; row 4 has a malformed date; a MerchantPattern matches row 1
+- A second card whose issuer has no CSV Format Config
+
+**Steps:**
+
+1. POST `startCsvImport` with the Scotiabank card and the file
+2. POST `startCsvImport` with the second card and the file
+
+**Expected Result:**
+
+- Step 1 returns an `open` session at `wizardStep` 2 with `showCardColumn` false
+- One file: `formatConfigName` "Scotiabank CSV Export", `parsedRowCount` 4, `skippedCount` 1
+- Row 1 `new`, with vendor = the suggestion and every flag false; row 2 `duplicate`, `matchedTransaction` = the persisted transaction, decision `undecided`; row 4 `excluded`, `errorField` `date`, `correctedValue` = `errorValue`
+- `newCount` 2, `duplicateCount` 1, `excludedCount` 1, `pendingSkippedCount` 1
+- Step 2 is refused, 409 `ingestion.csv.noFormatConfig`, and creates no session
+
+---
+
+### FUT-027: One open session per card
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- OData integration tier: card A with an `open` session holding files and rows; card B with none
+
+**Steps:**
+
+1. POST `startCsvImport` for card A
+2. Invoke `discard` on A's session
+3. POST `startCsvImport` for card A again
+4. Read `CardInstances` A and B with `$expand=openImportStateType`
+
+**Expected Result:**
+
+- Step 1 is refused, 409 `ingestion.csv.sessionOpen`
+- After step 2, no session, file or staging row with the old session's ID remains
+- Step 3 succeeds
+- A: `openImportState` `open`, `openImportCriticality` 2, text "In Progress"; B: null and 0
+
+---
+
+### FUT-028: Row actions follow their contract
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- OData integration tier: an open session with New rows R1 "AMZN MKTP US" (vendor V, PT P, EC E), R2 and R3 "AMZN MKTP US" (none), R4 "AMZN MKTP US" (vendor W only), R5 "COFFEE" (none); one `duplicate` D1; one `excluded` X1 with a date error
+
+**Steps:**
+
+1. `applyCsvCategorization(R1, [R5])`; `applyCsvCategorization(R1, [])`
+2. `clear` R1
+3. PATCH R2 `earningCategory_ID` = E2; `undoClear` R1
+4. `clearMatching` on R4
+5. `skip` D1; `importAnyway` D1; `moveToNew` D1
+6. PATCH X1 `correctedValue` = "not a date", `moveToNew` X1; PATCH it to "2026-11-03", `moveToNew` X1
+7. `clear` on a `duplicate` row
+
+**Expected Result:**
+
+- Step 1: R5 holds V, P, E with three flags set; the empty target list is refused, 400 `ingestion.csv.applyNeedsTwoRows`
+- Step 2: R1 cleared; R2 and R3 hold V, P, E, flags set, `filledBy` R1; R4 unchanged
+- Step 3: R1 uncleared; R3 back to null values with its flags false; R2 keeps V, P, E2; neither has `filledBy`
+- Step 4: R1, R2 and R4 cleared; R3 (none set) not
+- Step 5: decision `skip`, then `import`, then D1 is `new` and `undecided`
+- Step 6: the first `moveToNew` is refused, 400 `ingestion.csv.parseErrorDate`, X1 stays `excluded`; the second moves X1 to `new`
+- Step 7: refused, 409 `ingestion.csv.actionNotAvailable`
+
+---
+
+### FUT-029: A row edit re-evaluates dedup and categorization
+
+**Covers:** FRM-003, ENH-008, ENH-001
+
+**Preconditions:**
+
+- OData integration tier: a persisted transaction on card A ("NETFLIX.COM", 2026-11-01, −16.99); a MerchantPattern "NETFLIX" → vendor Netflix; an open session on A with New row R ("NETFLX", 2026-11-01, −16.99, nothing set) and New row S ("NETFLX", 2026-11-02, −16.99) whose purchase type the user set
+
+**Steps:**
+
+1. PATCH R `rawDescription` = "NETFLIX.COM"
+2. PATCH S `rawDescription` = "NETFLIX.COM"
+3. PATCH S `postedAt` = null
+4. Clear a third New row, then PATCH its `amount`
+
+**Expected Result:**
+
+- R is `duplicate`, `matchedTransaction` = the persisted transaction, decision `undecided`, vendor Netflix (BR-57)
+- S stays `new`; vendor Netflix; its purchase type unchanged
+- Step 3 is refused, 400 `csv.rowDateRequired`
+- Step 4 is refused, 409 `ingestion.csv.rowNotEditable`
+
+---
+
+### FUT-030: Save imports, logs and clears the staging rows in one transaction
+
+**Covers:** FRM-003, INT-002
+
+**Preconditions:**
+
+- OData integration tier: an open session on card A with files "nov.csv" and "dec.csv" (`skippedCount` 1 and 2); New rows N1 cleared (−40.00, vendor Amazon), N2 cleared (−10.00, vendor "Corner Cafe", created after the session), N3 uncleared; duplicates D1 `import` (−5.00, vendor Amazon) and D2 `skip`; one Excluded row
+- A second open session with one `undecided` duplicate; a third whose rows are all uncleared
+
+**Steps:**
+
+1. Invoke `save` on the second and third sessions
+2. Invoke `save` on the first session with the Import Log insert made to throw; then again normally
+
+**Expected Result:**
+
+- Step 1: refused, 409 `ingestion.csv.undecidedDuplicates` naming 1, and 400 `csv.noRowsToSave`
+- Failed save: no transaction or Import Log written; the session is still `open` with its rows and files
+- Normal save: 3 transactions (N1, N2, D1), `source = csv`; one Import Log with `fileName` "nov.csv, dec.csv", `transactionCount` 3, `totalAmount` −55.00, `skippedCount` 3; the session `saved` with `importLog` set; no staging row or file of it left
+- Summary: `transactionCount` 3, `totalAmount` −55.00, `topVendorName` Amazon, `newVendorNames` ["Corner Cafe"] (BR-37)
+
+---
+
+### FUT-031: `$metadata` carries the session contract and none of the removed actions
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- OData integration tier
+
+**Steps:**
+
+1. Read `$metadata`
+
+**Expected Result:**
+
+- No `parseCsvImport`, `reclassifyCsvRow`, `saveCsvImport`, `CsvParseResult`, `CsvClassifiedRow`, `CsvExcludedRow` or `CsvSaveRow`
+- `startCsvImport` and `applyCsvCategorization` unbound; `clear`, `undoClear`, `clearMatching`, `skip`, `importAnyway`, `moveToNew` bound to `ImportStagingRows`; `discard` and `save` bound to `ImportSessions`
+- `Common.Text` on `ImportStagingRows/duplicateDecision` → `duplicateDecisionType/name` and on `CardInstances/openImportState` → `openImportStateType/name` (contract assertions, as FUT-016)
+
+---
+
+### FUT-032: No banned control left in the module
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14), FRM-010 (D-338) and FRM-001 (D-339) built; no approvals register in the module
+
+**Steps:**
+
+1. Run `lintBannedControls.ts` from `Financial Planner/`
+
+**Expected Result:**
+
+- 0 findings, exit 0 (BR-65)
+
+---
+
+### FUT-033: `lint:banned-controls` runs in the lint chain
+
+**Covers:** FRM-003
+
+**Preconditions:**
+
+- Script tier: `test/script/tests/bannedControlsChain.test.ts` (D-345)
+
+**Steps:**
+
+1. Read `Financial Planner/package.json`
+2. Run `npm run lint:doc-claims` from `Financial Planner/`
+
+**Expected Result:**
+
+- `lint:banned-controls` runs the shared `lintBannedControls.ts`, and the `lint` chain contains `npm run lint:banned-controls`
+- `lint:doc-claims` passes: `CODING_STANDARDS.md` names a script the planner has
 
 ---
 
@@ -702,8 +1174,13 @@ Three tabs with badge counts: **New** | **Potential Duplicates** | **Excluded**
 | SPEC-09 (Goals)                  | "Block" concept = spending Goal with short time window. Design for ad-hoc trip tagging.                                                                                                                                     |
 | SPEC-14 (Historical Backfill)    | Uses INT-002 infrastructure. Actual CSV samples in `design/actual-csvs/`. Validate all issuer formats during that workshop.                                                                                                 |
 | SPEC-14 (Historical Backfill)    | **Amendments from SPEC-14:** (1) FRM-003: add multi-file upload with same-card restriction (D-108). (2) Import Log: add `skipped_count` (integer). (3) System Config: add `SIMPLEFIN_CONNECTION_DATE` (date, default null). |
+| Project Tracker SPEC-14 (`UI5-CARVEOUTS`) | Prerequisite of the FRM-010 rework (D-338): its custom-column input carve-out clears the two `Switch`es and the `ComboBox`, leaving BR-46's ObjectStatus as the only finding this spec removes. |
+| Project Tracker SPEC-14 (`UI5-CARVEOUTS`) | Prerequisite of the FRM-003 rework (D-341): its carve-outs allow the New table's `Input` and `ComboBox` editors and the Excluded table's `Input` in custom columns, and the create dialog's inputs. |
+| SPEC-02 (Transaction Processing) | FRM-003's save writes an accepted suggestion as `user_corrected` (`CsvImportSaveMapper._deriveStatus`) and teaches no MerchantPattern (`csvImportSaveService.ts`), so ENH-001's learning never sees a CSV import. Logged, not designed (D-340). |
+| SPEC-03 (Card Lifecycle)         | `LifecycleState` values are capitalised (`Closed`). FRM-003's old Step 1 filter `lifecycleState NE 'closed'` matched nothing and offered closed cards; the card table's `ne 'Closed'` fixes it (D-341). |
+| SPEC-14 (Historical Backfill)    | CNV-001 calls `CsvImportService.parseFile` directly; the wizard's OData actions are gone (D-340). BUILD_PLAN runs it after the FRM-003 rework (§6.3 Prompt 6). |
 | UX Persona                       | Explore keyboard-driven review flow for FRM-003 during build.                                                                                                                                                               |
 
 ---
 
-_This spec traces to [Business Architecture](../BUSINESS_ARCHITECTURE.md) objects INT-001, INT-002, ENH-008, FRM-003, FRM-010 and [Data Model](../DATA_MODEL.md) entities listed in §3. New decisions D-87–D-91 logged in [Decisions Log](../user-profile/DECISIONS_LOG.md)._
+_This spec traces to [Business Architecture](../BUSINESS_ARCHITECTURE.md) objects INT-001, INT-002, ENH-008, FRM-003, FRM-010 and [Data Model](../DATA_MODEL.md) entities listed in §3. New decisions D-87–D-91 logged, amended by D-338 and D-340 … D-345, in [Decisions Log](../user-profile/DECISIONS_LOG.md)._

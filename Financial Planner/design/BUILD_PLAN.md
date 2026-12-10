@@ -15,6 +15,9 @@
 | 2026-02-21 | Sandro          | Approved. All 7 sections complete — cross-sprint contracts, CLAUDE.md update, scaffold prompt, sprint checklists, prompt playbook (32 prompts), quick reference. |
 | 2026-11-05 | Claude          | Doc refresh, prose left as approved. Superseded since: FRM-001 "inline editing" lines (list is read-only, edits on the object page — D-336); single-file `srv/{service}.cds` paths (now shells, members in `srv/{service}/` — `lint:cds-layout`). |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits. |
+| 2026-12-10 | Sandro & Claude | D-338: §6.3 Prompt 4 reworks FRM-010 (sync status from annotations), run before Prompt 3; §6.2 Prompt 2's ObjectStatus line struck; §7 row added, 32 → 33 prompts. |
+| 2026-12-10 | Sandro & Claude | D-339: §6.3 Prompt 5 reworks ENH-009 + FRM-001 (My Share % as a percent), run after Prompt 4 and before Prompt 3; §7 row added, 33 → 34 prompts. |
+| 2026-12-10 | Sandro & Claude | D-340 … D-345: §6.3 Prompt 6 reworks FRM-003 (CSV Import Wizard on staging rows, FPM page), run after Prompt 5 and before Prompt 3; §6.2 Prompt 3's freestyle line struck; §7 row added, 34 → 35 prompts. |
 
 ---
 
@@ -1041,7 +1044,7 @@ Add scheduling via node-cron in `srv/modules/ingestion/SchedulingService.ts`:
 
 **Frontend — FRM-010:**
 Create `app/connection-manager/` — Fiori Elements list of ProviderConnections with:
-- Health status (ObjectStatus — Connected/Error/Stale per SPEC-01 §4.5)
+- Health status (~~ObjectStatus — Connected/Error/Stale~~ criticality DataField over the `SyncStatusType` code list — Connected/Error/Never Synced, D-338; per SPEC-01 §4.5)
 - Last sync time
 - Manual "Sync Now" action button
 - Account mapping display
@@ -1098,7 +1101,7 @@ Create `srv/modules/ingestion/CSVImportService.ts`:
 Create `CSVImportValidator.ts` — validates file format, required columns, date parsing.
 
 **Frontend — FRM-003:**
-Create `app/csv-import/` — Freestyle wizard (not Fiori Elements) per SPEC-01 §4.4:
+Create `app/csv-import/` — ~~Freestyle wizard (not Fiori Elements)~~ superseded: FPM custom page on staging rows, §6.3 Prompt 6 (D-340, D-341) — per SPEC-01 §4.4:
 - Step 1: Select card → upload CSV file
 - Step 2: Preview parsed transactions in review table (3 tabs: New, Duplicates, Reconciliations per D-89)
 - Step 3: Confirm → save new transactions, handle reconciliations
@@ -1149,6 +1152,8 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>`
 > **Historical.** Prompts 1–2 were executed as written and predate the as-built design. Where they
 > differ (fuzzy matching, `needs_review`, 100% split sums, file names, `app/transaction-list/`),
 > [SPEC-02](specs/SPEC-02-TRANSACTION-PROCESSING.md) and the code are the source of truth.
+
+**Execution order:** 1 → 2 → 4 → 5 → 6 → 3. Prompt 4 reworks FRM-010, reopened from W1-S2 (D-338); Prompt 5 reworks ENH-009 + FRM-001 (D-339). Both run before CNV-001 and wait on Project Tracker `UI5-CARVEOUTS`. Prompt 6 reworks FRM-003, reopened from W1-S2 (D-340 … D-345); it waits on `UI5-CARVEOUTS` and Prompts 4 and 5, and runs before CNV-001, which calls the `parseFile` it keeps.
 
 #### Prompt 1: ENH-001 — Categorization Engine
 
@@ -1337,6 +1342,250 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>`
 - [ ] Dedup prevents duplicates in overlap period
 - [ ] Categorization runs on all imported transactions
 - [ ] Run sprint checklist §5.2 W1-S3 before merge
+
+#### Prompt 4: FRM-010 — Sync Status From Annotations (rework)
+
+```
+Rework FRM-010 (Connection Manager) per SPEC-01 §3, §4.5, BR-39 … BR-46 and FUT-016 … FUT-018 (D-338).
+
+Read SPEC-01 §4.5 (connection list), §5 FRM-010 (BR-39 … BR-46) and §8 (FUT-016 … FUT-018).
+The pattern to copy is Transaction.categorizationStatus: enum column + CategorizationStatusType
+code list + unmanaged association + `case` criticality in `srv/transaction/calculations.cds`.
+
+Prerequisite: Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built through `/build`.
+Without it `lintBannedControls.ts` still reports the two `Switch`es and the `ComboBox` (FUT-018).
+
+**Backend — FRM-010:**
+Create:
+- `db/data/com.financialplanner-SyncStatusType.csv` — exactly `success,Connected` / `error,Error` / `never_synced,Never Synced` (BR-40)
+- `srv/admin/calculations.cds` — `extend projection AdminService.ProviderConnections` with `lastSyncStatusCriticality : Integer` (BR-42)
+Modify:
+- `db/reference/schema.cds` — `entity SyncStatusType : CodeList { key code : String(20); }` (BR-40)
+- `db/ingestion/schema.cds` — unmanaged association `lastSyncStatusType` on `ProviderConnection` (BR-41); `lastSyncStatus` untouched (BR-39)
+- `srv/admin/entities.cds` — `entity SyncStatusTypes @readonly as projection on fp.SyncStatusType` (BR-42)
+- `srv/admin-service.cds` — `using from './admin/calculations';`
+No ingestion code changes (BR-39).
+
+**Frontend — FRM-010:**
+Modify:
+- `app/connection-manager/annotations/connections.cds` — Text on `lastSyncStatus`, hidden + Text on `SyncStatusTypes.code`, hidden criticality, Criticality DataField third; widths 30/20/15/35 (BR-43)
+- `app/connection-manager/webapp/view/ConnectionManager.view.xml` — remove the `statusColumn` custom column (BR-44, BR-46)
+- `app/connection-manager/webapp/model/constants.ts` — remove `SYNC_STATUS`
+- `app/connection-manager/webapp/i18n/i18n.properties` — remove `colStatus`, `statusSuccess`, `statusError`, `statusNeverSynced`
+- `app/connection-manager/webapp/test/unit/unitTests.qunit.ts` — drop the `./formatter.qunit` import
+- `app/connection-manager/webapp/test/support/connectionFakes.ts` — remove `formatStatusTextKey` and the formatter import
+- `app/connection-manager/webapp/test/data/constants.ts` — remove `SYNC_STATUS_CODE`; `CONNECTIONS_COLUMNS` becomes Display Name, Last Sync, Status, Error Message, Active
+- `app/connection-manager/webapp/test/integration/ConnectionManagerJourney.qunit.ts` and `pages/ConnectionManager.ts` — FUT-017's Status-cell assertion
+Delete:
+- `app/connection-manager/webapp/model/formatter.ts`
+- `app/connection-manager/webapp/test/unit/formatter.qunit.ts`
+
+**Testing:**
+1. Red — `test/integration/admin/tests/adminService.test.ts`: criticality 3 / 1 / 0 per status; `$expand=lastSyncStatusType` names Connected / Error / Never Synced; `$metadata` `Common.Text` on `lastSyncStatus` and on `SyncStatusTypes/code` (FUT-016). Seed helper in `admin/support/`, constants in `admin/data/`
+2. Green — BR-40 … BR-42, then the annotations (BR-43)
+3. No QUnit is added: the rework leaves no logic class. Delete the formatter suite with its source (BR-44); `npm run test:ui5` stays green on the remaining suites
+4. After the page renders — journey (FUT-017): add `test/journey/data/com.financialplanner-ProviderConnection.csv` (one row, `lastSyncStatus = never_synced`, a placeholder `accessUrlEnc`, never a real access URL), update `CONNECTIONS_COLUMNS`, assert the never-synced Status cell reads "Never Synced"
+5. Script (FUT-018): `npx tsx "../Standards (Technical + Linting)/scripts/lintBannedControls.ts"` reports nothing under `app/connection-manager/`
+
+Update sprint board: move FRM-010 (W1-S3 Backlog row) to In Progress, then Done.
+
+Commit: `refactor(connection-manager): render sync status from annotations
+
+Reworks FRM-010 per D-338 — SyncStatusType code list, criticality column
+and a Criticality DataField replace the hand-built ObjectStatus column.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>`
+```
+
+**Review:**
+
+- `lastSyncStatus` still the `LastSyncStatus` enum; no ingestion file in the diff (BR-39)
+- Seed CSV wording matches today's UI exactly (BR-40)
+- LineItem widths total 100%, Status third, Active custom column last (BR-43)
+- No reader of the deleted formatter, constants or i18n keys left (`lint:i18n-unused` green)
+
+**Pass/fail:**
+
+- [ ] FUT-016 integration assertions pass
+- [ ] FUT-017 journey passes with the new column order
+- [ ] FUT-018: `lintBannedControls.ts` reports no finding under `app/connection-manager/`
+- [ ] `ConnectionManager.view.xml` holds no `sap.m.ObjectStatus` (BR-46)
+- [ ] `npm run lint` and `npm test` green
+
+#### Prompt 5: ENH-009 + FRM-001 — My Share % As a Percent (rework)
+
+```
+Rework ENH-009 and FRM-001 per SPEC-02 §3 Amendment 4, §4.2, BR-13, BR-30 … BR-36, §6, FUT-008 and FUT-016 … FUT-022 (D-339).
+
+Read SPEC-02 §3 (Amendment 4), §4.2 (split computation), §5 (BR-13, BR-30 … BR-36) and §8 (FUT-008, FUT-016 … FUT-022).
+The pattern to copy is `myShareAmount`'s `@Measures.ISOCurrency: 'CAD'` in
+`app/transactions/annotations/transactions.cds`: one annotation, no custom field.
+
+Prerequisite: Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built through `/build`.
+Registered as one story, FRM-001 (W1-S3 Backlog row): the ENH-009 backend changes below are in
+its scope; ENH-009 has no row of its own for this rework.
+
+**Backend — ENH-009:**
+Modify:
+- `db/transactions/schema.cds` — `TransactionSplit.mySharePct : Decimal(5, 2)` with `@assert.range: [0, 100]` (BR-30, BR-31)
+- `srv/transaction/actions.cds` — `splitTransaction` parameter `mySharePct: Decimal(5, 2) @assert.range: [0, 100]`; the `transaction.split.pctOutOfRange` message stays (BR-31)
+- `srv/transaction/types.cds` — `SplitResult.mySharePct` and `SplitSuggestion.mySharePct` become `Decimal(5, 2)` (BR-30)
+- `srv/modules/transaction/transactionSplitService.ts` — `_computeMyShareAmount` divides by 100 first, then multiplies: `roundToCents(absAmount × (mySharePct ÷ 100))` (BR-13)
+- `srv/modules/transaction/types.ts`, `transactionValidator.ts`, `transactionDataService.ts` — comments that say 0–1 fraction say 0–100 percent
+- `srv/_i18n/i18n.properties` — `TransactionSplit.mySharePct = My Share` (BR-32)
+- `test/journey/data/com.financialplanner-TransactionSplit.csv` — `0.2` becomes `20`
+- `test/unit/transaction/data/splits.ts`, `test/integration/transaction/data/transaction.ts` — every fraction fixture restated as a percent
+No ingestion, budget or churning code changes; BR-12, BR-16 and the D-335 suggestion behave as before.
+
+**Frontend — FRM-001:**
+Modify:
+- `app/transactions/annotations/transactions.cds` — `{Value: mySharePct}` first in `TransactionSplits` `FieldGroup #General`; `mySharePct @Measures.Unit: '%'`; delete the custom-field comment above the FieldGroup. `@Common.SideEffects #Share` stays as it is (BR-32, BR-33)
+- `app/transactions/webapp/manifest.json` — delete the `MySharePercent` `controlConfiguration` block (BR-34)
+- `app/transactions/webapp/i18n/i18n.properties` — `TransactionSplit.mySharePct=My Share`; `splitMySharePct`, `splitPctUnit`, `splitPctEmptyPlaceholder` stay (the Split dialog reads them)
+- `app/transactions/webapp/ext/SplitTerms.ts` — `buildSeed` and `resolveShares` pass the percentage through unconverted (BR-35)
+- `app/transactions/webapp/model/TransactionsService.ts` — delete `refreshSplitShare` (BR-34)
+- `app/transactions/webapp/constants.ts` — delete `SPLIT_SHARE` and `SPLIT_PERCENT.FRACTION_DECIMALS`
+- `app/shared/constants.ts` — `PERCENT` keeps `DIVISOR` only (read by `SplitTerms.deriveAmount`)
+- `app/shared/test/unit/unitTests.qunit.ts` — drop the `./PercentFractionType.qunit` import
+- `app/transactions/webapp/test/unit/TransactionsService.qunit.ts` — delete the "TransactionsService — Split share refresh" module
+- `app/transactions/webapp/test/data/constants.ts` — delete `SPLIT_SHARE_REFRESH`; stored-share fixtures become percents
+- `app/transactions/webapp/test/integration/TransactionsJourney.qunit.ts`, `pages/TransactionsList.ts`, `test/support/types.ts` — FUT-020, FUT-021
+Delete:
+- `app/transactions/webapp/ext/fragment/MySharePercentField.fragment.xml`
+- `app/transactions/webapp/ext/MySharePercentFieldHandlers.ts`
+- `app/shared/util/PercentFractionType.ts`
+- `app/shared/test/unit/PercentFractionType.qunit.ts`
+Any constant, page-object method or fixture left with no reader goes too (BR-34).
+
+**Deploy (SPEC-02 §3 Amendment 4):**
+The local `financial_planner` database holds no data. Recreate it and deploy in full with the
+commands in `design/TECH_STACK.md` §8 "Recreating the local database" (`dropdb` / `createdb`,
+then `npx cds deploy --profile production`). No ALTER, no data conversion: `cds deploy` refuses
+the lossy scale change and Postgres will not retype a column a view selects.
+
+**Testing:**
+1. Red — Jest: `test/unit/transaction/tests/transactionSplitService.test.ts` — 35 on $85.00 → 29.75 (FUT-018), 20 on $120.00 → 24.00; `test/integration/transaction/tests/transactionActions.test.ts` — FUT-016; FUT-017 (100.01 and −0.01 on the action → `transaction.split.pctOutOfRange`; a draft PATCH of 100.01 → 400 `transaction.split.amountExceedsTotal`); FUT-019 (`$metadata` `Measures.Unit` = `%` on `TransactionSplits/mySharePct`); FUT-008's stored `mySharePct` 20
+2. Green — BR-30, BR-31, BR-13, then the annotations (BR-32)
+3. Red — QUnit `app/transactions/webapp/test/unit/SplitActions.qunit.ts` (it drives `SplitTerms`; no `SplitTerms.qunit.ts` exists): a seeded suggestion of 20 shows 20, and a confirmed 20 is sent as 20. Green by removing the conversions (BR-35)
+4. Deploy step above; `npm start` boots against the new schema
+5. After the page renders — journeys (FUT-020, FUT-021) replace the four checks FUT-020 names. Keep the navigation steps the kept journeys rely on (opening the amount-only split row, starting Edit)
+6. Script (FUT-022): `npx tsx "../Standards (Technical + Linting)/scripts/lintBannedControls.ts"` reports nothing under `app/transactions/`
+
+Update sprint board: move FRM-001 (W1-S3 Backlog row) to In Progress, then Done.
+
+Commit: `refactor(transactions): store My Share % as a percent
+
+Reworks ENH-009 and FRM-001 per D-339 — mySharePct is 0–100 end to end
+and rendered by annotation with a % unit; the custom field, its handler
+and PercentFractionType are deleted.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>`
+```
+
+**Review:**
+
+- No fraction conversion of `mySharePct` left: the only divide by 100 is in `_computeMyShareAmount` and `SplitTerms.deriveAmount`
+- BR-12 either/or, BR-16 zero share and the D-335 recurring suggestion unchanged
+- `@Common.SideEffects #Share` untouched; no UI5 handler re-reads the share (BR-33)
+- No reader of the deleted handler, type, constants or test helpers left; Split dialog keys still read (`lint:i18n-unused` green)
+
+**Pass/fail:**
+
+- [ ] FUT-016 … FUT-019 and FUT-008 Jest assertions pass
+- [ ] `SplitActions.qunit.ts` passes with no conversion in `SplitTerms`
+- [ ] Local `financial_planner` recreated and `npx cds deploy --profile production` completes
+- [ ] FUT-020, FUT-021 journeys pass; the header-status journey and the Transaction-Date-hidden assertion unchanged
+- [ ] FUT-022: `lintBannedControls.ts` reports no finding under `app/transactions/`
+- [ ] `npm run lint` and `npm test` green
+
+---
+
+#### Prompt 6: FRM-003 — CSV Import Wizard On Staging Rows (rework)
+
+```
+Rework FRM-003 per SPEC-01 §3, §4.4, BR-18 … BR-28, BR-36, BR-37, BR-47 … BR-65, §6, FUT-008, FUT-009, FUT-011, FUT-015 and FUT-019 … FUT-033 (D-340 … D-345).
+
+Read SPEC-01 §4.4 (page and server contract), §5 (the BRs above), §6 and §8 (the FUTs above), and DATA_MODEL §5.12 … §5.14.
+The page pattern to copy is `app/connection-manager/`: an FPM custom page (`sap.fe.core.AppComponent`,
+`sap.fe.core.fpm` target with `viewName` and `contextPath`, `BasePageController`, annotations in
+`annotations/` loaded by `index.cds`, a `model/` service that invokes actions and refreshes).
+
+Prerequisite: Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built through `/build`, and
+Prompts 4 and 5 done: the module-wide banned-controls count reaches 0 only after all three (BR-65).
+Registered as one story, FRM-003 (W1-S3 Backlog row). INT-002's `parseFile` is kept unchanged.
+
+**Backend:**
+Create:
+- `db/ingestion/schema.cds` — `ImportSession`, `ImportSessionFile`, `ImportStagingRow` (BR-47, DATA_MODEL §5.12 … §5.14)
+- `db/common/enums.cds` — `ImportSessionState`, `ImportBucket`, `DuplicateDecision`; `db/reference/schema.cds` — `ImportSessionStateType`, `ImportBucketType`, `DuplicateDecisionType`; their `db/data/com.financialplanner-<Name>.csv` seeds (BR-48)
+- `srv/transaction/entities.cds`, `types.cds`, `actions.cds`, `calculations.cds`, `annotations.cds` — exposure, `CsvImportFile`, the nine operations, the calculated columns, `@Core.OperationAvailable` and `@Common.SideEffects` (BR-49, BR-50, BR-61, §4.4 server contract)
+- Under `srv/modules/ingestion/`: a Facade, Service, DataService, Validator and Mapper per staging job (start, row review, save), split by job at the 300-line cap
+- `srv/_i18n/messages.properties` — `ingestion.csv.noFormatConfig`, `sessionOpen`, `sessionNotOpen`, `actionNotAvailable`, `rowNotEditable`, `undecidedDuplicates`, `applyNeedsTwoRows`, `reviewFailed` (§6)
+Modify:
+- `csvImportService.ts` — keep `parseFile(request)`; make the corrected-row re-decode public for `moveToNew`
+- `csvImportSaveService.ts` — keep `writeImport`, fed from staging rows; `CsvImportSummary` gains `newVendorNames` (BR-37, BR-60)
+Delete (BR-51):
+- `parseCsvImport`, `reclassifyCsvRow`, `saveCsvImport` and `CsvParseResult`, `CsvClassifiedRow`, `CsvExcludedRow`, `CsvSaveRow`
+- `CsvImportService.parse`, `CsvImportService.reclassify`, `CsvImportSaveService.save`, `csvImportFacade.ts`, `csvImportSaveValidator.ts`, `csv.rowNumberInvalid`, and every test, fixture and mapper method left with no reader
+
+**Frontend — FRM-003:**
+Modify:
+- `app/csv-import-wizard/webapp/Component.ts` → `sap.fe.core.AppComponent`; `manifest.json` → `sap.fe.core.fpm` target, `contextPath` `/ImportSessions`, route name `CsvImportWizard` and pattern `CsvImport:?query:` unchanged, so `app/shell/` does not change
+- `view/CsvImportWizard.view.xml` — the page of §4.4: card `macros:Table`, `FileUploader`, `sap.m.Wizard`, `IconTabBar`, three review `macros:Table`s, `macros:Field`s and the `ProgressIndicator` (BR-61, BR-64)
+- `controller/CsvImportWizard.controller.ts` → extends `BasePageController`; wiring only
+- `view/CreateReferenceDialog.fragment.xml` — adds Category (`ComboBox` over `/PurchaseCategories`) for a Purchase Type (BR-26)
+- `model/CsvImportWizardService.ts` — `startImport`, `discardImport`, `saveImport`, `applyCategorization`, the row actions, and `wizardStep` updates
+Create:
+- `app/csv-import-wizard/index.cds`, `annotations/importSessions.cds`, `annotations/importStagingRows.cds`, `annotations/cardInstances.cds` — `#ImportCards`, `#New`, `#Duplicate`, `#Excluded` (BR-62)
+- `model/CardColumnVisibility.ts` — the BR-63 Presentation Variant toggle; a Resume / Discard dialog fragment (BR-53)
+Delete:
+- `view/App.view.xml`, `model/ReviewState.ts`, `model/ClearPropagation.ts` and their QUnit specs and fakes; `test/unit/csv-import-wizard/`; `formatClearedState`, `CLOSED`, `yieldDeferred` and any key, constant or fake left with no reader (`lint:i18n-unused`)
+
+**Lint chain (D-345):**
+- `package.json` — `"lint:banned-controls": "tsx \"../Standards (Technical + Linting)/scripts/lintBannedControls.ts\""`, appended last to `lint` as `&& npm run lint:banned-controls` (BR-65)
+- `Standards (Documents)/CODING_STANDARDS.md` §SAPUI5 — the macros bullet says Financial Planner runs `lint:banned-controls` (`lint:doc-claims` then passes)
+- Root `CLAUDE.md` §The Shared Lint Suite — both modules wire all 25 linters
+- `test/script/tests/bannedControlsChain.test.ts` with `test/script/data/` (FUT-033), as Project Tracker's
+
+**Deploy:**
+The local `financial_planner` database holds no CSV import data. Deploy in full with
+`npx cds deploy --profile production`; if it refuses, recreate the database per `design/TECH_STACK.md` §8.
+
+**Testing:**
+1. Red — Jest unit: Validators and Services of start, row review and save (BR-52 … BR-60), mocked CDS
+2. Red — Jest integration (`test/integration/ingestion/tests/`): FUT-026 … FUT-031, and FUT-008, FUT-009 at the OData surface; green BR-47 … BR-60
+3. Red — QUnit unit: `CsvImportWizardService`, `CardColumnVisibility`; green BR-61 … BR-64
+4. Deploy step above; `npm start` boots and the shell's CSV Import entry opens the page
+5. After the page renders — journeys (`webapp/test/integration/`, seed in `test/journey/data/`): FUT-011, FUT-015, FUT-019 … FUT-025
+6. Script: FUT-032 (`lintBannedControls.ts` reports 0), FUT-033 (`test/script/`)
+7. Playwright MCP: run FUT-008 end to end once with a real Amex CSV
+
+Update sprint board: move FRM-003 (W1-S3 Backlog row) to In Progress, then Done.
+
+Commit: `refactor(csv-import-wizard): rebuild the wizard on staging rows
+
+Reworks FRM-003 per D-340 … D-345 — the review lives in ImportSession
+staging rows, the page is FPM over sap.fe.macros, an unfinished import
+resumes, and lint:banned-controls joins the lint chain.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>`
+```
+
+**Review:**
+
+- No client-side review state left: every count, suggestion and propagation comes from the server (BR-50, BR-54 … BR-57)
+- A user-set value never moves on re-evaluation; Save refuses undecided duplicates (D-343)
+- Save is one transaction: a failure leaves no transaction, no Import Log and the session open (BR-60)
+- `parseFile` unchanged; CNV-001's prompt still reads true
+- No banned control anywhere in the module; the shell untouched
+
+**Pass/fail:**
+
+- [ ] FUT-026 … FUT-031 and the amended FUT-008, FUT-009 pass in Jest
+- [ ] QUnit unit specs pass; UI5 coverage gate green
+- [ ] FUT-011, FUT-015, FUT-019 … FUT-025 journeys pass
+- [ ] FUT-032: `lintBannedControls.ts` reports 0 findings; FUT-033 passes
+- [ ] `npm run lint` (with `lint:banned-controls` and `lint:doc-claims`) and `npm test` green
 
 ---
 
@@ -2578,7 +2827,7 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>`
 
 ## 7. Quick Reference
 
-32 prompts across 10 sprints, covering all 43 FRICEW objects.
+35 prompts across 10 sprints, covering all 43 FRICEW objects. W1-S3 Prompts 4, 5 and 6 are reworks of Done stories (D-338, D-339, D-340).
 
 | Sprint    | #   | Stories          | Title                                 |
 | --------- | --- | ---------------- | ------------------------------------- |
@@ -2591,6 +2840,9 @@ Co-Authored-By: Claude Code <noreply@anthropic.com>`
 | **W1-S3** | 1   | ENH-001          | Categorization Engine                 |
 |           | 2   | ENH-009, FRM-001 | Transaction Splits & Transaction List |
 |           | 3   | CNV-001          | Historical Backfill                   |
+|           | 4   | FRM-010          | Sync Status From Annotations (rework) |
+|           | 5   | ENH-009, FRM-001 | My Share % As a Percent (rework)      |
+|           | 6   | FRM-003          | CSV Import Wizard On Staging Rows (rework) |
 | **W1-S4** | 1   | ENH-003          | Bonus Tracking Engine                 |
 |           | 2   | ENH-006          | Points Balance Engine                 |
 |           | 3   | ENH-007, FRM-007 | Budget Engine & Income Entry          |

@@ -16,6 +16,8 @@
 | 2026-02-20 | Claude          | Status → Approved. Step 12 complete — all 21 specs approved.                  |
 | 2026-07-15 | Sandro & Claude | Life OS restructure — §4.1 and §10 now point at the shared Standards configs. |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits.          |
+| 2026-12-10 | Claude          | D-339: `PercentFractionType.ts` removed from the `app/shared/util/` tree. |
+| 2026-12-10 | Sandro & Claude | D-341: §11.2 count — FRM-003 is an FPM custom page, leaving one freestyle wizard. |
 
 ---
 
@@ -530,7 +532,7 @@ Applied to `app/**/*.ts` (D-315). The frontend **shares the backend `tsRules` ve
 | Annotations      | Entity-based files in `app/{name}/annotations/` — e.g., `Transaction.cds`, `Vendor.cds` |
 | `manifest.json`  | Standard Fiori Elements config. No custom Component.ts logic.                           |
 
-### 11.2 Freestyle Apps (14 apps — 12 dashboards + 2 wizards)
+### 11.2 Freestyle Apps (~~14 apps — 12 dashboards + 2 wizards~~ 13 apps — 12 dashboards + 1 wizard; FRM-003 is an FPM custom page, D-341)
 
 | Convention        | Standard                                                                     |
 | ----------------- | ---------------------------------------------------------------------------- |
@@ -569,8 +571,7 @@ app/shared/
 └── util/
     ├── formatter.ts          ← shared formatters (currency, date, status)
     ├── Navigation.ts
-    ├── ObjectPageParser.ts
-    └── PercentFractionType.ts
+    └── ObjectPageParser.ts
 ```
 
 `DialogManager`, `Messaging` and `I18n` live in repo-root `Shared/app/` (workspace `lifeos-shared`, namespace `com.lifeos.shared`, served at `/lifeos-shared`), shared across Life OS modules.

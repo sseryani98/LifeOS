@@ -18,6 +18,8 @@
 | 2026-02-20 | Claude          | Status → Approved. Step 12 complete — all 21 specs approved.                                                                                                                                                                                                            |
 | 2026-07-15 | Sandro & Claude | Restructure — project is now an npm workspace package in the Life OS monorepo. §7: shared ESLint config, tsconfig.base.json, and lint + test-report scripts moved to Standards (Technical + Linting)/; shared devDeps and the only lockfile at the workspace root.      |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits.                                                                                                                                                                                                    |
+| 2026-12-10 | Sandro & Claude | D-339: §8 gains the local-database recreate procedure; `PercentFractionType.ts` removed from the `app/shared/util/` tree. |
+| 2026-12-10 | Sandro & Claude | D-341: FRM-003 leaves the freestyle wizards for an FPM custom page over `sap.fe.macros` (diagram, §3 bullet, app tree). |
 
 ---
 
@@ -59,12 +61,13 @@ Sandro's background: expert in SAP CAP + SAPUI5/Fiori (JavaScript). TypeScript i
 │  Fiori Elements              Freestyle SAPUI5         │
 │  ─────────────               ────────────────         │
 │  List Reports (FRM-001,      Dashboards (RPT-001–012) │
-│    004, 005, 007, 009,       Wizards (FRM-003, 006)   │
+│    004, 005, 007, 009,       Wizard (FRM-006)         │
 │    010, 011)                 VizFrame + ApexCharts     │
 │  Object Pages                                         │
 │  Variant Management                                   │
 │  Draft / Edit Mode                                    │
 │  Personalization                                      │
+│  FPM custom page: FRM-003 (D-341)                     │
 ├───────────────────── OData V4 ────────────────────────┤
 │                    CAP Backend                         │
 │                                                       │
@@ -83,7 +86,7 @@ Sandro's background: expert in SAP CAP + SAPUI5/Fiori (JavaScript). TypeScript i
 
 - **CDS models** are purpose-built for the 39-entity data model with associations, compositions, enums, computed values, and config tables.
 - **Fiori Elements** auto-generates list reports, object pages, variant management, draft handling, and personalization from CDS annotations — directly serves FRM-009 (SM30-style CRUD) and 7 other form apps.
-- **Freestyle SAPUI5** handles dashboards (12 reports) and wizards (CSV import, card onboarding) where Fiori Elements is too rigid.
+- **Freestyle SAPUI5** handles dashboards (12 reports) and the card onboarding wizard where Fiori Elements is too rigid. ~~CSV import~~: FRM-003 is an FPM custom page over `sap.fe.macros` (D-341).
 - **Sandro's expertise** in CAP + SAPUI5 is the project's accelerator — framework learning curve is zero, only TypeScript syntax is new.
 - **CAP runs fully outside BTP** — no HANA, no XSUAA, no BTP services required. Local Node.js + PostgreSQL.
 
@@ -246,8 +249,7 @@ Financial Planner/
 │   │   └── util/
 │   │       ├── formatter.ts                 ← Shared formatters (currency, date, status)
 │   │       ├── Navigation.ts
-│   │       ├── ObjectPageParser.ts
-│   │       └── PercentFractionType.ts
+│   │       └── ObjectPageParser.ts
 │   ├── transactions/                        ← FRM-001 (Fiori Elements List Report)
 │   │   ├── webapp/
 │   │   │   ├── manifest.json
@@ -262,7 +264,7 @@ Financial Planner/
 │   │       └── Vendor.cds
 │   ├── my-cards/                            ← FRM-004 (Fiori Elements)
 │   ├── market-cards/                        ← FRM-005 (Fiori Elements)
-│   ├── csv-import/                          ← FRM-003 (Freestyle Wizard)
+│   ├── csv-import-wizard/                   ← FRM-003 (FPM page, D-341)
 │   ├── card-onboarding/                     ← FRM-006 (Freestyle Wizard)
 │   ├── income/                              ← FRM-007 (Fiori Elements)
 │   ├── goals/                               ← FRM-008 (Fiori Elements)
@@ -359,6 +361,19 @@ Financial Planner/
 Development workflow: `cds watch` with live reload (standard CAP DX).
 
 Docker deferred to future cloud deployment.
+
+**Recreating the local database (D-339).** For an empty database only, when CAP's deploy refuses a schema change (a lossy scale change, or a retype of a column a view selects). A populated database needs a scripted conversion instead. Run from `Financial Planner/` in Git Bash:
+
+```bash
+set -a; . ./.env; set +a                  # the shell may carry another module's DB password
+export PGPASSWORD="$CDS_REQUIRES_DB_CREDENTIALS_PASSWORD"
+PG="/c/Program Files/PostgreSQL/17/bin"   # the client tools are not on PATH
+"$PG/dropdb" --if-exists -h localhost -U postgres financial_planner
+"$PG/createdb" -h localhost -U postgres financial_planner
+npx cds deploy --profile production
+```
+
+`--profile production` is required: the default `[development]` profile binds in-memory SQLite, so a plain `cds deploy` never reaches Postgres.
 
 ---
 
