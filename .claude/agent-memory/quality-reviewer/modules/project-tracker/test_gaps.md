@@ -64,6 +64,13 @@ metadata:
   SPEC-06 register order (2026-12-09): a verb `.sort()` over a gateway read that already `orderBy`s the first key
   (`readActivities` = `occurredAt desc`) only adds the ID tie-break — pinned only if a fixture shares that key.
   Migrated cuid IDs are random, so a 5-way tie is a 119/120 pin, but distinct-timestamp fixtures pin nothing.
+  UI5-MACROS (2026-12-09): the verb sort was deleted; order now lives in gateway `.orderBy(…, "ID")` and is pinned by
+  integration `projectViewVerbRegisters.test.ts` (page-vs-verb parity + `TIED_ACTIVITIES`). Unit `trackerGateway.test.ts`
+  never inspects orderBy — not a gap while that parity spec stands; check it still seeds ties before calling one.
+
+- **An uncovered `return;` right after `req.reject(...)` is unreachable, not a gap** — reject throws. 2026-12-09
+  `sprintPlanningService.ts:58` read cold while `sprintPlanning.test.ts` asserts the 404 key. Grep the key under
+  `test/` before reporting any "untested guard" from the coverage table's line list.
 
 **Why:** these were the only real gaps a 99.5%-coverage suite still had; the numbers point elsewhere.
 **How to apply:** on any Project Tracker test-quality run, start from the facade registrations and TEST_STRATEGY §9's
@@ -148,3 +155,13 @@ sort against the entity's read handler before accepting it.
   (`buildFakeContext` = `{getPath}` vs `requestObject`) routes every run into the `catch` silently — grep each new
   `context.xxx()` call against the fakes. (3) Gateway reads with their own `.orderBy` make a verb-side re-sort
   deletable green unless a tie fixture exists (registerOrder.ts line 38 branch = activity tie never hit).
+
+- **SPEC-13 / UI5-MACROS seams (2026-12-09):** logic left in an XML expression binding (gate `macros:KPITag`
+  `status="{= gateFailed > 0 ? 'Error' : 'Success'}"`, `visible` on `gateExecutedAt`) is observable only by a journey —
+  `ls app/project-view/webapp/test/data/journey/` for the entity's CSV first (no TestRun CSV = gate never rendered).
+  The integration tier is otherwise dense ($metadata annotation reads, side effects, defaults fn); spend time on the
+  UI5 controller's uncovered lines and on Postgres-routed FUTs (`ls test/e2e` — absent at SPEC-13).
+  (4) `ProjectViewMapper.toPresentationFields` fills page-only virtuals (`gateCriticality` etc.); grep each
+  virtual name in `srv/tracker/entities.cds` against test/ AND the journey (2026-12-09).
+  Also expect story-close Jest specs that pin markdown prose (`test/script/tests/bannedControlsChain.test.ts`) and
+  `require(join(...))` "file stays deleted" probes (`verbRegisterParity.ts registerComparatorsLeft`).

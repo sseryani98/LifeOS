@@ -7,7 +7,7 @@
 
 ## CAP
 
-- [CAP annotation probes](cap_annotation_probes.md) — 9.8.4: bound action on missing key is not 404'd (existence guards Justified); @flow needs enum `code`; projection `order by` ignored on $expand; probe harness recipe
+- [CAP annotation probes](cap_annotation_probes.md) — 9.8.4: bound action on missing key is not 404'd (existence guards Justified); @flow needs enum `code`; projection `order by` ignored on $expand; after-READ virtual → calculated column; EDMX param-mandatory parity; probe harness recipe
 
 ## Financial Planner
 

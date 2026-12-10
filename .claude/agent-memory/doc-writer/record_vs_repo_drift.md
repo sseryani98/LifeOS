@@ -28,5 +28,14 @@ metadata:
 - **"Every decision cited inline appears in the Decisions Reference" collides with upstream D-nn.**
   Stage docs cite earlier same-module decisions (D-146, D-30, D-143…) that belong to other stages'
   references. Treat the check as covering *this stage's* decisions only, and say so in the report.
+- **A UI-rebuild record (hand-built → `macros:Table`/annotations) rules controls, not cell sources.**
+  Project Tracker `UI5-MACROS` (2026-12-09): the record covered criticality but every cell the old
+  page computed client-side had no server source — Defect Scope, Decision target, BR-24's "not
+  recorded" (an i18n text, so no CDS literal), the chain Task count, the Stories list and its order
+  (`Milestone.position` is unique per Initiative only). **How to apply:** grep the app's views for
+  `formatter.` and `.length`, and check each surviving column/field against the projection before
+  writing; returned as one batched gap. Links in cells (IA row navigation) are the same class.
+- **A host asking for `Status: Approved` on a new spec** is still Sandro's flip, not the writer's:
+  write Draft and say so in the report.
 - **Process decisions (skill/harness changes) logged by a stage have no natural inline home.** Cite
   them in Amendments → "outside this module" rows so the inline/reference check holds both ways.

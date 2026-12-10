@@ -20,7 +20,10 @@ metadata:
   matching '` even when quoted `<<'EOF'`. Reliable path: Write the replacement pairs to a JSON file in
   the scratchpad, apply with a small Python script that asserts each old string matches exactly once.
   Even a short Python heredoc doing `str.index('\\n…')` failed (2026-11-02) — Write the script file
-  and fix it with Edit, never patch it via heredoc.
+  and fix it with Edit. **2026-12-09:** quoted heredocs (`python - <<'EOF'`,
+  `cat > scratch/x.py <<'EOF'`) do work for ~150-line `rep(old,new)` scripts with backticks and `"`
+  (assert `count==1` per pair); only backslash escapes in the payload get mangled. Prefer the
+  scratch file: it is easier to re-run.
 - **Never exact-match a padded table row.** Trailing pad widths differ row to row (DM-001 §9's
   `storyId` row failed on its spaces). Insert rows by line prefix (`startswith` → insert after), and
   replace a cell by matching only up to its text, leaving the padding and `|` in place.

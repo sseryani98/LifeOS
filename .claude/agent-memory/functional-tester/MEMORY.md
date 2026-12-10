@@ -21,7 +21,7 @@
 
 ## Project Tracker
 
-- [Driving the verb server](modules/project-tracker/verb_server_driving.md) — boot via `node --import tsx mcp/server.ts`, seeding recipes, envelope shapes, zod refusals, timestamp precision, library-edit probes
+- [Driving the verb server](modules/project-tracker/verb_server_driving.md) — SPEC-13 page-action/FE-dialog driving, boot via `node --import tsx mcp/server.ts`, seeding recipes, envelope shapes, zod refusals, timestamp precision, library-edit probes
 
 ## Financial Planner
 

@@ -44,5 +44,15 @@ Measured 2026-11-04 on FP `connection-manager/webapp/test/integration/` (first O
 - **Batch every mutant in one Playwright script** (one context per mutant, `[name, glob, from, to, suite]` table, print
   `#qunit-testresult` + failing `li.fail strong`): 10 unit+journey reds in ~2 min on one scratch server; put the
   writing journey's mutant last. Instrumented `.js` keeps `else { cov_x().b[n][1]++; }` — append to it to inject an else.
+- **Writing mutants need one fresh server each; filter the rest** (PT UI5-MACROS 2026-12-09): QUnit `&filter=!writes`
+  (negation) runs every read-only mutant on one server. A regex filter `/a|b/` ran all 17 tests here, so run writing
+  mutants unfiltered: a bash driver starts `serve.js` on a spare port, waits for "server listening" in its log, runs one
+  mutant, `Stop-Process`es it, loops (~2 min each). **Wait for `/[1-9]\d* tests completed/` in `#qunit-testresult`,
+  not for `.failed`** — a slow start shows "0 tests completed" first and the run reports nothing, "pattern not found".
+  Mutate `$metadata` (route predicate `pathname.endsWith("$metadata")`, LF, no CR) to drop a SideEffects `<String>in/x`,
+  a `ParameterDefaultValue`, a `DefaultValuesFunction` or a param's `FieldControl` Mandatory; `$batch` responses too.
+- **Macros-only FE pages — reading what FE builds** (PT project-view 2026-12-09, UI5 1.136.16): see
+  [fe_macros_journey.md](fe_macros_journey.md) — macro → mdc table → `_content` rows, action-dialog ids, value lists,
+  mandatory block, row counts past the growing threshold.
 - **Port 4104 is shared by parallel authors:** a concurrent `test:ui5` hits EADDRINUSE and the runner reuses the
   other run's server, so another tree's in-progress spec can red your run. Read the per-suite table, not the exit code.

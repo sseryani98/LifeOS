@@ -14,19 +14,29 @@ Measured 2026-11-06 (SPEC-05 UI5 red, `app/project-view/`).
   value)** — health band, Initiative status, gate tile, defect severity, activity actor. Formatter tests trace to it as
   the app's declared contract; do not invent a colour the table does not name. §12 holds the empty-state rulings
   (e.g. "no status value is invented" for no Active Initiative).
-- **Bound actions sit on `Workspaces` / `Initiatives`, never `ProjectView`** (no write path), so `ProjectViewService`
-  write methods address them by absolute path from the page row's IDs. Fake: `test/support/operationFakes.ts`.
+- **From UI5-MACROS (2026-12-09) writes are FE `invokeAction`, not service methods:** `planSprint`, `saveFocus`,
+  `addNarrativeEntry` bound to `ProjectView`; `addStory`, `complete` on `/Initiatives(<currentInitiativeID>)`. The
+  service only reads (`readWorkspace`, `readStories`, `readSprintBuildTaskId`). `operationFakes.ts` is deleted.
 - **The `[journey]` seed's Workspace `currentFocus` is now empty** (emptied 2026-11-06 for the Current Focus journey,
   which saves over it as the run's last test). The in-memory store is shared by every journey in a run and by every run
   on one scratch server: a journey that writes goes last, and a red proof that writes needs a fresh server.
 - **Section 2's empty-state text is keyed on `currentFocusChangedAt`, not `currentFocus`** (`ProjectView.view.xml`
   `idNoFocusSetYetText`); a seed with a focus but no `focusChange` Activity shows the text *and* "No focus set yet".
-- **`test/data/constants.ts` already holds two loose top-level arrays** (`QUEUE_COLUMNS`, `COMPLETIONS_COLUMNS`), so
-  any third loose const fails `lint:grouped-constants` — add new fixtures as `as const` objects (2026-12-08).
+- **`test/data/constants.ts` holds the unit tier's inputs only** (2026-12-09: the freeze lifted, the 20 dead
+  `JOURNEY_*`/old-journey exports and both loose arrays deleted). Journey expectations go in `data/page/constants.ts`.
+  Still add fixtures as `as const` objects (`lint:grouped-constants`).
+- **The journey seed carries one TestRun** (Initiative-linked, no Task: a Task-less run feeds no health signal, so the
+  header stays Healthy). The gate KPITag's inner control is `sap.m.GenericTag` — `getStatus()`,
+  `getValue().getNumber()`. `test/e2e/` has no harness: `@playwright/test` is held until the first E2E spec
+  (TEST_STRATEGY §15.6), so an E2E finding is a dependency decision, not a test file.
 - **`formatStatus*` is shared by the queue, the card and (SPEC-07) the chain**, so a fallback test pinning
   `complete` → Not Started blocks the chain's Complete row; pin the fallback on `DISPLAY_CODE.UNKNOWN` instead.
   The machine/human label's input is `Actor.kind_code` (`human`/`agent`/`system`, `db/data/*Actor.csv`), never
   `Activity.kind` (2026-12-08).
+- **Journey seed after UI5-MACROS (2026-12-09):** sprint named `W1-S1` (so `planSprintDefaults` proposes `W1-S2`;
+  "Sprint One" gave "Sprint"), two workspace-only Defects (Open Critical, Closed Low — no milestone/initiative link,
+  so health stays Healthy) and one Decision. A zero-Task story's
+  status is **Done** by D-64 (not a bug). The queue grows past 10 rows after Plan Sprint + Add Story.
 - **The journey seed is the page's own fixture** (`webapp/test/data/journey/*.csv`, loaded only by `[journey]`; no
   Jest test reads it), so a journey needing rows a spec's FUT fixture names (migrated CNV-001, 8 Tasks) adds
   *analogous* rows there instead (2026-12-09: chainless `STORY-3`, a `Subtask.csv` under STORY-2's build seeded
@@ -35,8 +45,8 @@ Measured 2026-11-06 (SPEC-05 UI5 red, `app/project-view/`).
 - **A journey that runs only read-only tests on a reused scratch server:** append
   `&filter=/binds the page|chain/` (QUnit regex filter) to the Test Starter URL — keeps the component-start test,
   skips every writing test, so one server serves many journey mutants without a restart.
-- **Chain controller wiring harness:** `support/chainControllerFakes.ts` — shadow `HashChanger.getInstance().replaceHash`
-  as an own property (restore with `Reflect.deleteProperty`), assign `controller.byId` for the ObjectPageLayout scroll.
-- **Controller planning handlers were the coverage hole (2026-12-08, 45% -> 100%).** Stub
-  `DialogManager.prototype.readModel` to return a JSONModel and layer on `buildWriteHarness`
-  (`support/planningControllerFakes.ts`).
+- **Controller harness is `support/pageControllerFakes.ts`** (UI5-MACROS; `chainControllerFakes`/`planningControllerFakes`
+  deleted): `byId` hands out a Proxy that records `bindElement`/`setBindingContext` into a timeline beside the view's
+  context arrival, so "chain bound before page context" is asserted without pinning control IDs. The `editFlow`
+  fake's shared deferred gives "refresh once after landing". `formatter.qunit.ts` was left unlocked on purpose: the
+  implementer trims it under the "keep only what no annotation expresses" rule.

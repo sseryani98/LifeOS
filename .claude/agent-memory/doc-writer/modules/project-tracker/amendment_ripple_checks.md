@@ -37,11 +37,29 @@ workshop record will not list them. Grep before handing back.
 - **Spec behaviour cited by DM-001:** `design/DATA_MODEL.md` §9's constraints table quotes specs'
   mechanisms (e.g. "SPEC-02 §3.1 rejects the *load*"). Changing a spec's mechanism breaks that row.
 
-- **Logging new D-nn trips `lint:design-counts` on `PLAN.md:10`** ("decisions run to D-256"). Run
-  `npm run -s lint:design-counts` from the module after appending; PLAN.md is the host's, so report
-  the drift rather than editing it (2026-11-04, D-257 … D-263).
+- **Logging new D-nn trips `lint:design-counts` on `PLAN.md:10`.** It matches only `D-01 … D-nn`
+  (regex `D-0[1]\s*(…|...|through)\s*D-(\d+)`) above PLAN's first `## `; other D-ranges on that line
+  are ignored. Bump that literal when the brief lets you edit PLAN.md, else report the drift.
+- **PLAN.md §7 moot closure (2026-12-09, set by this run):** heading `OPEN` → `CLOSED 2026-12-09`,
+  body kept, then `**Moot 2026-12-09 — removed by UI5-MACROS (D-282):** <what replaced it>`; kept
+  items get `**Rechecked 2026-12-09 (`UI5-MACROS`):** …`. Before mooting a UI item, check the server
+  side still can't produce it.
+- **Retiring a FUT vs `lint:design-counts`:** it counts `^#{2,4}\s+FUT-\d+` headings, so
+  `### ~~FUT-012: …~~` drops out of the count, while a struck BR kept as `- **BR-29** ~~…~~` still
+  counts. A `FUT IDs` cell's first `FUT-a … FUT-b` range must end at the count, so a gapped spec is
+  written `FUT-001 to FUT-015 bar FUT-012` (no range match). A story row is checked only if cell 0
+  names a `SPEC-nn`: write `` `UI5-MACROS` (`SPEC-13`) `` (2026-12-09).
+- **A new spec ripples to TST-001 §2/§14/§14.3 and BP-001 §2/§3/§8.3/§9** (totals, tier columns,
+  "the browser ten", "script one behind verb" claims). Prose totals within 10% are linted; derived
+  claims are not, so grep `the ten\|of 181` by hand.
 - **Two `R-nn` registers collide:** this module's `research/README.md` §5 (R4, R7, R10, R11) and the
   UI5 pack at `Standards (Documents)/research/README.md` (R1–R9). Prefix the pack's as "UI5-pack Rn".
+- **PLAN.md house style (2026-12-09 fact-truing pass):** §8 is newest-first (insert above the top
+  `### date` entry); §7 Defects batches open with a `Found by <story>'s /functional-test … and /ux-test`
+  paragraph that assigns item ranges, then bold globally numbered items ending `**Severity: x.**`.
+  Changelog order differs per doc: DM-001 newest-first, DS-001/TST-001/BP-001/specs oldest-first.
+- **Field/parameter counts in IA/DS rows:** count from `srv/tracker/actions.cds`, not the sibling
+  doc — DS-001 §3 said FRM-002 has 8 fields while `planSprint` declares 7 (`addStory`'s are a subset).
 - **Browser-FUT ruling ripples to BP-001 §8.3 and D-204** ("done when `/functional-test` passes").
 
 **Why:** DoD criterion 7 (no broken cross-references) fails silently on these; the record only names

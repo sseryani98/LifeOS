@@ -21,6 +21,14 @@ Probed 2026-12-08 against the pinned `@sap/cds` 9.8.4 (compiler 6.9.3), with an 
   association (Project Tracker `registerOrder.ts`) is **Justified**, never Missed-for-`order by` —
   despite the skill reference's §Implicit sorting pointing there. Severity rank orders (Critical>High>
   Medium>Low) are not column orders either.
+- **A virtual filled by an after-READ re-SELECT is often a calculated column.** `case when milestone.storyId
+  is not null then workspace.slug || '/' || milestone.storyId else coalesce(initiative.name, workspace.slug)
+  end` in `extend projection` runs and sorts at 9.8.4 (probed 2026-12-09). Not catalogued in the skill
+  reference, so probe it; zero-padding via `substr(x,-3)` is SQLite-only (Postgres reads negative start
+  differently) — padding stays Justified.
+- **Action-param `@mandatory` parity:** `cds compile srv --to edmx-v4 --service X > file` and grep
+  `Common.FieldControlType/Mandatory` per param — a param whose entity column is `@mandatory` but the
+  param is not gets no required marker in FE's dialog (Project Tracker `planSprint` name/branch).
 - **Harness recipe:** scratch dir, `NODE_PATH="c:/Projects/Life OS/node_modules" node t.js`; give the
   probe CDS a `namespace` (a service projection named like its entity is a circular ref otherwise); set
   `cds.env.requires.db = {kind:'sqlite', credentials:{url:':memory:'}}` before `cds.connect.to('db')`;

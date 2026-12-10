@@ -1,0 +1,38 @@
+---
+name: fe-macros-journey
+description: How a plain-OPA5 journey reads and drives sap.fe.macros tables, fields, forms and FE-generated bound-action dialogs at UI5 1.136.16 (ids, aggregations, traps)
+metadata:
+  type: reference
+---
+
+Measured 2026-12-09 on PT `app/project-view/` (macros-only FPM page, UI5 1.136.16 CDN). Page object:
+`webapp/test/integration/pages/ProjectView.ts`.
+
+- **Table:** `id: "<macroId>", viewName` finds the `sap.fe.macros.table.TableAPI`; `getAggregation("content")` is the
+  `sap.ui.mdc.Table`; its `getAggregation("_content")` is the inner `sap.m.Table`. Read rows from `_content.getItems()`
+  — `findAggregatedObjects` on the mdc table also returns the **unbound row template** (`__status3[|None|]`).
+  `getRowBinding()` exists at runtime but not in `@sapui5/types` — cast. Columns: `mdc.getColumns().map(getHeader)`.
+  No Create/Delete/search: `mdc.getActions()` filtered to `action.getVisible() && action.getAction()?.getVisible()` is
+  `[]` (a hidden `BasicSearch` action is always there). Variant: `!mdc.getVariant()`. p13n: `getP13nMode()`.
+- **The macro's `threshold="1000"` is silently dropped at 1.136** (TableAPI has no `threshold` property; types 1.150
+  declare it): mdc threshold and growing threshold stay **10**. Past 10 rows a new row is not rendered — assert a
+  re-read by `getRowBinding().getLength()` (server `$count`), not by a rendered cell.
+- **Statuses:** a Criticality DataField/DataPoint renders an `sap.m.ObjectStatus` inside the FE field; read
+  `text|state|icon?` — None (0) has state `None` and empty icon. `macros:Field` display control id ends `-display`
+  (`…::Field-display`, `…::ObjectStatus-Field-display`); a `macros:Form`'s labels are `sap.m.Label`s.
+- **FE action dialog (`editFlow.invokeAction`) ids are global, not view-prefixed:** dialog `fe::APD_::<Service.action>`,
+  OK/Cancel `fe::APD_::<Service.action>::Action::Ok|Cancel`, field `APD_::<param>` (mdc Field), its input
+  `APD_::<param>-inner` (EnterText works, Boolean takes "Yes"/"No", a fixed-value code takes its name), value-help icon
+  `APD_::<param>-inner-vhi`. Use `searchOpenDialogs: true` with the id. Value-list rows: `sap.m.ColumnListItem` whose
+  parent id includes `<Service.action>::<param>::FieldValueHelp`; `getBindingContext().getProperty("code"|"name")`.
+- **`@mandatory` blocks OK client-side:** the mdc Field reads `getValueState() === "Error"` with text `Enter a value for
+  "<Label>".`, the dialog stays open, nothing is sent. Cancel destroys/closes it; check closed via
+  `Element.getElementById(id)?.isOpen()` in a `check`.
+- **A `req.warn` from the action (sap-messages)** shows as an `sap.m.Dialog` with `getType() === "Message"` after OK —
+  close it before asserting the page. The generated dialog is titled "Action Parameter", not the action's
+  `@Common.Label`, when invoked from a Button through `invokeAction`.
+- **"No reload" proof:** capture the view's binding context before the writes; after each write the same Context
+  instance is still bound while the values changed.
+- **Naming-convention verbs for page objects:** `keep`, `press`, `pick` fail; `save`, `select`, `open`, `confirm`,
+  `cancel`, `write`, `check`, `close` pass. `iStartMyUIComponent({componentConfig, hash, timeout})` is weight ≥5 for
+  `lint:test-data` — build it in `support/` (`journeyStart.ts`).

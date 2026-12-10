@@ -88,6 +88,13 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   `formatter.js` at `return __exports;` (`Object.assign(__exports, {...})`; constants are in scope). Correct impl →
   suite 104/104, then one mutant per rule. Write output to a file, ≤7 mutants per run: one 15-mutant run piped
   through `tail` was killed at 600 s with nothing printed. Recipe: `opa_journey_recipe.md` first bullet.
+  **For a whole controller/service, write the scratch impl in TS and transpile it** (PT UI5-MACROS, 2026-12-09):
+  `@babel/core` `transformSync` with root `babel-preset-transform-ui5` + `@babel/preset-typescript` gives the same AMD
+  the server emits, comments kept, so `// MUTANT_X` markers are text-replace anchors. Match routes with a predicate
+  (`url => url.pathname.endsWith("/" + file)`); a `new RegExp` in a heredoc lost its escapes.
+- **The returned `testFiles` are hash-locked against the implementer.** When a story deletes or annotation-replaces
+  logic, leave untouched the spec whose survivors are the implementer's call (PT `formatter.qunit.ts`), and put new
+  fakes in new support files rather than in one that spec imports. Delete tests of classes the brief names as deleted.
 - **Prove a backfill red** by mutating a copy kept in the scratchpad, never `/tmp` (Git Bash `/tmp` ≠ the scratchpad
   path); restore and re-run green before returning.
 - **`lint:tracking-ids` bans decision/defect ids (`D-014`), `§` and SPEC/BR/FUT ids in every `app/**/test` file, JSDoc
@@ -95,7 +102,8 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
 - **`lint:grouped-constants` counts `data/constants.ts` too** — ≥3 loose scalar consts fail; group them in one `as const` object.
 - **Controller unit harness** (FP shell `App.qunit.ts`, 2026-11-04): `new App(undefined as unknown as string)` (a string
   name triggers the legacy registry lookup; an FE `PageController` subclass constructs the same way), then `Object.assign` `getView`/`getOwnerComponent`; assign `byId` by member
-  assignment (`naming-convention` rejects a `byId` object-literal key). Stub static `HashChanger.getInstance` to capture
+  assignment (`naming-convention` rejects a `byId` object-literal key, inside `Object.assign(view, { byId })` too —
+  write `(view as Record<string, unknown>).byId = …`). Stub static `HashChanger.getInstance` to capture
   listeners. A never-rendered `ComponentContainer` never loads its app — drive it with `container.fireComponentCreated({component})`.
   `Component.create({ name, manifest: true })` boots a whole UIComponent fine under the Test Starter. `.call()` is banned
   (`no-restricted-syntax`); call `Proto.prototype.method()` when the method ignores `this`.
@@ -108,9 +116,16 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   `undefined`, and `report-ui5/` keeps no assertion detail. To quote actual vs expected for a sourceBug, open the
   Test Starter page by hand (a manual run) or reason it from the source; do not hunt the report folder.
 - **Bound-operation fake that cannot hang** (PT `project-view/.../support/operationFakes.ts`): settle one shared promise,
-  so `resolveInvoke()` called before the service reaches `invoke()` still applies. Count a re-read through
-  `context.requestSideEffects`, `context.refresh` *and* `model.refresh` as one counter — asserts "re-read once, after
-  landing" without pinning the V4 mechanism the live page may need.
+  so `resolveInvoke()` called before the service reaches `invoke()` still applies. ~~Count `requestSideEffects`,
+  `refresh` and `model.refresh` as one counter~~ — **wrong once the page names its paths** (PT test-quality review
+  2026-12-09, F8): the shared counter let an emptied or swapped side-effects list pass. Record `requestSideEffects`'
+  argument apart (`sideEffectCalls`), keep the counter for hand refreshes, and deepEqual the paths against a literal
+  copy in `data/` — an oracle imported from the source constant moves with the mutant.
+- **Instrumented-file mutant anchors: one line only** (PT 2026-12-09): an anchor spanning a `cov_x().s[n]++;` line
+  matched the curl'd copy but missed in the browser ("pattern not found"); the single-line `this._clearChain(false);`
+  hit. The runner script prints the miss, so a silent green is impossible.
 - **Multi-line edit scripts: Write a `.py` to the scratchpad, never a Bash heredoc** (2026-11-08): a heredoc'd Python
   with long TS/template-literal text died `unexpected EOF while looking for matching '`, and `"\n"` in one came out
   as a real newline inside a TS string literal (tsc TS1002). Preserve each file's CRLF/LF when replacing.
+  **`node -e "…"` is no safer** (2026-12-09): escaped backticks with `${…}` inside it ran as bash command
+  substitution, blanking two template-literal messages in the page object (ESLint "Argument expression expected").
