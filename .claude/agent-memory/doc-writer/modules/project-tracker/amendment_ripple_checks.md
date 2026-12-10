@@ -51,7 +51,9 @@ workshop record will not list them. Grep before handing back.
   names a `SPEC-nn`: write `` `UI5-MACROS` (`SPEC-13`) `` (2026-12-09).
 - **A new spec ripples to TST-001 §2/§14/§14.3 and BP-001 §2/§3/§8.3/§9** (totals, tier columns,
   "the browser ten", "script one behind verb" claims). Prose totals within 10% are linted; derived
-  claims are not, so grep `the ten\|of 181` by hand.
+  claims are not, so grep `the ten\|of 181` by hand. A no-FRICEW story spec also
+  touches BP-001's Version/Date header, §3's "exceptions" prose (story ID ≠ spec ID),
+  "N of M ship UI", §6's sprint row+count, and PLAN.md §1 build position + line-10 range + §8 entry.
 - **Two `R-nn` registers collide:** this module's `research/README.md` §5 (R4, R7, R10, R11) and the
   UI5 pack at `Standards (Documents)/research/README.md` (R1–R9). Prefix the pack's as "UI5-pack Rn".
 - **PLAN.md house style (2026-12-09 fact-truing pass):** §8 is newest-first (insert above the top
