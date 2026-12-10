@@ -78,7 +78,8 @@ export const FRM_KEY = {
   TAG_REQUIRED: "frm.initiative.tagRequired",
   ALREADY_COMPLETE: "frm.initiative.alreadyComplete",
   INCOMPLETE_WORK: "frm.initiative.incompleteWork",
-  TEXT_REQUIRED: "frm.activity.textRequired",
+  /** Text is a mandatory parameter, so its absence is refused under CAP's own key. */
+  MANDATORY: "ASSERT_MANDATORY",
   KIND_NOT_PERMITTED: "frm.activity.kindNotPermitted",
   WORKSPACE_NOT_FOUND: "frm.workspace.notFound",
   INITIATIVE_NOT_FOUND: "frm.initiative.notFound",

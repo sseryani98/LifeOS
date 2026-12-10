@@ -7,6 +7,14 @@ annotate svc.CompletedTaskItems with {
   stepCode    @UI.Hidden;
 };
 
+// The completer is filled after the read, so the store cannot sort or filter on it.
+annotate svc.CompletedTaskItems with @(
+  UI.CreateHidden                : true,
+  UI.DeleteHidden                : true,
+  Capabilities.SortRestrictions  : {NonSortableProperties: [completedBy]},
+  Capabilities.FilterRestrictions: {NonFilterableProperties: [completedBy]}
+);
+
 annotate svc.CompletedTaskItems with @UI: {
   LineItem           : [
     {

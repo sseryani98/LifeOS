@@ -9,6 +9,7 @@ export const ENTITIES = {
   ENGAGEMENT: "TrackerService.Engagements",
   INITIATIVE: "TrackerService.Initiatives",
   MILESTONE: "TrackerService.Milestones",
+  MILESTONE_STATUS: "com.lifeos.projecttracker.MilestoneStatus",
   METHODOLOGY_STEP: "TrackerService.MethodologySteps",
   PROJECT_VIEW: "TrackerService.ProjectView",
   SUBTASK: "TrackerService.Subtasks",
@@ -80,11 +81,11 @@ export const TEST_RUN_COUNT_FIELDS = [
 ] as const;
 
 /**
- * A hand-kept mirror of the scalar `virtual` elements ProjectView declares in
- * srv/tracker/entities.cds (`many` virtuals are filled by their services and
- * are not listed): one added or renamed there changes this list in the same
- * commit, or the field silently vanishes from the payload. Each starts null so
- * a caller can tell "not computed yet" from "not part of the shape".
+ * ProjectView's scalar virtuals that the section, header and health services
+ * fill only when they have something to report; the ones the presentation
+ * mapper always sets are not listed. A new conditionally-filled virtual joins
+ * this list in the same commit, or it vanishes from the payload. Each starts
+ * null, so "nothing to report" differs from "not part of the shape".
  */
 export const DERIVED_SCALARS = [
   "health",
@@ -93,9 +94,12 @@ export const DERIVED_SCALARS = [
   "nextActionLabel",
   "nextActionDescription",
   "nextActionKind",
+  "nextActionKindCriticality",
   "nextActionDriver",
   "nextActionRequiresHuman",
   "nextActionStatus",
+  "nextActionStatusText",
+  "nextActionStatusCriticality",
   "nextActionTier",
   "gateTotal",
   "gatePassed",
@@ -108,6 +112,7 @@ export const DERIVED_SCALARS = [
   "currentInitiativeID",
   "currentInitiativeName",
   "currentInitiativeStatus",
+  "currentInitiativeStatusCriticality",
   "currentFocusChangedAt",
 ] as const;
 

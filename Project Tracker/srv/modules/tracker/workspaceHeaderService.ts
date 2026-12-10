@@ -101,7 +101,7 @@ export class WorkspaceHeaderService {
   }
 
   /**
-   * Refuses a narrative entry outside the three human kinds, or with no text.
+   * Refuses a narrative entry outside the three human kinds.
    * @param req The narrative entry request.
    */
   checkNarrativeEntry(req: cds.Request): void {

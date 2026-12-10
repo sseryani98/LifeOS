@@ -25,13 +25,6 @@ export const REFUSED_KIND_ENTRIES = [
   { kind: null, text: NARRATIVE_INPUT.TEXT },
 ] as const;
 
-/** A legal kind carrying text that is empty, blank or absent. */
-export const EMPTY_TEXT_ENTRIES = [
-  { kind: HEADER_ACTIVITY_KIND.CHECKPOINT, text: NARRATIVE_INPUT.EMPTY },
-  { kind: HEADER_ACTIVITY_KIND.CHECKPOINT, text: NARRATIVE_INPUT.BLANK },
-  { kind: HEADER_ACTIVITY_KIND.CHECKPOINT, text: null },
-] as const;
-
 /** Completions missing the merge commit: left out, blank, and sent as null. */
 export const MISSING_MERGE_COMMIT_FACTS = [
   PARTIAL_COMPLETION_FACTS.WITHOUT_MERGE_COMMIT,

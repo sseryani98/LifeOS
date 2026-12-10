@@ -13,12 +13,12 @@ import { buildVerbContext } from "./verbHarness.js";
 import { postExpectingRejection, type RejectedWrite } from "./odataHarness.js";
 
 /**
- * One story row as the dialog sends it. Loose on purpose: the refusal cases send
- * a row with a key left out or set to null, which a strict shape could not carry.
+ * One story as a dialog sends it. Loose on purpose: the refusal cases send one
+ * with a key left out or set to null, which a strict shape could not carry.
  */
 export type StoryRowInput = Readonly<Record<string, unknown>>;
 
-/** The sprint facts Plan Sprint sends beside its rows; a key left out is not sent. */
+/** The sprint facts Plan Sprint sends beside its first story; a key left out is not sent. */
 export interface SprintFactsInput {
   name?: string;
   goal?: string | null;
@@ -34,12 +34,13 @@ export interface CreateOutcome {
 }
 
 /**
- * Builds the path of Plan Sprint on one workspace.
- * @param workspaceId The workspace the sprint is planned into.
+ * Builds the path of Plan Sprint on one project view. Bound to the view, so the
+ * page's side effects can refresh the header and tables it changes.
+ * @param workspaceId The workspace the sprint is planned into, the view's key.
  * @returns The action path.
  */
 export const planSprintPath = (workspaceId: string): string => {
-  return `${PATHS.WORKSPACES}(${workspaceId})/${SPRINT_PLANNING_ACTION.PLAN_SPRINT}`;
+  return `${PATHS.PROJECT_VIEW}(${workspaceId})/${SPRINT_PLANNING_ACTION.PLAN_SPRINT}`;
 };
 
 /**
@@ -52,35 +53,56 @@ export const addStoryPath = (initiativeId: string): string => {
 };
 
 /**
- * Plans a sprint through the dialog's action, expecting it to be accepted.
+ * Plans a sprint with its first story through the dialog's action, expecting
+ * it to be accepted. The story's keys travel as the action's own parameters.
  * @param workspaceId The workspace the sprint is planned into.
  * @param facts The sprint's name, goal and branch.
- * @param stories The story rows, in the order they are saved.
+ * @param firstStory The story the sprint is born with.
  * @returns The status, the created Initiative and the warnings it carried.
  */
 export const planSprint = async (
   workspaceId: string,
   facts: SprintFactsInput,
+  firstStory: StoryRowInput,
+): Promise<CreateOutcome> => {
+  return _postCreate(planSprintPath(workspaceId), { ...facts, ...firstStory });
+};
+
+/**
+ * Plans a sprint as the page does when it holds several stories: Plan Sprint
+ * with the first, then one Add Story per later story on the sprint it created.
+ * @param workspaceId The workspace the sprint is planned into.
+ * @param facts The sprint's name, goal and branch.
+ * @param stories The stories in entry order; the first is the one it is born with.
+ * @returns The Plan Sprint outcome, which carries the created Initiative.
+ */
+export const planSprintWithStories = async (
+  workspaceId: string,
+  facts: SprintFactsInput,
   stories: readonly StoryRowInput[],
 ): Promise<CreateOutcome> => {
-  return _postCreate(planSprintPath(workspaceId), { ...facts, stories: [...stories] });
+  const [firstStory, ...laterStories] = stories;
+  const planned = await planSprint(workspaceId, facts, firstStory);
+  for (const story of laterStories)
+    await addStory(String(planned.created.ID), story);
+  return planned;
 };
 
 /**
  * Plans a sprint through the dialog's action, expecting a refusal.
  * @param workspaceId The workspace the sprint is planned into.
  * @param facts The sprint's name, goal and branch.
- * @param stories The story rows sent.
+ * @param firstStory The first story sent; an empty object sends none of its keys.
  * @returns The status and key the action refused under.
  */
 export const planSprintExpectingRejection = async (
   workspaceId: string,
   facts: SprintFactsInput,
-  stories: readonly StoryRowInput[],
+  firstStory: StoryRowInput,
 ): Promise<RejectedWrite> => {
   return postExpectingRejection(planSprintPath(workspaceId), {
     ...facts,
-    stories: [...stories],
+    ...firstStory,
   });
 };
 

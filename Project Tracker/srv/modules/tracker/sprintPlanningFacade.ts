@@ -5,9 +5,10 @@ import { ENTITIES } from "../shared/constants.js";
 
 import { SPRINT_PLANNING } from "./constants.js";
 import type { SprintPlanningService } from "./sprintPlanningService.js";
+import type { PlanSprintDefaults } from "./types.js";
 import type { WorkspaceHeaderService } from "./workspaceHeaderService.js";
 
-/** Handler wiring for the planning dialog's two actions. Registration only. */
+/** Handler wiring for the planning dialog's actions and its defaults. Registration only. */
 export class SprintPlanningFacade extends BaseFacade {
   private readonly planning: SprintPlanningService;
   private readonly header: WorkspaceHeaderService;
@@ -42,11 +43,11 @@ export class SprintPlanningFacade extends BaseFacade {
   private _registerFormIdentity(): void {
     this.srv.before(
       SPRINT_PLANNING.ACTIONS.PLAN_SPRINT,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleSetFormIdentity,
         "before-planSprint",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
@@ -66,21 +67,11 @@ export class SprintPlanningFacade extends BaseFacade {
   private _registerFormGuards(): void {
     this.srv.before(
       SPRINT_PLANNING.ACTIONS.PLAN_SPRINT,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleCheckWorkspaceTarget,
         "before-planSprint",
-        "Workspaces",
-        "tracker.handler.failed",
-      ),
-    );
-    this.srv.before(
-      SPRINT_PLANNING.ACTIONS.PLAN_SPRINT,
-      ENTITIES.WORKSPACE,
-      this.wrapHandler(
-        this._handleCheckSprintStories,
-        "before-planSprint",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
@@ -96,15 +87,25 @@ export class SprintPlanningFacade extends BaseFacade {
     );
   }
 
-  /** Registers the dialog's two writes. */
+  /** Registers the dialog's two writes and the defaults it opens with. */
   private _registerFormWrites(): void {
     this.srv.on(
       SPRINT_PLANNING.ACTIONS.PLAN_SPRINT,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handlePlanSprint,
         "on-planSprint",
-        "Workspaces",
+        "ProjectView",
+        "tracker.handler.failed",
+      ),
+    );
+    this.srv.on(
+      SPRINT_PLANNING.ACTIONS.PLAN_SPRINT_DEFAULTS,
+      ENTITIES.PROJECT_VIEW,
+      this.wrapHandler(
+        this._handleProposeSprintDefaults,
+        "on-planSprintDefaults",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
@@ -135,14 +136,6 @@ export class SprintPlanningFacade extends BaseFacade {
     this.header.checkWorkspaceTarget(req);
 
   /**
-   * Refuses a plan with no story rows.
-   * @param req The Plan Sprint request.
-   * @returns Nothing; the error accumulates on the request.
-   */
-  private _handleCheckSprintStories = (req: cds.Request): void =>
-    this.planning.checkSprintStories(req);
-
-  /**
    * Refuses a story added to a sprint that does not exist or is not Active.
    * @param req The Add Story request.
    * @returns Resolves once any error has accumulated on the request.
@@ -158,6 +151,15 @@ export class SprintPlanningFacade extends BaseFacade {
   private _handlePlanSprint = (
     req: cds.Request,
   ): Promise<Record<string, unknown>> => this.planning.submitSprintPlan(req);
+
+  /**
+   * Proposes the next sprint's name and branch.
+   * @param req The defaults request.
+   * @returns The name and branch the dialog opens with.
+   */
+  private _handleProposeSprintDefaults = (
+    req: cds.Request,
+  ): Promise<PlanSprintDefaults> => this.planning.buildSprintDefaults(req);
 
   /**
    * Adds the story to its sprint.

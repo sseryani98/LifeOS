@@ -41,7 +41,8 @@ const BANNED: Array<{ library: string; control: string; remedy: string }> = [
   {
     library: "sap.m",
     control: "ObjectStatus",
-    remedy: "use macros:Status over a @UI.DataPoint with Criticality",
+    remedy:
+      "use a Criticality DataField (table, form) or DataPoint (header macros:Field); macros:Status arrives at 1.143",
   },
   { library: "sap.ui.layout.form", control: "SimpleForm", remedy: FORM },
   { library: "sap.ui.layout.form", control: "Form", remedy: FORM },
@@ -77,10 +78,39 @@ function readPrefixes(text: string): Map<string, string> {
   return prefixes;
 }
 
+/**
+ * A dialog keeps hand-built fields and forms: FE's generated parameter dialog
+ * cannot link two fields or show an error before submit. Tables stay banned
+ * there too, since the missing sort, filter and personalization do not change.
+ */
+const DIALOG_EXEMPT = new Set([FIELD, FORM]);
+
+function readDialogLines(
+  lines: string[],
+  prefixes: Map<string, string>,
+): Set<number> {
+  const inside = new Set<number>();
+  const tags = [...prefixes]
+    .filter(([, lib]) => lib === "sap.m")
+    .map(([prefix]) => (prefix ? `${prefix}:Dialog` : "Dialog"));
+  for (const tag of tags) {
+    const open = new RegExp(`<${tag}(?=[\\s/>]|$)`);
+    const close = new RegExp(`</${tag}\\s*>`);
+    let depth = 0;
+    lines.forEach((line, index) => {
+      if (open.test(line)) depth++;
+      if (depth > 0) inside.add(index);
+      if (close.test(line)) depth--;
+    });
+  }
+  return inside;
+}
+
 function scanXml(filePath: string): Violation[] {
   const text = readFileSync(filePath, "utf8");
   const prefixes = readPrefixes(text);
   const lines = text.split(/\r?\n/);
+  const dialogLines = readDialogLines(lines, prefixes);
   const violations: Violation[] = [];
   for (const { library, control, remedy } of BANNED) {
     const tags = [...prefixes]
@@ -89,7 +119,8 @@ function scanXml(filePath: string): Violation[] {
     for (const tag of tags) {
       const regex = new RegExp(`<${tag}(?=[\\s/>]|$)`);
       lines.forEach((line, index) => {
-        if (regex.test(line)) {
+        const allowed = DIALOG_EXEMPT.has(remedy) && dialogLines.has(index);
+        if (regex.test(line) && !allowed) {
           violations.push({
             filePath: relative(ROOT_DIR, filePath),
             line: index + 1,

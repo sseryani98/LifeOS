@@ -7,7 +7,6 @@
     xmlns:f="sap.f"
     xmlns:card="sap.f.cards"
     xmlns:macros="sap.fe.macros"
-    xmlns:mtable="sap.fe.macros.table"
     displayBlock="true"
 >
     <uxap:ObjectPageLayout
@@ -27,10 +26,9 @@
                 </uxap:heading>
                 <uxap:actions>
                     <Button
-                        id="idSaveFocusButton"
-                        text="{i18n>saveFocus}"
-                        type="Emphasized"
-                        press=".onButtonSaveFocusPress"
+                        id="idEditFocusButton"
+                        text="{i18n>editFocus}"
+                        press=".onButtonEditFocusPress"
                     />
                     <Button
                         id="idAddNarrativeEntryButton"
@@ -65,6 +63,13 @@
                 showIcon="true"
                 visible="{ui>/readFailed}"
             />
+            <MessageStrip
+                id="idPriorSprintOpenWorkTextMessageStrip"
+                text="{priorSprintOpenWorkText}"
+                type="Warning"
+                showIcon="true"
+                visible="{= !!${path: 'priorSprintOpenWorkText', targetType: 'any'} }"
+            />
             <FlexBox
                 id="idWorkspaceHeaderFlexBox"
                 wrap="Wrap"
@@ -78,19 +83,20 @@
                         text="{i18n>statusSectionTitle}"
                         level="H5"
                     />
-                    <Text
-                        id="idCurrentInitiativeNameText"
-                        text="{currentInitiativeName}"
+                    <VBox
+                        id="idCurrentInitiativeVBox"
                         visible="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
-                    />
-                    <ObjectStatus
-                        id="idCurrentInitiativeStatusObjectStatus"
-                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                        text="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusText.bind($control)' }"
-                        state="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusState' }"
-                        icon="{ path: 'currentInitiativeStatus', formatter: 'formatter.formatInitiativeStatusIcon' }"
-                        visible="{= !!${path: 'currentInitiativeID', targetType: 'any'} }"
-                    />
+                    >
+                        <Text
+                            id="idCurrentInitiativeNameText"
+                            text="{currentInitiativeName}"
+                        />
+                        <macros:Field
+                            id="idCurrentInitiativeStatusField"
+                            metaPath="@com.sap.vocabularies.UI.v1.DataPoint#InitiativeStatus"
+                            readOnly="true"
+                        />
+                    </VBox>
                     <Text
                         id="idNoSprintIsActiveText"
                         text="{i18n>currentInitiativeNone}"
@@ -106,18 +112,21 @@
                         text="{i18n>focusSectionTitle}"
                         level="H5"
                     />
-                    <TextArea
-                        id="idCurrentFocusTextArea"
-                        value="{ path: 'currentFocus', parameters: { $$noPatch: true } }"
-                        placeholder="{i18n>currentFocusEmpty}"
-                        width="20rem"
-                    />
-                    <ObjectAttribute
-                        id="idCurrentFocusChangedAtObjectAttribute"
-                        title="{i18n>currentFocusChangedAt}"
-                        text="{currentFocusChangedAt}"
-                        visible="{= !!${path: 'currentFocusChangedAt', targetType: 'any'} }"
-                    />
+                    <VBox
+                        id="idCurrentFocusVBox"
+                        visible="{= !!${path: 'currentFocus', targetType: 'any'} }"
+                    >
+                        <macros:Field
+                            id="idCurrentFocusField"
+                            metaPath="currentFocus"
+                            readOnly="true"
+                        />
+                        <macros:Field
+                            id="idCurrentFocusChangedAtField"
+                            metaPath="currentFocusChangedAt"
+                            readOnly="true"
+                        />
+                    </VBox>
                     <Text
                         id="idNoFocusSetYetText"
                         text="{i18n>currentFocusEmpty}"
@@ -133,51 +142,47 @@
                         text="{i18n>healthSectionTitle}"
                         level="H5"
                     />
-                    <ObjectStatus
-                        id="idHealthObjectStatus"
-                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                        text="{ path: 'health', formatter: 'formatter.formatHealthText.bind($control)' }"
-                        state="{ path: 'health', formatter: 'formatter.formatHealthState' }"
-                        icon="{ path: 'health', formatter: 'formatter.formatHealthIcon' }"
+                    <macros:Field
+                        id="idHealthField"
+                        metaPath="@com.sap.vocabularies.UI.v1.DataPoint#Health"
+                        readOnly="true"
                     />
                     <Text
                         id="idHealthSummaryText"
                         text="{healthSummary}"
                         visible="{= !!${path: 'healthSummary', targetType: 'any'} }"
                     />
-                    <Text
-                        id="idHealthReasonsText"
-                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                        text="{ path: 'healthReasons', targetType: 'any', formatter: 'formatter.formatHealthReasons' }"
-                        renderWhitespace="true"
-                        width="28rem"
+                    <macros:Field
+                        id="idHealthReasonsTextField"
+                        metaPath="healthReasonsText"
+                        readOnly="true"
                     />
                 </VBox>
                 <VBox
                     id="idGateSectionVBox"
                     class="sapUiSmallMarginBottom"
                 >
-                    <GenericTile
-                        id="idLatestTestRunGenericTile"
-                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                        frameType="TwoByOne"
-                        header="{i18n>gateTileHeader}"
-                        subheader="{ parts: [ 'gateInitiativeName', 'gateExecutedAt' ], formatter: 'formatter.formatGateSubheader.bind($control)' }"
+                    <Title
+                        id="idLatestTestRunTitle"
+                        text="{i18n>gateTileHeader}"
+                        level="H5"
+                    />
+                    <VBox
+                        id="idGateVBox"
                         visible="{= !!${path: 'gateExecutedAt', targetType: 'any'} }"
                     >
-                        <TileContent
-                            core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
-                            unit="{i18n>gateTileUnit}"
-                            footer="{ parts: [ 'i18n>gateTileFooter', 'gatePassed', 'gateTotal', 'gateLinesPct', 'gateBranchesPct' ], formatter: 'formatMessage' }"
-                        >
-                            <NumericContent
-                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                value="{gateFailed}"
-                                valueColor="{ path: 'gateFailed', formatter: 'formatter.formatGateValueColor' }"
-                                withMargin="false"
-                            />
-                        </TileContent>
-                    </GenericTile>
+                        <macros:KPITag
+                            id="idFailedKPITag"
+                            text="{i18n>gateTileUnit}"
+                            number="{gateFailed}"
+                            status="{= ${path: 'gateFailed', targetType: 'any'} > 0 ? 'Error' : 'Success' }"
+                            showIcon="true"
+                        />
+                        <macros:Form
+                            id="idGateForm"
+                            metaPath="@com.sap.vocabularies.UI.v1.FieldGroup#Gate"
+                        />
+                    </VBox>
                     <Text
                         id="idNoTestRunRecordedYetText"
                         text="{i18n>gateTileEmpty}"
@@ -213,51 +218,10 @@
                                     />
                                 </f:header>
                                 <f:content>
-                                    <VBox
-                                        id="idNextActionDetailsVBox"
-                                        class="sapUiSmallMargin"
-                                    >
-                                        <Text
-                                            id="idNextActionDescriptionText"
-                                            text="{nextActionDescription}"
-                                        />
-                                        <ObjectAttribute
-                                            id="idNextActionStepCodeObjectAttribute"
-                                            core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                            title="{i18n>nextActionStage}"
-                                            text="{ parts: [ 'nextActionLabel', 'nextActionStepCode' ], formatter: 'formatter.formatStageText.bind($control)' }"
-                                        />
-                                        <ObjectAttribute
-                                            id="idNextActionDriverObjectAttribute"
-                                            title="{i18n>nextActionDriver}"
-                                            text="{nextActionDriver}"
-                                        />
-                                        <HBox id="idNextActionStatusHBox">
-                                            <ObjectStatus
-                                                id="idNextActionStatusObjectStatus"
-                                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                                class="sapUiSmallMarginEnd"
-                                                text="{ path: 'nextActionStatus', formatter: 'formatter.formatStatusText.bind($control)' }"
-                                                state="{ path: 'nextActionStatus', formatter: 'formatter.formatStatusState' }"
-                                                icon="{ path: 'nextActionStatus', formatter: 'formatter.formatStatusIcon' }"
-                                            />
-                                            <ObjectStatus
-                                                id="idNextActionKindObjectStatus"
-                                                core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                                class="sapUiSmallMarginEnd"
-                                                text="{ path: 'nextActionKind', formatter: 'formatter.formatKindText.bind($control)' }"
-                                                state="{ path: 'nextActionKind', formatter: 'formatter.formatKindState' }"
-                                                icon="{ path: 'nextActionKind', formatter: 'formatter.formatKindIcon' }"
-                                            />
-                                            <ObjectStatus
-                                                id="idHumanOnlyObjectStatus"
-                                                text="{i18n>nextActionHumanOnly}"
-                                                state="Warning"
-                                                icon="sap-icon://person-placeholder"
-                                                visible="{= ${nextActionRequiresHuman} === true }"
-                                            />
-                                        </HBox>
-                                    </VBox>
+                                    <macros:Form
+                                        id="idNextActionForm"
+                                        metaPath="@com.sap.vocabularies.UI.v1.FieldGroup#NextAction"
+                                    />
                                 </f:content>
                             </f:Card>
                             <Text
@@ -275,52 +239,15 @@
                         <macros:Table
                             id="idTaskQueueTable"
                             contextPath="/ProjectView"
-                            metaPath="taskQueue/@com.sap.vocabularies.UI.v1.LineItem"
+                            metaPath="taskQueue/@com.sap.vocabularies.UI.v1.PresentationVariant"
                             header="{i18n>taskQueueTitle}"
-                            threshold="1000"
                             selectionMode="None"
-                            personalization="false"
+                            personalization="Column,Sort,Filter"
                             variantManagement="None"
                             isSearchable="false"
                             enableExport="false"
-                        >
-                            <macros:columns>
-                                <mtable:Column
-                                    key="statusColumn"
-                                    header="{i18n>columnStatus}"
-                                    width="9rem"
-                                >
-                                    <ObjectStatus
-                                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                        text="{ path: 'statusCode', formatter: 'formatter.formatStatusText.bind($control)' }"
-                                        state="{ path: 'statusCode', formatter: 'formatter.formatStatusState' }"
-                                        icon="{ path: 'statusCode', formatter: 'formatter.formatStatusIcon' }"
-                                    />
-                                </mtable:Column>
-                                <mtable:Column
-                                    key="kindColumn"
-                                    header="{i18n>columnKind}"
-                                    width="9rem"
-                                >
-                                    <ObjectStatus
-                                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
-                                        text="{ path: 'kindCode', formatter: 'formatter.formatKindText.bind($control)' }"
-                                        state="{ path: 'kindCode', formatter: 'formatter.formatKindState' }"
-                                        icon="{ path: 'kindCode', formatter: 'formatter.formatKindIcon' }"
-                                    />
-                                </mtable:Column>
-                                <mtable:Column
-                                    key="blockerColumn"
-                                    header="{i18n>columnBlocker}"
-                                    width="10rem"
-                                >
-                                    <ObjectStatus
-                                        text="{blockerStepCode}"
-                                        state="Warning"
-                                    />
-                                </mtable:Column>
-                            </macros:columns>
-                        </macros:Table>
+                            rowPress=".onTableTaskQueueRowPress"
+                        />
                     </uxap:ObjectPageSubSection>
                     <uxap:ObjectPageSubSection
                         id="idRecentCompletionsObjectPageSubSection"
@@ -330,13 +257,14 @@
                         <macros:Table
                             id="idRecentCompletionsTable"
                             contextPath="/ProjectView"
-                            metaPath="recentCompletions/@com.sap.vocabularies.UI.v1.LineItem"
+                            metaPath="recentCompletions/@com.sap.vocabularies.UI.v1.PresentationVariant"
                             header="{i18n>recentCompletionsTitle}"
                             selectionMode="None"
-                            personalization="false"
+                            personalization="Column,Sort,Filter"
                             variantManagement="None"
                             isSearchable="false"
                             enableExport="false"
+                            rowPress=".onTableRecentCompletionsRowPress"
                         />
                     </uxap:ObjectPageSubSection>
                 </uxap:subSections>

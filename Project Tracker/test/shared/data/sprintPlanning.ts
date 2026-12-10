@@ -2,7 +2,6 @@
 
 /** Every key a sprint-planning write is refused or warned under, the reused ones included. */
 export const SPRINT_PLANNING_KEY = {
-  NO_STORIES: "frm.sprint.noStories",
   PRIOR_INITIATIVE_OPEN: "frm.sprint.priorInitiativeOpen",
   INITIATIVE_NOT_ACTIVE: "frm.story.initiativeNotActive",
   STORY_DUPLICATE: "verb.story.duplicate",
@@ -45,3 +44,6 @@ export const NEXT_SPRINT_STORIES = [
 
 /** The one story row of a single-story sprint. */
 export const ONE_STORY = [NEXT_SPRINT_STORIES[0]] as const;
+
+/** The story a sprint planned through the page is born with. */
+export const FIRST_STORY = NEXT_SPRINT_STORIES[0];

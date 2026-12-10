@@ -7,7 +7,6 @@ import {
 import {
   ACCEPTED_NARRATIVE_ENTRIES,
   CURRENT_STATUS,
-  EMPTY_TEXT_ENTRIES,
   MISSING_MERGE_COMMIT_FACTS,
   MISSING_TAG_FACTS,
   NO_COMPLETION_FACTS,
@@ -44,17 +43,6 @@ describe("the header form's input rules", () => {
         ]);
       },
     );
-
-    /** An entry with nothing in it is no narrative at all, so it must be refused rather than logged empty. */
-    it.each(EMPTY_TEXT_ENTRIES)("refuses text %j as required", entry => {
-      const double = buildFormRequestDouble(entry);
-
-      validator.validateNarrativeEntry(double.request, entry);
-
-      expect(double.refusals).toEqual([
-        { status: FORM_STATUS.BAD_REQUEST, key: FRM_KEY.TEXT_REQUIRED },
-      ]);
-    });
   });
 
   describe("a sprint completion", () => {

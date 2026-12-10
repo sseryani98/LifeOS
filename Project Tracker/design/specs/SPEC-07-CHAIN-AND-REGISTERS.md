@@ -27,6 +27,8 @@ Architecture stage, 2026-08-06 (D-140, D-141).** ~~**Not Approved-for-build unti
 | 2026-12-08 | Claude          | `/refresh-docs` after the SPEC-07 build: the remaining R1 lines (§6 provisional-dependencies heading and bullet, footer) struck as executed and closed (D-170); §6 rows to SPEC-01, SPEC-03, SPEC-05 and SPEC-06 marked applied. D-279 ruled the FUT tiers (1 Verb / 9 OData / 8 Browser). No rule, FUT or count changed. |
 | 2026-12-09 | Sandro & Claude | **D-280:** BR-20's ID column is `Defect.number`, the per-workspace defect sequence, rendered `D-001`; the 27 migrated defects carry their log ID's number. BR-22's "then by ID" and FUT-010's "D-001 above D-003" therefore hold by rule, no longer by the stored UUID (D-279 amended). **D-281:** an Open Defect's status renders Information with `sap-icon://status-in-process` (BR-21; DS-001 §9, §10). No rule or FUT count changed. |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07 Human Review: §2's Defect row gains `number` and the "one attribute" note names D-280's addition. No rule, FUT or count changed. |
+| 2026-12-09 | Claude          | **Amended for `UI5-MACROS` ([SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md)), on Sandro's delegation.** Five rules change. **BR-01** becomes the page's read contract: one context read plus one list read per table, in the server's default order (D-284). **BR-08**: Subtasks get their own table under the `sprint-build` Task (D-288). **BR-20** and **BR-29**: "on expansion" is a multi-line column's **Show More** (D-289). **BR-30**: the label is the actor kind with FE criticality, no custom icon (D-283, D-289). **BR-33**: every register keeps FE's sort, filter and personalization (D-285). The story selector becomes a Stories table (D-288). FUT-001, 007, 010, 013 and 014 are amended. **New FUT-019** asserts the `$metadata` declarations. 36 BRs, **19** FUTs (was 18). Status stays **Approved**. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. BR-03: the Defect Scope link struck (D-289, text only); the story selector is the Stories table, whose row press writes the `story` route parameter (SPEC-13 BR-18, BR-19). No rule or FUT count changed. |
 
 ---
 
@@ -38,8 +40,8 @@ three registers, the Defect table, the Decision list and the combined Activity t
 BA-001 §8). They share one spec because they share one display pattern at trivial volume
 (D-37, BA-001 §11 row 07), not because they share a computation: neither reads the other.
 
-Both are pure read surfaces. They render from the single `project_view` call SPEC-01 BR-22 already
-guarantees, write nothing, and emit nothing. The one place they touch is the day-one shape of the
+Both are pure read surfaces. They render ~~from the single `project_view` call SPEC-01 BR-22 already
+guarantees~~ from one list read per table (BR-01, D-284), write nothing, and emit nothing. The one place they touch is the day-one shape of the
 data: RPT-003's empty state is the **normal** case on eleven of twelve Milestones, while RPT-004 has
 **no reachable empty state at all** — which is why one is specified and tested and the other is
 refused (D-89).
@@ -109,8 +111,10 @@ have **no rows at all**. The other eleven are Done Milestones with zero Tasks (S
 
 #### Filters and sorting
 
-Ordering is `position` ascending at both levels (BR-13) and is data, not a control. No filter or
-sort control is specified: interaction over a chain is Information Architecture's (BR-03, D-21).
+Ordering is `position` ascending at both levels (BR-13) ~~and is data, not a control. No filter or
+sort control is specified: interaction over a chain is Information Architecture's (BR-03, D-21).~~ as
+each table's default. Since D-285, the Stories, Tasks and Subtasks tables keep FE's sort, filter and
+personalization (BR-33).
 
 #### Drill-down
 
@@ -126,8 +130,10 @@ goes — is the Information Architecture stage's** (BR-03, D-21).
 | The Milestone has **zero Tasks**        | An empty state stating the chain was **never recorded** — not skipped stages and not pending work (BR-14, D-24)  |
 | A Conditional step was not materialised | **Nothing at all.** No row exists to render in a skipped or cancelled state; the chain is simply shorter (BR-10) |
 
-RPT-003 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
-the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (BR-01).
+~~RPT-003 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
+the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (BR-01).~~ RPT-003's Stories,
+Tasks and Subtasks tables each issue their own list read (BR-01, D-284). Stories are selected from a
+table, not a `Select` (D-288).
 
 ### 3.2 RPT-004 — Registers [Report]
 
@@ -186,8 +192,9 @@ human row it needs rather than assuming one.
 
 #### Filters and sorting
 
-**None in slice 1** (BR-33). ~~At 4, 5 and 2 rows a filter control tests nothing (D-22)~~ At 27 Defects BR-22's ordering already puts the 7 Open rows first, so a filter would only hide history (D-254), and
-interaction is Information Architecture's (BR-03, D-21).
+~~**None in slice 1** (BR-33). At 27 Defects BR-22's ordering already puts the 7 Open rows first, so a filter would only hide history (D-254), and
+interaction is Information Architecture's (BR-03, D-21).~~ **Every register keeps FE's sort, filter and
+personalization (BR-33, D-285).** BR-22, BR-25 and BR-26's orders are the defaults.
 
 #### Drill-down
 
@@ -206,8 +213,9 @@ Specifying an untestable empty state is what D-22 refuses.
 on eleven of twelve Milestones (BR-14). The two Reports in one spec land on opposite sides of the
 same principle (D-89).
 
-RPT-004 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
-the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (BR-01).
+~~RPT-004 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
+the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (BR-01).~~ Each register
+issues its own list read (BR-01, D-284).
 
 ---
 
@@ -215,9 +223,9 @@ the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (B
 
 **Cross-cutting**
 
-- **BR-01** RPT-003 and RPT-004 each render from a **single `project_view` call** (SPEC-01 BR-22) and issue no call of their own — the contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001.
+- **BR-01** ~~RPT-003 and RPT-004 each render from a **single `project_view` call** (SPEC-01 BR-22) and issue no call of their own — the contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001.~~ **Replaced (D-284):** the page reads its header and next action from **one** `ProjectView` context read carrying **no** register or chain `$expand`. Each of RPT-003's and RPT-004's tables issues its own list read of its navigation property. Its default order is the server's (BR-13, BR-22, BR-25, BR-26) and a user sort replaces it. No part of the page calls `next_action`. The `project_view` verb keeps SPEC-01 BR-22's single call and orders its registers by the same rank columns.
 - **BR-02** Neither Report writes anything, and neither emits an Activity event. `project_view` is a read verb and read verbs emit nothing (SPEC-01 §3.1, SPEC-01 BR-04).
-- **BR-03** ~~Layout, chart type, section arrangement, navigation and interaction are the **Information Architecture stage's** (D-21).~~ **All five are answered, across two stages.** Navigation and interaction at Information Architecture, 2026-08-06 — RPT-004's Defect Scope cell links to RPT-003 when Scope resolves to a story, the Decision list and Activity timeline carry **no** outbound links, and RPT-003's story selector is an in-page control reflected in the `story` route parameter (D-137, [IA-001](../INFORMATION_ARCHITECTURE.md) §6.2, §6.3). Layout, section arrangement and **chart type** at Design System, 2026-08-06 — RPT-003 is section 2 and RPT-004 section 3 of one `sap.uxap.ObjectPageLayout` (D-148), and **there is no chart: none is specified in any spec and none is adopted** (D-150, [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §11). **This spec still specifies content and ordering only** — that clause is unchanged.
+- **BR-03** ~~Layout, chart type, section arrangement, navigation and interaction are the **Information Architecture stage's** (D-21).~~ **All five are answered, across two stages.** Navigation and interaction at Information Architecture, 2026-08-06 — ~~RPT-004's Defect Scope cell links to RPT-003 when Scope resolves to a story~~ **Amended (D-289):** a Defect Scope cell is text only; the Decision list and Activity timeline carry **no** outbound links, and ~~RPT-003's story selector is an in-page control reflected in the `story` route parameter~~ RPT-003's story selector is the Stories table, and a row press writes the `story` route parameter (SPEC-13 BR-18, BR-19; D-137, [IA-001](../INFORMATION_ARCHITECTURE.md) §6.2, §6.3). Layout, section arrangement and **chart type** at Design System, 2026-08-06 — RPT-003 is section 2 and RPT-004 section 3 of one `sap.uxap.ObjectPageLayout` (D-148), and **there is no chart: none is specified in any spec and none is adopted** (D-150, [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §11). **This spec still specifies content and ordering only** — that clause is unchanged.
 
 **Chain — RPT-003**
 
@@ -226,7 +234,7 @@ the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (B
 - **BR-05a** `next_action()` **returns null when no Milestone holds an incomplete Task** — SPEC-04 BR-15's fourth state, a success and not an error. RPT-003 then defaults to the Milestone with the highest `Initiative.position`, then the highest `Milestone.position` (SPEC-04 BR-34's ordering, read descending), which is the newest story. The Report is never left with no story selected.
 - **BR-06** A **Task row** carries `position`, the step's `name`, `description` and `kind`, the Task's `status`, `startedAt` and `completedAt`, and the step's `driver`. The `description` exists precisely because D-56 (5) funded it so RPT-003 would not render nine slug codes.
 - **BR-07** Task status renders **Not Started / In Progress / Complete**; Subtask status renders **Not Started / Complete** (SPEC-02 BR-16).
-- **BR-08** Subtask rows nest under the **`sprint-build` Task only**. No other stage carries a Subtask (D-49, SPEC-02 BR-02).
+- **BR-08** Subtask rows ~~nest under~~ render in **their own table beneath the Tasks table, showing the `sprint-build` Task's Subtasks only** (D-288). No other stage carries a Subtask (D-49, SPEC-02 BR-02).
 - **BR-09** A **Subtask row** carries `position`, the step's `name` and `description`, and its `status`. It carries **no `driver` and no `requiresHuman`** — SPEC-02 §3.1's subtask step table declares neither column, so RPT-003 structurally cannot show a command per subtask.
 - **BR-10** A Conditional step whose predicate failed **has no row**. The chain is shorter and nothing renders as skipped or cancelled (SPEC-02 BR-12).
 - **BR-11** The chain header states the story ID, `fricewType`, the Milestone's `description`, `shipsUi` and the **materialised Task count**, so a chain of 8 is self-explaining rather than reading as data loss.
@@ -241,7 +249,7 @@ the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (B
 
 - **BR-18** All three registers are **workspace-scoped**, matching `project_view`'s own signature. RPT-001's health reads open Defects workspace-wide because D-71's roll-up terminates at the Workspace, so an Initiative-scoped Defect table would let the header read NeedsAttention on a Defect the register on the same page does not show.
 - **BR-19** The Defect table renders every Defect in the Workspace.
-- **BR-20** Defect table columns are ID, `severity`, `status`, **`Scope`**, `title`, `resolution`. **`Scope` resolves to whichever link is present** — `{workspace-slug}/{story-id}` for a Milestone (D-45, the form SPEC-05 BR-29 uses), the Initiative's `name` otherwise. SPEC-03 BR-21 guarantees at least one is present, so no cell is blank. **`description` renders on expansion**, the same treatment BR-29 gives `payload`: SPEC-03 BR-22 preserves it verbatim — the log's multi-sentence prose, too long for a column — ~~and SPEC-03 BR-23 folds the Open Defect's product fork _into_ it~~ (that fold was withdrawn with D-249), so expansion keeps the table scannable while every row's full account stays one click away (D-255).
+- **BR-20** Defect table columns are ID, `severity`, `status`, **`Scope`**, `title`, `resolution`. **`Scope` resolves to whichever link is present** — `{workspace-slug}/{story-id}` for a Milestone (D-45, the form SPEC-05 BR-29 uses), the Initiative's `name` otherwise. SPEC-03 BR-21 guarantees at least one is present, so no cell is blank. **`description` renders on expansion**, the same treatment BR-29 gives `payload`: SPEC-03 BR-22 preserves it verbatim — the log's multi-sentence prose, too long for a column — ~~and SPEC-03 BR-23 folds the Open Defect's product fork _into_ it~~ (that fold was withdrawn with D-249), so expansion keeps the table scannable while every row's full account stays one click away (D-255). **The expansion is the `@UI.MultiLineText` column's inline "Show More"**, so about three verbatim lines render before it (D-289).
 - **BR-21** `resolution` renders **only on a Closed Defect**. SPEC-03 BR-23 nulls it on an Open one in **both directions**, so the empty cell is structural rather than missing.
 - **BR-22** Defects order **Open before Closed**, then `severity` descending — Critical, High, Medium, Low (SPEC-01 BR-18) — then by ID.
 - **BR-23** The Decision list renders `decision`, `rationale`, target and `decidedAt`. **`context` and `options` are not rendered in slice 1**: both are null on every seeded row (SPEC-03 BR-24), so they would be fields empty for every row that exists. They stay in the entity for post-cutover `record_decision` calls (SPEC-01 BR-20).
@@ -250,11 +258,11 @@ the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (B
 - **BR-26** The Activity timeline renders **every Activity row in the Workspace**, ordered by `occurredAt` **descending**.
 - **BR-27** **`occurredAt` is the sort key, never `createdAt`.** SPEC-03 BR-28 stamps the checkpoint row at 2026-07-10 while the `migration` row is stamped at load time, so a `createdAt` sort would misorder the only two rows that exist on day one.
 - **BR-28** **One row shape for all sixteen kinds**: every row renders `occurredAt`, `kind`, `actor` and `target`. This is what keeps BA-001 §11 row 07's "one display pattern at trivial volume" literally true.
-- **BR-29** **`payload` renders only on expansion, and no summary is derived from it.** The `checkpoint` row's multi-paragraph verbatim prose (SPEC-03 BR-28) is the case this handles.
-- **BR-30** Each row is labelled **machine or human**, derived from **`actor`**: `migration` and any agent identity are machine, `sandro` is human (D-41, D-63, D-74).
+- **BR-29** **`payload` renders ~~only on expansion~~ as a `@UI.MultiLineText` column: about three verbatim lines, then the inline "Show More" that expands it in full (D-289). No summary is derived from it.** The `checkpoint` row's multi-paragraph verbatim prose (SPEC-03 BR-28) is the case this handles.
+- **BR-30** Each row is labelled **machine or human**, derived from **`actor`**: `migration` and any agent identity are machine, `sandro` is human (D-41, D-63, D-74). **Rendered (D-283, D-289)** as the actor's kind with its code-list text — `Human`, or `Agent` / `System` for the machine half — carrying FE criticality: Information for human, neutral with **no icon** for machine. No per-actor custom icon.
 - **BR-31** The machine/human split reads **`actor`, never `kind`** — `sprintPlanned` has both a verb writer and a Form writer, so a kind-based split would misfile one of them.
 - **BR-32** `Activity.kind` admits **sixteen** values: the eight already required, plus eight new verb-emitted kinds. The nine write verbs map to `stageStarted`, `stageCompleted`, `subtaskCompleted`, `stageReopened`, `defectLogged`, `defectResolved`, `decisionRecorded`, `testRunRecorded` and `sprintPlanned`, per §3.2's table. `plan_sprint`'s kind is shared with FRM-002 (SPEC-06 BR-23).
-- **BR-33** **No filter and no sort controls on any register in slice 1.** ~~At 4, 5 and 2 rows a control tests nothing (D-22)~~ At 27 Defects, 5 Decisions and 2 Activity rows, BR-22's Open-before-Closed ordering surfaces every actionable row without a control (D-254); interaction falls under BR-03.
+- **BR-33** ~~**No filter and no sort controls on any register in slice 1.** At 27 Defects, 5 Decisions and 2 Activity rows, BR-22's Open-before-Closed ordering surfaces every actionable row without a control (D-254); interaction falls under BR-03.~~ **Replaced (D-285):** every table in RPT-003 and RPT-004 keeps FE's sort, filter and column personalization, with no variant management, search field or FilterBar, and offers no Create or Delete. Every virtual column is declared non-sortable and non-filterable. BR-13, BR-22, BR-25 and BR-26 give the default orders. BR-22's are hidden CDS rank columns (`statusRank`, `severityRank`, then `number`).
 - **BR-34** The timeline shows **what happened, never what was prevented**. A rejected verb call leaves no row at all (SPEC-01 BR-05, D-42).
 - **BR-35** **No de-duplication of timeline events.** `PRD.md:798`'s "duplicate events are shown once" is not carried into slice 1, and duplicates are structurally impossible: SPEC-01 BR-03 gives each verb exactly one event, SPEC-06 BR-23 gives FRM-002 one row per sprint rather than per story, and SPEC-03 BR-04 gives the migration two rows in total.
 
@@ -264,8 +272,8 @@ the same contract SPEC-04 BR-32 gives RPT-002 and SPEC-05 BR-30 gives RPT-001 (B
 
 | Condition                                 | Response                                                      | i18n key |
 | ----------------------------------------- | ------------------------------------------------------------- | -------- |
-| RPT-003's underlying `project_view` fails | SPEC-01's handling; this Report adds no error path of its own | —        |
-| RPT-004's underlying `project_view` fails | SPEC-01's handling; this Report adds no error path of its own | —        |
+| ~~RPT-003's underlying `project_view` fails~~ A table's list read fails (D-284) | FE's table message handling, that table only; this Report adds no error path of its own | —        |
+| ~~RPT-004's underlying `project_view` fails~~ The page's context read fails | DS-001 §12's page-level failure state | —        |
 
 **Neither Report mints an error key of its own**, and that follows from the mechanism rather than
 from taste. Both are read-only surfaces that issue no call (BR-01) and write nothing (BR-02), so
@@ -338,13 +346,13 @@ which is the view's only signalling surface and is derived on read rather than p
 `financial-planner/CNV-001` holds 8 Tasks and 6 Subtasks, all Not Started (SPEC-03 BR-31).
 **Steps:**
 
-1. Call `project_view()` once and render RPT-003 for `financial-planner/CNV-001`.
+1. ~~Call `project_view()` once and render RPT-003~~ Open the page and select `financial-planner/CNV-001` (D-284, D-288).
 
 **Expected Result:**
 
 - Exactly **8 Task rows**, ordered by `position` ascending — `sprint-build` 10 … `commit` 90 with
   position 50 absent (BR-06, BR-13).
-- Exactly **6 Subtask rows**, all nested under the `sprint-build` Task and under no other (BR-08, BR-13).
+- Exactly **6 Subtask rows**, ~~all nested under the `sprint-build` Task~~ in the Subtasks table beneath the Tasks table, all belonging to the `sprint-build` Task and to no other (BR-08, BR-13).
 - Every row renders status **Not Started** (BR-07).
 - Every Task row carries a non-empty step `description` and a `driver`; **no Subtask row carries a
   `driver` or a `requiresHuman`** (BR-06, BR-09).
@@ -436,19 +444,22 @@ a Complete Task (SPEC-02 BR-27), so a fixture that reopens a Not Started one is 
   (BR-15, D-57).
 - Its 6 Subtasks are unchanged (SPEC-02 BR-28).
 
-### FUT-007: RPT-003 renders from a single `project_view` call
+### FUT-007: The page reads one context and one list per table, and never calls `next_action`
 
-**Covers:** RPT-003
+**Covers:** RPT-003, RPT-004
 **Preconditions:** FUT-001's fixture.
 **Steps:**
 
-1. Call `project_view()` **once** and render RPT-003.
+1. ~~Call `project_view()` **once** and render RPT-003.~~ Open the page with `story=financial-planner/CNV-001`, recording every request (D-284).
+2. Call the `project_view` verb once.
 
 **Expected Result:**
 
-- The chain renders in full from that response — header, Task rows and Subtask rows (BR-01; SPEC-01 BR-22 and SPEC-01 FUT-015).
-- **No second call is issued**, and in particular no `next_action` call of RPT-003's own (BR-01).
-- The response carries **every** Milestone's chain, not only the rendered one (BR-04).
+- Exactly **one** `ProjectView` context read. It carries **no** `$expand` of `taskQueue`, `recentCompletions`, `stories`, `defects`, `decisions`, `activities` or `initiatives` (BR-01).
+- One list read each for queue, recently completed, Stories, Tasks, Subtasks, Defects, Decisions and Activities, and the chain renders in full: header, Task rows and Subtask rows (BR-01).
+- **No `next_action` call** is issued by the page (BR-01).
+- Step 2's single response carries **every** Milestone's chain, not only the rendered one (BR-04; SPEC-01 BR-22).
+- ~~The unit-tier one-read pin~~ retires with this FUT (D-284).
 
 ### FUT-008: The Defect table renders 27 sprint-scoped defects with a resolving Scope
 
@@ -488,7 +499,7 @@ recorded Initiative (SPEC-03 BR-20 and SPEC-03 BR-21).
 **Preconditions:** FUT-008's fixture — Defect D-021 is Open / Medium, Defect D-001 is Closed / High.
 **Steps:**
 
-1. Read the Defect table's row order.
+1. Read ~~the Defect table's row order~~ `ProjectView(…)/defects` with **no** client `$orderby`, so its `@UI.PresentationVariant` default applies (BR-33, D-284).
 
 **Expected Result:**
 
@@ -533,7 +544,7 @@ by CNV-003, so both carry a cutover `createdAt` and the `migration` row's is the
   carries the later `createdAt`, while its `occurredAt` is twenty days earlier. That inversion is why
   `occurredAt` is the sort key (BR-27).
 
-### FUT-013: The checkpoint row's payload renders only on expansion
+### FUT-013: The checkpoint row's payload expands through Show More
 
 **Covers:** RPT-004
 **Preconditions:** FUT-012's fixture — the `checkpoint` row carries the W1-S2 checkpoint's remaining
@@ -541,14 +552,15 @@ prose verbatim as its `payload` (SPEC-03 BR-28).
 **Steps:**
 
 1. Read the collapsed `checkpoint` row.
-2. Expand it.
+2. ~~Expand it.~~ Press its `payload` cell's **Show More** (D-289).
 
 **Expected Result:**
 
-- Collapsed, the row renders **only** the four fields `occurredAt`, `kind`, `actor` and `target`,
-  plus its machine/human label — the same shape as the `migration` row (BR-28, BR-30).
-- **No summary, excerpt or first line is derived from `payload`** (BR-29).
-- Expanded, the full `payload` renders verbatim (BR-29).
+- Collapsed, the row renders the four fields `occurredAt`, `kind`, `actor` and `target`,
+  plus its machine/human label — the same shape as the `migration` row (BR-28, BR-30) — and a
+  `payload` cell clamped to about three **verbatim** lines with a **Show More** link (BR-29).
+- **No summary, excerpt or rewording is derived from `payload`** — the clamp is the control's, over the stored text (BR-29).
+- After Show More, the full `payload` renders verbatim (BR-29).
 
 ### FUT-014: Every row is labelled machine or human, from `actor`
 
@@ -563,8 +575,9 @@ SPEC-05 BR-33 and SPEC-05 BR-34).
 
 **Expected Result:**
 
-- **Three rows.** The `migration` and `checkpoint` rows are labelled **machine**; the `statusUpdate`
-  row is labelled **human** (BR-30).
+- **Three rows.** The `migration` and `checkpoint` rows are labelled **machine** — `System`, neutral,
+  **no icon**; the `statusUpdate` row is labelled **human** — `Human`, Information with FE's
+  criticality icon. No custom per-actor icon renders (BR-30, D-283).
 - The label is derived from `actor` — `migration` machine, `sandro` human (BR-30, D-63, D-74).
 - Both day-one rows land in the machine half, which is why the human half needed a write to exist at
   all (BR-30).
@@ -641,6 +654,20 @@ and `next_action()` returns **null**, which SPEC-04 BR-15 makes a success rather
   highest `Milestone.position` (BR-05a).
 - The Report is **not** blank and does **not** render BR-14's never-recorded empty state, which is a
   different condition — that story has a chain, and every row in it reads Complete (BR-05a, BR-14).
+
+### FUT-019: `$metadata` declares every table's restrictions and default order
+
+**Covers:** RPT-002, RPT-003, RPT-004
+**Preconditions:** The service is served (`cds.test`).
+**Steps:**
+
+1. Read `$metadata` and the annotations of `TaskQueueItems`, `CompletedTaskItems`, the `stories` target, `Tasks`, `Subtasks`, `Defects`, `Decisions` and `Activities`.
+
+**Expected Result:**
+
+- Each declares `@UI.PresentationVariant` `SortOrder` as [SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md) §3.1 states: Defects `statusRank`, `severityRank`, `number` ascending; Decisions `decidedAt` descending then `ID`; Activities `occurredAt` descending; recently completed `completedAt` descending; Stories `sprintPosition`, `position`; Tasks and Subtasks `position`. The queue declares none, because its handler orders it (BR-13, BR-22, BR-25, BR-26, BR-33).
+- Every virtual column is listed in `SortRestrictions.NonSortableProperties` **and** `FilterRestrictions.NonFilterableProperties`. That covers `tier`, `blockerStepCode`, `completedBy`, `scope`, `numberText`, `targetText`, `rationaleText` and the Milestone `status` (BR-33).
+- Every one of those entities is non-insertable and non-deletable for the page (BR-33).
 
 ---
 

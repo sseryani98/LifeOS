@@ -1,6 +1,6 @@
 import { REFERENCE } from "../../../../srv/modules/shared/constants.js";
 import {
-  PAGE_READ_QUERY,
+  CHAIN_EXPAND_QUERY,
   STORED_COLUMNS_EXPAND,
 } from "../data/chainRegisters.js";
 import { PATHS } from "../data/writePayloads.js";
@@ -75,7 +75,8 @@ export interface StoredChainView {
 }
 
 /**
- * Reads with the parameters the page sends, so a suite sees what it binds.
+ * Reads the whole chain in one expanded read, for facts about the stories and
+ * their stages rather than about the requests the page sends.
  * @param workspaceId The workspace whose view is read.
  * @returns The view with every story's chain expanded.
  */
@@ -83,7 +84,7 @@ export const readChainView = async (
   workspaceId: string,
 ): Promise<ChainView> => {
   const view = await readEntity(
-    `${PATHS.PROJECT_VIEW}(${workspaceId})${PAGE_READ_QUERY}`,
+    `${PATHS.PROJECT_VIEW}(${workspaceId})${CHAIN_EXPAND_QUERY}`,
   );
   return view as unknown as ChainView;
 };

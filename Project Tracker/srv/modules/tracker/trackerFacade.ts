@@ -4,10 +4,14 @@ import { BaseFacade } from "../shared/baseFacade.js";
 import { ENTITIES } from "../shared/constants.js";
 
 import type { ProjectViewService } from "./projectViewService.js";
+import type { RegisterCellService } from "./registerCellService.js";
 import type { TrackerService } from "./trackerService.js";
 import type {
   CompletedItemList,
   CompletedItemRow,
+  DecisionCellRow,
+  DefectCellRow,
+  HealthQuery,
   MilestoneRow,
   ProjectViewRow,
   QueueItemRow,
@@ -18,21 +22,25 @@ import type {
 export class TrackerFacade extends BaseFacade {
   private readonly service: TrackerService;
   private readonly sections: ProjectViewService;
+  private readonly cells: RegisterCellService;
 
   /**
    * Creates the facade bound to a CDS service and the tracker logic layers.
    * @param srv CDS application service to register handlers on.
    * @param service Tracker logic layer the write guards and derivations delegate to.
    * @param sections Project-view sections layer the section collections delegate to.
+   * @param cells Register text-cell layer the Defect and Decision reads delegate to.
    */
   constructor(
     srv: cds.ApplicationService,
     service: TrackerService,
     sections: ProjectViewService,
+    cells: RegisterCellService,
   ) {
     super(srv, "tracker");
     this.service = service;
     this.sections = sections;
+    this.cells = cells;
   }
 
   /** Registers every handler this facade owns. */
@@ -89,6 +97,31 @@ export class TrackerFacade extends BaseFacade {
       ),
     );
     this._registerSectionReads();
+    this._registerRegisterReads();
+  }
+
+  /** Registers the handlers that fill the register tables' text cells. */
+  private _registerRegisterReads(): void {
+    this.srv.after(
+      "READ",
+      ENTITIES.DEFECT,
+      this.wrapHandler(
+        this._handleReadDefects,
+        "after-READ",
+        "Defects",
+        "tracker.handler.failed",
+      ),
+    );
+    this.srv.after(
+      "READ",
+      ENTITIES.DECISION,
+      this.wrapHandler(
+        this._handleReadDecisions,
+        "after-READ",
+        "Decisions",
+        "tracker.handler.failed",
+      ),
+    );
   }
 
   /** Registers the handlers that rank and page the project view's section reads. */
@@ -97,7 +130,7 @@ export class TrackerFacade extends BaseFacade {
       "READ",
       [ENTITIES.TASK_QUEUE_ITEM, ENTITIES.COMPLETED_TASK_ITEM],
       this.wrapHandler(
-        this._handleDetachSectionPage,
+        this._handleStartSectionRead,
         "before-READ",
         "ProjectViewSections",
         "tracker.handler.failed",
@@ -199,6 +232,36 @@ export class TrackerFacade extends BaseFacade {
     this.service.applyMilestoneStatuses(Array.isArray(rows) ? rows : [rows]);
 
   /**
+   * Fills each Defect's number and scope cells.
+   * @param rows The Defect rows read.
+   * @param req The read, whose columns say which cells it asked for.
+   * @returns Resolves once the cells are filled.
+   */
+  private _handleReadDefects = (
+    rows: DefectCellRow | DefectCellRow[],
+    req: cds.Request,
+  ): Promise<void> =>
+    this.cells.applyDefectCells(
+      Array.isArray(rows) ? rows : [rows],
+      req.query as HealthQuery,
+    );
+
+  /**
+   * Fills each Decision's rationale and target cells.
+   * @param rows The Decision rows read.
+   * @param req The read, whose columns say which cells it asked for.
+   * @returns Resolves once the cells are filled.
+   */
+  private _handleReadDecisions = (
+    rows: DecisionCellRow | DecisionCellRow[],
+    req: cds.Request,
+  ): Promise<void> =>
+    this.cells.applyDecisionCells(
+      Array.isArray(rows) ? rows : [rows],
+      req.query as HealthQuery,
+    );
+
+  /**
    * Fills the derived scalars of a project-view read.
    * @param rows The project-view rows read.
    * @returns Resolves once the derived elements are filled.
@@ -211,12 +274,13 @@ export class TrackerFacade extends BaseFacade {
     );
 
   /**
-   * Lifts a section read's page so the rows are ranked whole before it is cut.
+   * Records a section read's shape and lifts its page, so the rows are ranked
+   * whole before it is cut.
    * @param req The section read.
-   * @returns Nothing; the page is held for the after-READ.
+   * @returns Nothing; the shape and page are held for the after-READ.
    */
-  private _handleDetachSectionPage = (req: cds.Request): void =>
-    this.sections.detachSectionPage(req, req.query as SectionQuery);
+  private _handleStartSectionRead = (req: cds.Request): void =>
+    this.sections.startSectionRead(req, req.query as SectionQuery);
 
   /**
    * Fills the tier and blocker of every queue row a read returned, and orders them.

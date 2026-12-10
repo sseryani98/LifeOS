@@ -2,8 +2,6 @@
 
 import "./ProjectViewService.qunit";
 import "./ProjectView.qunit";
-import "./ProjectViewHeaderWrites.qunit";
 import "./formatter.qunit";
-import "./SprintPlanning.qunit";
-import "./ChainRegisters.qunit";
+import "./ChainStorySelector.qunit";
 import "./ChainRoute.qunit";

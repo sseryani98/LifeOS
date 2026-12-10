@@ -2,7 +2,6 @@ import { NEXT_ACTION, SECTION_COUNT } from "./constants.js";
 import { NextActionResolver } from "./nextActionResolver.js";
 import { ProjectViewDataService } from "./projectViewDataService.js";
 import { ProjectViewMapper } from "./projectViewMapper.js";
-import { RegisterOrder } from "./registerOrder.js";
 import type {
   CompletedItemList,
   CompletedItemRow,
@@ -26,6 +25,7 @@ export class ProjectViewService {
   private readonly data: ProjectViewDataService;
   private readonly pages = new WeakMap<object, SectionPage>();
   private readonly bareCounts = new WeakSet<object>();
+  private readonly clientSorted = new WeakSet<object>();
 
   /** Wires the layer with its own data access. */
   constructor() {
@@ -33,10 +33,10 @@ export class ProjectViewService {
   }
 
   /**
-   * Orders recently completed rows newest first, keeps the five most recent,
-   * and names each one's completer from its latest completion event rather
-   * than a field on the stage. Sorts and trims the array in place, because
-   * that array is the read's result.
+   * Keeps the five most recent completions, chosen by recency whatever the
+   * reader's sort; they stay in the reader's order when one was sent, else
+   * newest first. Names each completer from its latest completion event.
+   * Trims the array in place, because that array is the read's result.
    * @param rows The completed rows a read returned.
    * @param req The read, carrying any page detached from its query.
    */
@@ -67,12 +67,14 @@ export class ProjectViewService {
       -Date.parse(String((byId.get(row.ID) as StageFactRow).completedAt)),
       recency.get(targetOf(row)) ?? Number.MAX_SAFE_INTEGER,
     ];
-    rows.sort((left, right) => {
-      const [leftAt, leftRecency] = newestFirst(left);
-      const [rightAt, rightRecency] = newestFirst(right);
-      return leftAt - rightAt || leftRecency - rightRecency;
-    });
-    rows.splice(NEXT_ACTION.RECENT_COMPLETIONS_CAP);
+    const newest = [...rows]
+      .sort((left, right) => {
+        const [leftAt, leftRecency] = newestFirst(left);
+        const [rightAt, rightRecency] = newestFirst(right);
+        return leftAt - rightAt || leftRecency - rightRecency;
+      })
+      .slice(0, NEXT_ACTION.RECENT_COMPLETIONS_CAP);
+    this._filterNewestCompletions(rows, newest, req);
     // A counted read counts the whole view; left as is, the table would offer
     // to load rows past the cap.
     if (rows.$count !== undefined) {
@@ -81,43 +83,6 @@ export class ProjectViewService {
     this._applyPage(rows, req);
     for (const row of rows)
       row.completedBy = completers.get(targetOf(row)) ?? null;
-  }
-
-  /**
-   * Takes a section read's page off its query, so the store returns every row
-   * and the ranking runs over the whole section before the page is cut.
-   * @param req The section read.
-   * @param query The read's query.
-   */
-  detachSectionPage(req: object, query: SectionQuery): void {
-    // A bare count has no stages to rank, so the after-READ must leave it alone.
-    if (
-      query.SELECT?.columns?.some(column => column.as === SECTION_COUNT.ALIAS)
-    ) {
-      this.bareCounts.add(req);
-    }
-    const limit = query.SELECT?.limit;
-    if (!limit) return;
-    this.pages.set(req, {
-      top: limit.rows?.val,
-      skip: limit.offset?.val ?? 0,
-    });
-    delete query.SELECT?.limit;
-  }
-
-  /**
-   * Lists every story of an Active sprint still holding a stage that is not
-   * Complete — the rule the header's incomplete stories use. The on-open notice
-   * and the save-time warning both read this, so they are one fact.
-   * @param workspaceId The workspace wanted.
-   * @returns Each open story with the sprint holding it.
-   */
-  async listPriorSprintOpenWork(
-    workspaceId: string,
-  ): Promise<PriorSprintOpenItem[]> {
-    return ProjectViewMapper.toPriorSprintOpenWork(
-      await this.data.readOpenStagesOfActiveSprints(workspaceId),
-    );
   }
 
   /**
@@ -141,7 +106,6 @@ export class ProjectViewService {
           ProjectViewMapper.toNextActionFields(resolved.task, resolved.tier),
         );
       }
-      RegisterOrder.applyRegisterOrder(row);
       if (row.taskQueue) await this.applyQueueDerivations(row.taskQueue);
       if (row.recentCompletions) {
         await this.applyCompletionDerivations(row.recentCompletions);
@@ -150,10 +114,10 @@ export class ProjectViewService {
   }
 
   /**
-   * Fills each queue row's tier and blocker and sorts the rows into resolution
-   * order: candidate rank across stories, chain position within each. Both are
-   * judged against the whole chain, closed stages included, so the stages are
-   * read again rather than taken from the open rows alone.
+   * Fills each queue row's tier and blocker and, unless the reader sent a sort,
+   * orders the rows by candidate rank across stories, then chain position. Both
+   * are judged against the whole chain, closed stages included, so the stages
+   * are read again rather than taken from the open rows alone.
    * @param rows The queue rows a read returned.
    * @param req The read, carrying any page detached from its query.
    */
@@ -173,12 +137,41 @@ export class ProjectViewService {
       row.tier = placementOf(row).tier;
       row.blockerStepCode = placementOf(row).blockerStepCode;
     }
-    rows.sort(
-      (left, right) =>
-        placementOf(left).rank - placementOf(right).rank ||
-        placementOf(left).position - placementOf(right).position,
-    );
+    if (!this._isClientSorted(req)) {
+      rows.sort(
+        (left, right) =>
+          placementOf(left).rank - placementOf(right).rank ||
+          placementOf(left).position - placementOf(right).position,
+      );
+    }
     this._applyPage(rows, req);
+  }
+
+  /**
+   * Lists every story of an Active sprint still holding a stage that is not
+   * Complete — the rule the header's incomplete stories use. The on-open notice
+   * and the save-time warning both read this, so they are one fact.
+   * @param workspaceId The workspace wanted.
+   * @returns Each open story with the sprint holding it.
+   */
+  async listPriorSprintOpenWork(
+    workspaceId: string,
+  ): Promise<PriorSprintOpenItem[]> {
+    return ProjectViewMapper.toPriorSprintOpenWork(
+      await this.data.readOpenStagesOfActiveSprints(workspaceId),
+    );
+  }
+
+  /**
+   * Starts a section read: records whether it is a bare count or carries the
+   * reader's sort, which the after-READ consults, then lifts its page so the
+   * ranking runs over the whole section before the page is cut.
+   * @param req The section read.
+   * @param query The read's query.
+   */
+  startSectionRead(req: object, query: SectionQuery): void {
+    this._classifySectionRead(req, query);
+    this._detachPage(req, query);
   }
 
   /**
@@ -193,15 +186,6 @@ export class ProjectViewService {
   }
 
   /**
-   * Tells whether a section read asked for its count alone.
-   * @param req The read, if any.
-   * @returns True for a bare `$count` read.
-   */
-  private _isBareCount(req?: object): boolean {
-    return req !== undefined && this.bareCounts.has(req);
-  }
-
-  /**
    * Cuts the ranked rows down to the page their read asked for.
    * @param rows The ranked rows, cut in place.
    * @param req The read whose page was lifted, if any.
@@ -211,6 +195,24 @@ export class ProjectViewService {
     if (!page) return;
     rows.splice(0, page.skip);
     if (page.top !== undefined) rows.splice(page.top);
+  }
+
+  /**
+   * Records what kind of section read this is, for the after-READ.
+   * @param req The section read.
+   * @param query The read's query.
+   */
+  private _classifySectionRead(req: object, query: SectionQuery): void {
+    // A bare count has no stages to rank, so the after-READ must leave it alone.
+    if (
+      query.SELECT?.columns?.some(column => column.as === SECTION_COUNT.ALIAS)
+    ) {
+      this.bareCounts.add(req);
+    }
+    // Only a sort the reader sent counts; the after-READ ranks every other read.
+    if (query.SELECT?.orderBy?.some(entry => !entry.implicit)) {
+      this.clientSorted.add(req);
+    }
   }
 
   /**
@@ -243,5 +245,56 @@ export class ProjectViewService {
       }
     });
     return placements;
+  }
+
+  /**
+   * Narrows the read's rows to the newest completions. The store already
+   * ordered the whole view by the reader's sort, so filtering keeps that order.
+   * @param rows The read's rows, replaced in place.
+   * @param newest The most recent completions, newest first.
+   * @param req The read, if any.
+   */
+  private _filterNewestCompletions(
+    rows: CompletedItemList,
+    newest: CompletedItemRow[],
+    req?: object,
+  ): void {
+    const kept = this._isClientSorted(req)
+      ? rows.filter(row => newest.includes(row))
+      : newest;
+    rows.splice(0, rows.length, ...kept);
+  }
+
+  /**
+   * Takes a section read's page off its query, so the store returns every row.
+   * @param req The section read.
+   * @param query The read's query.
+   */
+  private _detachPage(req: object, query: SectionQuery): void {
+    const limit = query.SELECT?.limit;
+    if (!limit) return;
+    this.pages.set(req, {
+      top: limit.rows?.val,
+      skip: limit.offset?.val ?? 0,
+    });
+    delete query.SELECT?.limit;
+  }
+
+  /**
+   * Tells whether a section read asked for its count alone.
+   * @param req The read, if any.
+   * @returns True for a bare `$count` read.
+   */
+  private _isBareCount(req?: object): boolean {
+    return req !== undefined && this.bareCounts.has(req);
+  }
+
+  /**
+   * Tells whether a section read carries the reader's own sort.
+   * @param req The read, if any.
+   * @returns True when the client sent an order the store already applied.
+   */
+  private _isClientSorted(req?: object): boolean {
+    return req !== undefined && this.clientSorted.has(req);
   }
 }

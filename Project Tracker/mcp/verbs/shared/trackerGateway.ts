@@ -132,7 +132,7 @@ export class TrackerGateway {
     const read = (await this.runner.run(
       SELECT.from(ENTITIES.ACTIVITY)
         .where({ workspace_ID: workspaceId })
-        .orderBy("occurredAt desc")
+        .orderBy("occurredAt desc", "ID")
         .limit(limit + 1),
     )) as Record<string, unknown>[];
     return { rows: read.slice(0, limit), truncated: read.length > limit };
@@ -216,7 +216,7 @@ export class TrackerGateway {
     return (await this.runner.run(
       SELECT.from(ENTITIES.DECISION)
         .where({ workspace_ID: workspaceId })
-        .orderBy("decidedAt desc"),
+        .orderBy("decidedAt desc", "ID"),
     )) as Record<string, unknown>[];
   }
 
@@ -241,7 +241,9 @@ export class TrackerGateway {
    */
   async readDefects(workspaceId: string): Promise<DefectRow[]> {
     return (await this.runner.run(
-      SELECT.from(ENTITIES.DEFECT).where({ workspace_ID: workspaceId }),
+      SELECT.from(ENTITIES.DEFECT)
+        .where({ workspace_ID: workspaceId })
+        .orderBy("statusRank", "severityRank", "number", "ID"),
     )) as DefectRow[];
   }
 

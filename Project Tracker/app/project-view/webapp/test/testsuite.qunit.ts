@@ -18,7 +18,6 @@ export default {
   },
   tests: {
     "unit/unitTests": { title: "Unit tests for the Project View app" },
-    "unit/planningTests": { title: "Planning dialog controller tests" },
     "integration/ProjectViewJourney": {
       title: "Contract journey for the Project View page",
     },

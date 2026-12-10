@@ -21,27 +21,20 @@ extend service TrackerService with {
     detail     : String(200);
   };
 
-  // Deliberately no @mandatory: Milestone's annotations and create handler judge
-  // every row, so the planning dialog and plan_sprint fail on the same rule.
-  type SprintStoryRow {
-    @Common.Label: '{i18n>SprintStoryRow.storyId}'
-    storyId     : String(30);
-
-    @Common.Label: '{i18n>SprintStoryRow.fricewType}'
-    fricewType  : String(30);
-
-    @Common.Label: '{i18n>SprintStoryRow.description}'
-    description : LargeString;
-
-    @Common.Label: '{i18n>SprintStoryRow.shipsUi}'
-    shipsUi     : Boolean;
-  };
-
   type PriorSprintOpenItem {
     @Common.Label: '{i18n>PriorSprintOpenItem.initiativeName}'
     initiativeName : String(60);
 
     @Common.Label: '{i18n>PriorSprintOpenItem.storyRef}'
     storyRef       : String(61);
+  };
+
+  // What Plan Sprint's dialog opens with; Ships UI is never pre-filled.
+  type PlanSprintDefaults {
+    @Common.Label: '{i18n>PlanSprintDefaults.name}'
+    name   : String(60);
+
+    @Common.Label: '{i18n>PlanSprintDefaults.branch}'
+    branch : String(60);
   };
 }

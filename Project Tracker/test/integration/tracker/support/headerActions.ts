@@ -26,21 +26,22 @@ export interface CompletionInput {
 }
 
 /**
- * Builds the path of the focus action on one workspace.
+ * Builds the path of the focus action on one project view. Bound to the view,
+ * not the Workspace, so the page's side effects can refresh its own context.
  * @param workspaceId The workspace, which is also the view's key.
  * @returns The action path.
  */
 export const saveFocusPath = (workspaceId: string): string => {
-  return `${PATHS.WORKSPACES}(${workspaceId})/${HEADER_ACTION.SAVE_FOCUS}`;
+  return `${PATHS.PROJECT_VIEW}(${workspaceId})/${HEADER_ACTION.SAVE_FOCUS}`;
 };
 
 /**
- * Builds the path of the narrative action on one workspace.
- * @param workspaceId The workspace the entry is written against.
+ * Builds the path of the narrative action on one project view.
+ * @param workspaceId The workspace the entry is written against, the view's key.
  * @returns The action path.
  */
 export const addNarrativeEntryPath = (workspaceId: string): string => {
-  return `${PATHS.WORKSPACES}(${workspaceId})/${HEADER_ACTION.ADD_NARRATIVE_ENTRY}`;
+  return `${PATHS.PROJECT_VIEW}(${workspaceId})/${HEADER_ACTION.ADD_NARRATIVE_ENTRY}`;
 };
 
 /**

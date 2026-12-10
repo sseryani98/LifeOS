@@ -16,7 +16,8 @@ not restated here, because three copies of it drifted apart within a day. The mo
 projection and an MCP verb server, plus a one-time migration (`srv/modules/migration/`, run by
 `npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
 `SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
-and `SPEC-07` (uncommitted; Human Review closed 2026-12-09, D-282).
+and `SPEC-07` (`ee1de25`). `UI5-MACROS` (D-282) rebuilt the page with `sap.fe.macros` only: built,
+green, uncommitted, awaiting review.
 
 What this means concretely:
 
@@ -35,7 +36,7 @@ What this means concretely:
   — Validators 100/100, Services 90/85, verbs 90/85. `./scripts/**/*.ts` still has none, and lands
   with `SPEC-09` (D-215, D-224) — though a `.ts` now sits under that glob (`migrateFinancialPlanner.ts`,
   D-251) with no band yet.
-- **`npm run lint` checks real code now.** The 25 shared linters (all but `lintBannedControls.ts`, which joins with `UI5-MACROS` (D-282)) run over `srv/`,
+- **`npm run lint` checks real code now.** The 25 shared linters (`lintBannedControls.ts` since `UI5-MACROS`, D-282) run over `srv/`,
   `mcp/`, `scripts/`, `app/` and the test tree. `mcp/` was invisible to four of them until `SPEC-01` added it (D-225) — and to ESLint
   itself until 2026-10-30, when the leg became `eslint .` (that claim was phantom until then).
 - **The verb server runs as its own process.** `npm run install-mcp` writes the gitignored
@@ -88,7 +89,7 @@ populated when it is not is the thing most likely to mislead the next agent here
   Standards (Technical + Linting)/
     eslint.config.mjs        The shared rules — this module's eslint.config.mjs re-exports them
     tsconfig.base.json       Shared compilerOptions — this module's tsconfig.json extends it
-    scripts/                 The 25 shared linters; all but lintBannedControls.ts are called by path from the lint:* block
+    scripts/                 The 25 shared linters; every one is called by path from the lint:* block
 .gitignore                   CAP generated output, coverage, local Postgres artifacts
 .cdsrc.json                  assert_integrity: 'DB' — without it code-list integrity is imaginary
 .env                         GITIGNORED. The Postgres role's password, and nothing else
@@ -106,11 +107,11 @@ db/                          One folder per domain, same layout as Financial Pla
   registers/schema.cds       Defect, Decision, Activity, TestRun
 srv/
   tracker-service.cds        TrackerService at /service/trackerSvcs — the only service (D-178); a shell
-  tracker/                   Its members: entities.cds, types.cds, actions.cds, annotations.cds (lint:cds-layout)
+  tracker/                   Its members: entities.cds, types.cds, actions.cds, calculations.cds, annotations.cds (lint:cds-layout)
   tracker-service.ts         Entry point; registers the facade
   _i18n/                     i18n.properties (labels) + messages.properties (runtime keys)
   modules/shared/            baseFacade, logger, messagingUtility, constants
-  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, registerOrder, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
+  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, registerCell{Service,DataService}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
   modules/migration/         Service / DataService / Validator / Mapper + the embedded Financial Planner snapshot (D-251)
 mcp/                         A SIBLING of srv/, not under it (D-44)
   server.ts                  Bootstrap, stdout guard, tool registration, transport. Excluded from coverage

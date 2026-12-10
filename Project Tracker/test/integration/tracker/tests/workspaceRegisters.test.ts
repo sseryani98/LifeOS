@@ -267,7 +267,7 @@ describe("the workspace registers on the project view", () => {
       expectSuccess(
         await planSprintThroughVerb(service, NEXT_SPRINT, NEXT_SPRINT_STORIES),
       );
-      await planSprint(world.workspaceId, THIRD_SPRINT, THIRD_SPRINT_STORIES);
+      await planSprint(world.workspaceId, THIRD_SPRINT, THIRD_SPRINT_STORIES[0]);
 
       const view = await readRegisters(world.workspaceId);
 

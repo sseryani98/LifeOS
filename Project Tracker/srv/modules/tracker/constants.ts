@@ -14,6 +14,7 @@ export const NEXT_ACTION = {
     "milestone_ID",
     "step_code",
     "status_code",
+    "status.name as statusName",
     "kind_code as stepKind",
     "position as stepPosition",
     "requiresHuman",
@@ -26,13 +27,9 @@ export const NEXT_ACTION = {
     "milestone.initiative.position as initiativePosition",
     "milestone.initiative.workspace.ID as workspaceId",
     "milestone.initiative.workspace.slug as workspaceSlug",
+    "statusCriticality",
+    "kindCriticality",
   ],
-} as const;
-
-/** Defects: actionable rows first, then the worst severity. */
-export const REGISTER_ORDER = {
-  STATUS_RANK: [CODES.DEFECT_STATUS.OPEN, CODES.DEFECT_STATUS.CLOSED] as readonly string[],
-  SEVERITY_RANK: CODES.DEFECT_SEVERITIES as readonly string[],
 } as const;
 
 /** How a bare `$count` read names its one column. */
@@ -106,7 +103,6 @@ export const HEADER_FORM = {
     TAG_REQUIRED: "frm.initiative.tagRequired",
     ALREADY_COMPLETE: "frm.initiative.alreadyComplete",
     INCOMPLETE_WORK: "frm.initiative.incompleteWork",
-    TEXT_REQUIRED: "frm.activity.textRequired",
     KIND_NOT_PERMITTED: "frm.activity.kindNotPermitted",
     WORKSPACE_NOT_FOUND: "frm.workspace.notFound",
     INITIATIVE_NOT_FOUND: "frm.initiative.notFound",
@@ -137,13 +133,39 @@ export const SPRINT_PLANNING = {
     STORY_ADDED: CODES.ACTIVITY_KINDS.STORY_ADDED,
   },
   KEYS: {
-    NO_STORIES: "frm.sprint.noStories",
     PRIOR_INITIATIVE_OPEN: "frm.sprint.priorInitiativeOpen",
     INITIATIVE_NOT_ACTIVE: "frm.story.initiativeNotActive",
   },
   ACTIONS: {
     PLAN_SPRINT: "planSprint",
     ADD_STORY: "addStory",
+    PLAN_SPRINT_DEFAULTS: "planSprintDefaults",
   },
+  BRANCH_PREFIX: "sprint/",
+  FIRST_STORY_POSITION: 10,
   LIST_SEPARATOR: ", ",
+} as const;
+
+/**
+ * OData criticality per value the store holds no column for, as the page
+ * colours a status: Error 1, Warning 2, Success 3, Information 5. A code missing
+ * from its map is neutral, 0, never null, so it still reads as no status.
+ * Stored codes are coloured in srv/tracker/calculations.cds instead.
+ */
+export const CRITICALITY = {
+  NONE: 0,
+  HEALTH: { Healthy: 3, NeedsAttention: 2, Struggling: 1 } as Record<string, number>,
+  MILESTONE_STATUS: { done: 3, inProgress: 5 } as Record<string, number>,
+  GATE: { FAILED: 1, PASSED: 3 },
+} as const;
+
+/** How the registers' and header's text cells are composed on read. */
+export const DISPLAY_TEXT = {
+  DEFECT_PREFIX: "D-",
+  DEFECT_DIGITS: 3,
+  DEFECT_PAD: "0",
+  REASON_INDENT: "    ",
+  REASON_SEPARATOR: " — ",
+  LINE_BREAK: "\n",
+  RATIONALE_NOT_RECORDED: "tracker.decision.rationaleNotRecorded",
 } as const;

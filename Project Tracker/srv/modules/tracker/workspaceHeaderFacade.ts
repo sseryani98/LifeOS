@@ -48,11 +48,11 @@ export class WorkspaceHeaderFacade extends BaseFacade {
   private _registerFormIdentity(): void {
     this.srv.before(
       [HEADER_ACTIONS.SAVE_FOCUS, HEADER_ACTIONS.ADD_NARRATIVE_ENTRY],
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleSetFormIdentity,
         "before-action",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
@@ -72,21 +72,21 @@ export class WorkspaceHeaderFacade extends BaseFacade {
   private _registerFormGuards(): void {
     this.srv.before(
       [HEADER_ACTIONS.SAVE_FOCUS, HEADER_ACTIONS.ADD_NARRATIVE_ENTRY],
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleCheckWorkspaceTarget,
         "before-action",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
     this.srv.before(
       HEADER_ACTIONS.ADD_NARRATIVE_ENTRY,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleCheckNarrativeEntry,
         "before-addNarrativeEntry",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
@@ -106,21 +106,21 @@ export class WorkspaceHeaderFacade extends BaseFacade {
   private _registerFormWrites(): void {
     this.srv.on(
       HEADER_ACTIONS.SAVE_FOCUS,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleSaveFocus,
         "on-saveFocus",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );
     this.srv.on(
       HEADER_ACTIONS.ADD_NARRATIVE_ENTRY,
-      ENTITIES.WORKSPACE,
+      ENTITIES.PROJECT_VIEW,
       this.wrapHandler(
         this._handleAddNarrativeEntry,
         "on-addNarrativeEntry",
-        "Workspaces",
+        "ProjectView",
         "tracker.handler.failed",
       ),
     );

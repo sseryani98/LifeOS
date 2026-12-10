@@ -25,6 +25,8 @@ rule and no FUT here, exactly as D-69 predicted. ~~**Not Approved-for-build unti
 | 2026-11-05 | Claude          | **Two build blockers ruled, at Sandro's direction.** RPT-002's data surface is DM-001 v1.4 (D-265): BR-11 flat on `ProjectView`, queue rows carrying kind, `requiresHuman`, tier and blocker, and a `CompletedTaskItem` view behind a `recentCompletions` navigation. FUT tiers (D-266): FUT-001 … FUT-010 Verb, FUT-011 … FUT-016 OData, one `$expand` GET per read. No rule, FUT or count changed. Status unchanged. |
 | 2026-11-04 | Claude          | Doc refresh: R1 marked executed and closed (D-170) in the header and wherever this spec gated on it; CDS Service named (`TrackerService`). No rule, FUT or count changed. Status unchanged. |
 | 2026-11-05 | Claude          | `/refresh-docs`: §2's "no DM-001 yet" annotated — DM-001 exists. |
+| 2026-12-09 | Claude          | **Amended for `UI5-MACROS` ([SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md)), on Sandro's delegation.** BR-31 is replaced: both RPT-002 tables keep FE's sort, filter and personalization (D-285). BR-32 is replaced: the next action comes from one `ProjectView` context read, and each table issues its own list read in the server's default order (D-284). §1 and §3.2 follow. FUT-011 now reads with no client `$orderby`. **New FUT-017** shows a client `$orderby` is honoured. 34 BRs, **17** FUTs (was 16). Status stays **Approved**. |
+| 2026-12-09 | Claude          | **Sandro's ruling at `UI5-MACROS`'s review (D-294).** Recently completed always holds the five newest completions; a user sort orders those five, and with no sort they read newest first. §3.2's filters paragraph, BR-26 and BR-31 say so. No rule or FUT count changed. Status stays **Approved**. |
 
 ---
 
@@ -34,7 +36,7 @@ The engine that answers "what next" and the component that renders it. ENH-002 r
 never a story, never a Subtask (D-08, D-68) — as the first incomplete Task in library position order,
 **regardless of kind**, carrying the kind so the display can rank without the resolver lying about the
 order (D-66). RPT-002 renders that answer, the open task queue behind it, and the five most recently
-completed stages, from a single `project_view` call.
+completed stages, ~~from a single `project_view` call~~ from one `ProjectView` context read plus one list read per table (BR-32, D-284).
 
 The resolver reads Tasks and the seeded library and nothing else: not `Milestone.status`, which is
 derived (D-53) and vacuous over an empty Task set (D-64). Its candidate ordering is explicit —
@@ -154,8 +156,11 @@ resolves without the resolver ever reading the Done (BR-03).
 
 #### Filters and sorting
 
-**None in slice 1** (BR-31). At cutover the workspace holds one open story and eight open Tasks; a
-filter control over eight rows is a control over nothing.
+~~**None in slice 1** (BR-31). At cutover the workspace holds one open story and eight open Tasks; a
+filter control over eight rows is a control over nothing.~~ **Both tables keep FE's sort, filter and
+personalization (BR-31, D-285).** The queue's default is BR-07's order, applied by the read handler only
+when the client sends no `$orderby`. Recently completed defaults to `completedAt` descending
+([SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md) §3.1); a user sort orders BR-26's five and never changes which five (D-294).
 
 #### Drill-down
 
@@ -217,13 +222,13 @@ cutover (BR-29).
 - **BR-23** The queue is **every incomplete Task across the candidate set**, ordered by BR-07 across Milestones and by BR-02's position order within each. Tasks only — no Subtask appears, which is what keeps RPT-002 and RPT-003 from rendering the same rows.
 - **BR-24** **The next action is the queue's first row.** One ordering, two renderings.
 - **BR-25** Each queue row carries the blocker SPEC-02 BR-19 would name if `start_stage` were called on it — the **earliest** incomplete blocking Task earlier in its own Milestone's position order — **or null when there is none**. It is the same computation, not a second one.
-- **BR-26** Recently completed is the **5** most recent Tasks by `completedAt` descending, workspace-wide, Tasks only. Fewer than five rows when fewer exist.
+- **BR-26** Recently completed is the **5** most recent Tasks by `completedAt` descending, workspace-wide, Tasks only. Fewer than five rows when fewer exist. **Amended (D-294):** the five are chosen before any user sort. A user sort orders those five; with no sort they read newest first.
 - **BR-27** Each recently-completed row carries the actor that completed it, read from the Task's completion **Activity event** (D-41, D-42) rather than from a field on the Task — the same reading D-57 established when it made "when was this last completed" an Activity query. Cost, stated: it is a join, not a field read.
 - **BR-28** A reopened stage leaves the recently-completed list, because SPEC-02 BR-28 clears `completedAt` and it is no longer completed. Its completion Activity event survives, so the fact is not lost (D-42, D-57).
 - **BR-29** On cutover the recently-completed section is **empty**: the migration leaves 8 Not Started Tasks on `financial-planner/CNV-001` and the eleven Done Milestones have no Tasks at all (SPEC-03 BR-18, BR-19; D-15, D-24). It fills from the first `complete_stage` after cutover.
 - **BR-30** Every row in every section identifies its story as `{workspace-slug}/{story-id}` (D-45, BA-001 §3.3).
-- **BR-31** No filters and no sorting controls in slice 1 — one open story and eight open Tasks.
-- **BR-32** RPT-002 renders from a single `project_view` call (SPEC-01 BR-22, FUT-015). It issues no `next_action` call of its own.
+- **BR-31** ~~No filters and no sorting controls in slice 1 — one open story and eight open Tasks.~~ **Replaced (D-285):** the queue and the recently-completed table keep FE's sort, filter and column personalization, with no variant management, search field or FilterBar. `tier`, `blockerStepCode` and `completedBy` are virtual, so they are declared non-sortable and non-filterable. A user sort replaces the default order. Without one, the queue reads in BR-07's order and recently completed reads by `completedAt` descending. For recently completed, a user sort orders the five BR-26 picks and never changes which five (D-294).
+- **BR-32** ~~RPT-002 renders from a single `project_view` call (SPEC-01 BR-22, FUT-015).~~ **Replaced (D-284):** the next action renders from the page's one `ProjectView` context read. The queue and recently completed each issue their own list read of `taskQueue` and `recentCompletions`. The queue's handler applies BR-07's order only when every `orderBy` entry is implicit, meaning no client `$orderby`. RPT-002 issues no `next_action` call of its own. The `project_view` verb keeps SPEC-01 BR-22's single call.
 - **BR-33** ~~Layout, chart types, section arrangement and navigation are the Information Architecture stage's (D-21).~~ **All four are answered.** Navigation and section arrangement at Information Architecture, 2026-08-06 — RPT-002's story rows in all three sections gain click navigation to RPT-003 via the `story` parameter (D-137, [IA-001](../INFORMATION_ARCHITECTURE.md) §6.2). Layout and **chart types** at Design System, 2026-08-06 — RPT-002 is section 1 of one `sap.uxap.ObjectPageLayout` (D-148), and **there are no charts: none is specified in any spec and none is adopted** (D-150, [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §11).
 - **BR-34** `Initiative.position` and `Milestone.position` are set by the creating caller: `plan_sprint` derives Milestone positions from its `stories[]` array index (× 10) and the Initiative's from the Workspace's current maximum + 10; FRM-002 does the same from the order Sandro enters; CNV-002 supplies board order (SPEC-03 BR-14a). **No verb signature changes** — `stories[]` is already an ordered array in SPEC-01 §3.1.
 
@@ -459,7 +464,7 @@ before it calls.
 **Preconditions:** FUT-006's fixture — W1-S3 and W1-S4, four candidate Milestones.
 **Steps:**
 
-1. Call `project_view()` **once**.
+1. ~~Call `project_view()` **once**.~~ Read the `ProjectView` context, then `ProjectView(…)/taskQueue` **with no client `$orderby`** (D-284).
 2. Compare the next-action section to the queue's first row.
 
 **Expected Result:**
@@ -467,7 +472,7 @@ before it calls.
 - The two carry identical `story` and `stepCode` (BR-24).
 - The queue holds every incomplete Task across the candidate set, ordered by BR-07 across Milestones and by position order within each (BR-23).
 - **No Subtask appears in the queue** (BR-23).
-- No second call was made — RPT-002 issues no `next_action` of its own (BR-32).
+- No `next_action` call was made — RPT-002 issues none of its own (BR-32).
 
 ### FUT-012: Queue rows carry the blocker SPEC-02 BR-19 would name
 
@@ -542,6 +547,21 @@ before it calls.
 
 - Every story reference is of the form `financial-planner/CNV-001` — workspace slug, slash, story ID (BR-30, D-45).
 - **No row carries a bare `CNV-001`**, in any section, including the next-action headline.
+
+### FUT-017: The queue honours a client `$orderby` and still fills tier and blocker
+
+**Covers:** RPT-002
+**Preconditions:** FUT-012's fixture — `financial-planner/CNV-001` with `sprint-build` Complete and every Task after it Not Started.
+**Steps:**
+
+1. Read `ProjectView(…)/taskQueue` with no `$orderby`.
+2. Read it again with `$orderby=stepName desc`.
+
+**Expected Result:**
+
+- Step 1 returns BR-07's order, with `code-quality` first (BR-23, BR-32).
+- Step 2 returns the same rows by `stepName` descending, not in BR-07's order (BR-31).
+- In step 2 every row still carries its `tier` and its `blockerStepCode`, equal to step 1's values for that row. `test-quality` and `functional-test` both name `code-quality` (BR-25).
 
 ---
 

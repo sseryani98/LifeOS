@@ -1,8 +1,8 @@
 # Test Strategy
 
 **Document ID:** TST-001
-**Version:** 1.4
-**Date:** 2026-11-04
+**Version:** 1.7
+**Date:** 2026-12-10
 **Status:** Approved
 
 ---
@@ -11,6 +11,10 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ---------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | Claude          | **v1.7 — amended for `UI5-DIALOGS` ([SPEC-15](specs/SPEC-15-CUSTOM-DIALOGS-RESTORED.md), D-297).** §14: SPEC-15 joins with **8** FUTs (5 Browser, 2 OData, 1 Script) and 21 BRs. `SPEC-06` FUT-012 is un-retired as its Browser FUT and FUT-009 returns to OData (D-277's split), so `SPEC-06` carries 15 FUTs (13 OData, 1 Protocol, 1 Browser). The contract is **211** FUTs across **436** rules; script 74, verb 60, OData 45, protocol 4, browser 21, one-time 7 (§2, §14, §14.1, §14.2, §14.3). `SPEC-15` is Draft. |
+| 2026-12-10 | Claude          | **v1.6 — amended for `UI5-CARVEOUTS` ([SPEC-14](specs/SPEC-14-BANNED-CONTROL-CARVE-OUTS.md), D-295, D-296).** §14: SPEC-14 joins with **13** FUTs, all Script, and 12 BRs. The contract is **202** FUTs across **415** rules; script **73**, now ahead of verb's 60 (§2, §14, §14.1, §14.2). `SPEC-14` is Draft. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. §7 sort-order row (registers ordered by CDS rank columns + `PresentationVariant`, D-285); §12 and §17.1 spec-file count 59 → 65; §15 UI5 leg 5 unit spec files (56 tests), 4 journey modules, 18 journeys; §17.1 linter block 24 → 25. |
+| 2026-12-09 | Claude          | **v1.5 — amended for `UI5-MACROS` ([SPEC-13](specs/SPEC-13-MACROS-ONLY-PROJECT-VIEW.md), D-290), on Sandro's delegation.** §14: SPEC-13 joins with **7** FUTs (1 Script, 6 Browser) and 33 BRs. `SPEC-04` gains FUT-017 (OData) and `SPEC-07` gains FUT-019 (OData). `SPEC-06` retires FUT-012 (Browser), and its FUT-009 moves OData → Browser. The contract is **189** FUTs across **403** business rules. Totals: verb 60, script 60, OData 42, protocol 4, browser 16, one-time 7. The "one `$expand` GET per read" notes are superseded by D-284. |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: spec-file count 48 → 59; `SPEC-07` added to the UI5 leg's built-by line; §7.2's sort-order row re-cited to BR-13, BR-22, BR-25, BR-26; §17's enforcement counts reconciled with §17.1 (6 `lint:*` plus `coverageThreshold` = 7). |
 | 2026-11-05 | Claude          | `/refresh-docs` during SPEC-04: the UI5 leg and `app/project-view/` exist; journeys boot the `[journey]` profile; spec-file count 48; controller-shape linter committed. |
 | 2026-11-04 | Sandro & Claude | **v1.4 — amended at the UI5-testing Test Strategy run (D-257 … D-263). D-195 is reversed:** UI5 is a build gate. §15 rewritten; §2, §3, §5, §11, §12, §13, §14.3, §16, §17, §18, §19, §21 amended for the UI5 unit, UI5 journey and E2E tiers. **Every gate-mechanics statement is provisional** until Sprint 2 story 1 closes UI5-pack R1. No FUT count, Jest threshold or Jest tier changes. Status → **Draft**, pending Sandro's re-approval.                                                                                          |
@@ -45,7 +49,7 @@ module's sequence and not this one's.
 | **Coverage**           | Numbers **inherited**, layers **re-mapped**: Validators 100/100, Services + verbs + scripts 90/85, Overall 85/80, Facades excluded (D-193)                                                                                                                            |
 | **Utilities**          | **None** — this module encrypts nothing and schedules nothing, so the exemplar's 100/100 Utilities band has no target here (D-193)                                                                                                                                    |
 | **UI5 coverage**       | **A separate gate, never merged with Jest.** Overall `app/**` 85/80; the shared-util 100/100 band has **no target here** — this module owns no `app/shared/` (D-260)                                                                                                  |
-| **FUT contract**       | All **181** FUTs classified: **59** script, **60** verb, **41** OData, **10** browser, **7** one-time, **4** protocol (D-194). Each of the **10** browser FUTs also gets a journey when SQLite-observable, else an E2E spec (D-261)                                   |
+| **FUT contract**       | All **211** FUTs classified: **74** script, **60** verb, **45** OData, **21** browser, **7** one-time, **4** protocol (D-194, D-290, D-295, D-297). Each of the **21** browser FUTs also gets a journey when SQLite-observable, else an E2E spec (D-261)                                   |
 | **Frontend**           | **A gated in-repo suite — D-195 reversed (D-257).** QUnit on every logic class, plus **one** contract journey on the FPM page (D-259), launched directly, never through Financial Planner's shell (D-258). Built with `SPEC-04`: `app/project-view/` (committed `3599f6d`, extended by `SPEC-05`, `SPEC-06` and `SPEC-07` — `SPEC-07` uncommitted)                             |
 | **Gate mechanics**     | **Executed** in Financial Planner (FP D-331); this module adopts them when its leg lands (landed with `SPEC-04`: `test:ui5`). Silent-pass mode: coverage not instrumented → suites **pass** at zero coverage (§15.5)                                                                                                                     |
 | **Recording a run**    | Destination **and** transition. The `posttest` hook **cannot record a failing run**, so both gate sites call it explicitly (D-196)                                                                                                                                    |
@@ -334,7 +338,7 @@ For the read path and the two Forms: `ProjectView`, `TaskQueueItem`, and the sha
 | ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
 | The one-call read       | `GET /service/trackerSvcs/ProjectView('financial-planner')?$expand=…` | DM-001 §11's navigation properties, SPEC-01 BR-22a |
 | Virtuals filled on read | `health`, the four `nextAction*`, the six `gate*` scalars             | DM-001 §11.1's `after READ` handler                |
-| Sort order              | `$orderby` against `@lifeos.sortKey`                                  | D-164, SPEC-07 BR-13, BR-22, BR-25, BR-26 _(Annotated 2026-12-09: the registers are ordered by the ProjectView after-READ, `srv/modules/tracker/registerOrder.ts`; the chain levels by `$orderby=position`.)_ |
+| Sort order              | `$orderby` against `@lifeos.sortKey`                                  | D-164, SPEC-07 BR-13, BR-22, BR-25, BR-26 _(Annotated 2026-12-09: the registers are ordered by the CDS rank columns and each table's `PresentationVariant` `SortOrder` (D-285); `registerOrder.ts` is deleted. The chain levels by `$orderby=position`.)_ |
 | Handler rejections      | `POST` an invalid Initiative, expect **409** and its key              | D-79's shared create-handler; SPEC-06              |
 | Contract constraints    | `@assert.unique`, `@mandatory` — §9                                   | Documentation of what the model guarantees         |
 
@@ -502,7 +506,7 @@ here.
 **Inherited wholesale**, and already enforced: `lint:test-structure` runs in this module's `lint`
 block today and passes over the empty tree (measured this session — "Scanning 0 test file(s)", exit
 0), which is D-36's missing-folder rule working as intended. _Annotated 2026-11-04:_ the tree is no
-longer empty — it holds 59 spec files, and the linter still passes over them.
+longer empty — it holds 65 spec files, and the linter still passes over them.
 
 | Role folder | Holds                                                     | Rule                                                |
 | ----------- | --------------------------------------------------------- | --------------------------------------------------- |
@@ -655,8 +659,9 @@ This is why question 13 of the standard asks for a **layer mapping** and not a n
 
 ## 14. The FUT Coverage Contract (D-194)
 
-The twelve specs carry **181 Functional Unit Tests** across **370 business rules** — measured this
-session, per spec: 16, 19, 12, 16, 14, 15, 18, 12, 13, 16, 15, 15 (`SPEC-02` re-counted 2026-11-02 after
+The ~~twelve~~ ~~thirteen~~ ~~fourteen~~ fifteen specs carry **211 Functional Unit Tests** across **436 business rules** — per spec:
+16, 19, 12, **17**, 14, **15**, **19**, 12, 13, 16, 15, 15, **7**, **13**, **8** (SPEC-15 added and SPEC-06's FUT-012 un-retired 2026-12-10 for `UI5-DIALOGS`, D-297; SPEC-14 added 2026-12-10 for `UI5-CARVEOUTS`, D-295; SPEC-04, SPEC-06, SPEC-07 and SPEC-13 re-counted
+2026-12-09 for `UI5-MACROS`, D-290; measured at 181 and 370 before that) (`SPEC-02` re-counted 2026-11-02 after
 D-239 … D-242 added FUT-019 and BR-34 … BR-36, and D-244 added BR-37). That set is this stage's largest
 input, and until now no document has said how one of them becomes a file.
 
@@ -669,28 +674,31 @@ Three consequences, each deliberate:
 
 - **A FUT is never written twice.** A rule proven at the integration tier is not re-asserted at the
   protocol tier, and a rendering proven in the browser is not re-asserted over OData.
-- **The 370 business rules are the unit tier's input**, which is why §13's thresholds are meaningful
-  at all: a 90% Service target is unreachable from 181 outcome-level tests.
+- **The 436 business rules are the unit tier's input**, which is why §13's thresholds are meaningful
+  at all: a 90% Service target is unreachable from 211 outcome-level tests.
 - **A FUT no tier can observe is not a test**, and §14.3 names those explicitly rather than letting
   them rot as untraceable coverage.
 
-### 14.2 All 181, classified
+### 14.2 All 211, classified
 
 | Spec                              | FUTs    | Unit | Verb (A) | OData (B) | Protocol | Script | Browser | One-time |
 | --------------------------------- | ------- | ---- | -------- | --------- | -------- | ------ | ------- | -------- |
 | SPEC-01 — INT-001                 | 16      | —    | 13       | —         | **3**    | —      | —       | —        |
 | SPEC-02 — CNV-001/ENH-001/WFL-001 | 19      | —    | 19       | —         | —        | —      | —       | —        |
 | SPEC-03 — CNV-002/003/004         | 12      | —    | 12       | —         | —        | —      | —       | —        |
-| SPEC-04 — ENH-002/RPT-002         | 16      | —    | 10       | 6         | —        | —      | —       | —        |
+| SPEC-04 — ENH-002/RPT-002         | 17      | —    | 10       | 7         | —        | —      | —       | —        |
 | SPEC-05 — ENH-003/RPT-001/FRM-001 | 14      | —    | —        | 13        | —        | —      | 1       | —        |
 | SPEC-06 — FRM-002                 | 15      | —    | —        | 13        | **1**    | —      | 1       | —        |
-| SPEC-07 — RPT-003/RPT-004         | 18      | —    | 1        | 9         | —        | —      | **8**   | —        |
+| SPEC-07 — RPT-003/RPT-004         | 19      | —    | 1        | 10        | —        | —      | **8**   | —        |
 | SPEC-08 — INT-002/003/005         | 12      | —    | 3        | —         | —        | **8**  | —       | 1        |
 | SPEC-09 — INT-004                 | 13      | —    | —        | —         | —        | **13** | —       | —        |
 | SPEC-10 — INT-006                 | 16      | —    | —        | —         | —        | **16** | —       | —        |
 | SPEC-11 — INT-007                 | 15      | —    | —        | —         | —        | **15** | —       | —        |
 | SPEC-12 — CNV-005                 | 15      | —    | 2        | —         | —        | **7**  | —       | **6**    |
-| **Total**                         | **181** | —    | **60**   | **41**    | **4**    | **59** | **10**  | **7**    |
+| SPEC-13 — `UI5-MACROS`, no object | 7 | — | — | — | — | **1** | **6** | — |
+| SPEC-14 — `UI5-CARVEOUTS`, no object | 13 | — | — | — | — | **13** | — | — |
+| SPEC-15 — `UI5-DIALOGS`, no object | 8 | — | — | 2 | — | **1** | **5** | — |
+| **Total**                         | **211** | —    | **60**   | **45**    | **4**    | **74** | **21**  | **7**    |
 
 > **Amended 2026-08-26 at `SPEC-01`'s Functional Test stage (D-238).** The columns above classify
 > where each FUT's **assertions** live, and they still do. What is new is that the FUTs are now also
@@ -732,28 +740,46 @@ Three consequences, each deliberate:
 > migrated log ID is not stored.~~ FUT-010's ID tiebreak runs over `Defect.number` (D-280). Verb,
 > FRM-001 and FRM-002 writes are arrange steps.
 
+> **`UI5-MACROS` (`SPEC-13`), ruled 2026-12-09 (D-290; reads D-284):** the page now reads one
+> `ProjectView` context and one list per table, so the "one `$expand` GET per read" in the `SPEC-04`,
+> `SPEC-05` and `SPEC-07` notes above reads as **one GET of the context or of the table's navigation
+> property**, with no client `$orderby` unless the FUT sets one. `SPEC-04` FUT-017 is OData. `SPEC-06`
+> ~~FUT-012 is **retired** (reorder struck, D-286). FUT-009 is now the Browser FUT, because its dialog leg is
+> the subject, and its service and verb legs are also asserted at OData.~~ **Superseded by D-297:** FUT-012 is
+> un-retired as the Browser FUT and FUT-009 is OData again, as D-277 ruled. `SPEC-07` FUT-019 (`$metadata`)
+> is OData, and FUT-007 stays Browser as the reads contract. `SPEC-13` FUT-001 is Script (the linter),
+> and FUT-002 … FUT-007 are Browser. FUT-007 depends on Postgres, so it is a Playwright E2E spec (§14.3).
+
+> **`UI5-CARVEOUTS` (`SPEC-14`), ruled 2026-12-10 (D-295, D-296):** all thirteen FUTs are Script, in
+> `test/script/`, extending `bannedControlsChain.test.ts`. The subjects are a linter, a `PreToolUse` hook and its
+> installer, none reachable from an OData request or a browser.
+
+> **`UI5-DIALOGS` (`SPEC-15`), ruled 2026-12-10 (D-297):** FUT-001 … FUT-005 are Browser, OPA5 journeys under the
+> SQLite journey seed — each is observable there. FUT-006 (`Workspaces.planSprint` with `stories`) and FUT-007
+> (`$metadata`) are OData. FUT-008 (`lint:banned-controls`) is Script.
+
 **Two findings the table makes unavoidable.**
 
-**The script tier holds 59 of 181 — the largest single destination until `SPEC-02` FUT-019 put verb
+**The script tier holds 74 of 211 — ahead of verb's 60 since `SPEC-14` (D-295); tied with verb after `SPEC-13` FUT-001 (D-290), after `SPEC-02` FUT-019 had put verb
 one ahead — and the exemplar has no such tier at all.** `INT-004`, `INT-006`, `INT-007` and `CNV-005` are Node entry points, a `PreToolUse` hook and
 a linter; none of them is reachable from an OData request. A strategy inherited unchanged would have
 left a third of this module's specified behaviour with nowhere to go.
 
-**Only 41 of 181 are OData integration tests.** The exemplar's "one test file per CDS service" shape
+**Only 45 of 211 are OData integration tests.** The exemplar's "one test file per CDS service" shape
 covers under a quarter of this module's outcome surface. It is inherited (§7.2) and it is not the
 centre of gravity anyone would guess from reading it.
 
 **`Unit` is empty by construction, not by neglect** — §14.1's rule. Unit tests exist and are numerous;
 they are simply not what a FUT maps to.
 
-### 14.3 The seventeen that are not Jest tests
+### 14.3 The ~~seventeen~~ ~~twenty-three~~ twenty-eight that are not Jest tests
 
 | Class                     | Count | What runs them                                                                                    | Examples                                                                                |
 | ------------------------- | ----- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Browser**               | 10    | `/functional-test` per story, in a real browser; since v1.4 also a journey or an E2E spec (D-261) | SPEC-07 FUT-001 "renders eight Tasks and six nested Subtasks"; FUT-013's expansion      |
+| **Browser**               | 21    | `/functional-test` per story, in a real browser; since v1.4 also a journey or an E2E spec (D-261) | SPEC-07 FUT-001 "renders eight Tasks and six nested Subtasks"; FUT-013's expansion      |
 | **One-time verification** | 7     | A person, once, at cutover — recorded, not re-run                                                 | SPEC-12 FUT-007 "The dashboard is gone"; FUT-008 "`Financial Planner/project/` is gone" |
 
-**Neither class is a gap.** The browser ten are covered by a stage the build chain already runs and
+**Neither class is a gap.** The browser ~~ten~~ ~~sixteen~~ twenty-one are covered by a stage the build chain already runs and
 `PLAN.md` §5 already lists (`/functional-test` → `functional-tester`); putting them in Jest as well
 would be the double-assertion §14.1 forbids. ~~That stage is their only test.~~
 
@@ -769,8 +795,8 @@ story's browser behaviour had no net. Each of the ten now also gets a committed 
 Neither is titled with its FUT ID — `lint:tracking-ids` bans identifiers outside a `test/**/data/`
 folder. `/functional-test` still runs every FUT of the story being built and keeps its exploratory
 probing. **This document does not split the ten per FUT**; the story that builds each spec's
-browser FUTs (`SPEC-05` 1, `SPEC-06` 1, `SPEC-07` 8) applies the rule. §14.2's Browser column is
-unchanged at **10**: it records where a FUT is observed, not how many files test it. Like D-238's
+browser FUTs (`SPEC-05` 1, `SPEC-06` 1, `SPEC-07` 8, `SPEC-13` 6, `SPEC-15` 5) applies the rule. §14.2's Browser column is
+~~unchanged at **10**~~ ~~**16** since D-290~~ **21** since D-297: it records where a FUT is observed, not how many files test it. Like D-238's
 scenarios tier, the journey copy is a deliberate exception to "once" (§14.1), not a licence. The one-time seven assert that a **deletion happened** —
 a property that is true forever after `CNV-005` runs and that a permanent test would re-assert every
 day for no information. `CNV-005`'s own procedure records them.
@@ -794,7 +820,7 @@ transfer.**
 ## 15. Frontend Testing (D-257 … D-263)
 
 **A gated in-repo suite: QUnit unit tests and OPA5 journeys inside `npm test`, plus a Playwright E2E
-tier at each sprint boundary. This reverses D-195 (D-257).** _(Annotated 2026-11-05: built since — `app/project-view/` with six `*.qunit.ts` and one journey.)_ _(Annotated 2026-12-09: now eight unit spec files plus two suite files, and one journey file of five modules and 15 journeys.)_ When written, nothing was built. `app/` was empty
+tier at each sprint boundary. This reverses D-195 (D-257).** _(Annotated 2026-11-05: built since — `app/project-view/` with six `*.qunit.ts` and one journey.)_ _(Annotated 2026-12-09: now five unit spec files (56 tests) plus two suite files, and one journey file of four modules and 18 journeys.)_ When written, nothing was built. `app/` was empty
 (only `.gitkeep`), so this section states what the page owes.
 
 **The gate mechanics are measured, in Financial Planner.** Sprint 2 story 1 ran the chain three times
@@ -971,7 +997,7 @@ is which is this section's whole job.** _Annotated 2026-12-08:_ §17.1 now lists
 
 | Rule                                                            | Script                           | Status                                                                                                         |
 | --------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| The `{data,support,tests}` contract (§12)                       | `lint:test-structure`            | **Live** — runs in this module's 24-linter block                                                               |
+| The `{data,support,tests}` contract (§12)                       | `lint:test-structure`            | **Live** — runs in this module's 25-linter block                                                               |
 | Imports + AAA, no inline payloads, one-line JSDoc (§11)         | `lint:test-data`                 | **Live**                                                                                                       |
 | No CQL in a spec (§11)                                          | `lint:test-cql`                  | **Live**                                                                                                       |
 | The coverage **numbers** (§13.1)                                | `jest` `coverageThreshold`       | **Live** — `test` script and `coverageThreshold` since `S-00`                                                  |
@@ -980,7 +1006,7 @@ is which is this section's whole job.** _Annotated 2026-12-08:_ §17.1 now lists
 | A lifecycle extension delegates to a logic class (§15.2, D-263) | `lint:frontend-controller-shape` | **Extended in-session by the host** (committed `947c200`). `app/project-view/` is what it checks |
 
 All six `lint:*` scripts are already wired; three were verified running against this module's empty `test/` tree this
-session, which is D-36's rule holding. _Annotated 2026-11-04:_ `test/` is no longer empty (59 spec files).
+session, which is D-36's rule holding. _Annotated 2026-11-04:_ `test/` is no longer empty (65 spec files).
 _v1.4:_ two rows added, `lint:tracking-ids` and `lint:frontend-controller-shape`. Since Sprint 2
 story 1, `lint:test-structure`, `lint:test-data` and an ESLint `app/**/test/**` block also reach every
 app test tree and `test/e2e/` (FP D-334); they now scan `app/project-view/` in this

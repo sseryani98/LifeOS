@@ -2,12 +2,16 @@ import { ProjectViewVerb } from "../../../../mcp/verbs/projectView.js";
 import type { VerbContext } from "../../../../mcp/verbs/shared/types.js";
 import { WORLD } from "../../../shared/data/world.js";
 import {
-  PAGE_READ_QUERY,
+  REGISTER_CONTEXT_SELECT,
+  REGISTER_NAV,
+  REGISTER_READ_OPTIONS,
   STORED_COLUMNS_EXPAND,
 } from "../data/chainRegisters.js";
+import { TABLE_SORT_ORDER } from "../data/projectViewMacros.js";
 import { PATHS } from "../data/writePayloads.js";
 
 import { readEntity } from "./odataHarness.js";
+import { readTableRows } from "./tableReads.js";
 import { expectSuccess } from "./verbHarness.js";
 
 /** The sprint a register row links, as the page's read expands it. */
@@ -50,7 +54,7 @@ export interface RegisterActivity {
   occurredAt: string;
 }
 
-/** The three registers, as the page's one read returns them. */
+/** The three registers, each as its own table read returns it. */
 export interface RegistersView {
   ID: string;
   slug: string;
@@ -108,17 +112,36 @@ export const readVerbRegisters = async (
 };
 
 /**
- * Reads with the parameters the page sends, so the order is the service's.
+ * Reads each register as its table does: its own navigation read, in the sort
+ * its PresentationVariant declares. The order asserted is then what the rank
+ * columns and that sort give, with no comparator behind them.
  * @param workspaceId The workspace whose view is read.
- * @returns The view with all three registers expanded.
+ * @returns The view's key and slug, with each register's rows in read order.
  */
 export const readRegisters = async (
   workspaceId: string,
 ): Promise<RegistersView> => {
-  const view = await readEntity(
-    `${PATHS.PROJECT_VIEW}(${workspaceId})${PAGE_READ_QUERY}`,
-  );
-  return view as unknown as RegistersView;
+  const viewPath = `${PATHS.PROJECT_VIEW}(${workspaceId})`;
+  const view = await readEntity(`${viewPath}${REGISTER_CONTEXT_SELECT}`);
+  return {
+    ID: String(view.ID),
+    slug: String(view.slug),
+    defects: await readTableRows<RegisterDefect>(
+      `${viewPath}/${REGISTER_NAV.DEFECTS}`,
+      TABLE_SORT_ORDER.DEFECTS,
+      REGISTER_READ_OPTIONS.DEFECTS,
+    ),
+    decisions: await readTableRows<RegisterDecision>(
+      `${viewPath}/${REGISTER_NAV.DECISIONS}`,
+      TABLE_SORT_ORDER.DECISIONS,
+      REGISTER_READ_OPTIONS.DECISIONS,
+    ),
+    activities: await readTableRows<RegisterActivity>(
+      `${viewPath}/${REGISTER_NAV.ACTIVITIES}`,
+      TABLE_SORT_ORDER.ACTIVITIES,
+      REGISTER_READ_OPTIONS.ACTIVITIES,
+    ),
+  };
 };
 
 /**

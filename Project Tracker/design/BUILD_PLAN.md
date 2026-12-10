@@ -1,8 +1,8 @@
 # Build Plan
 
 **Document ID:** BP-001
-**Version:** 1.3
-**Date:** 2026-12-09
+**Version:** 1.6
+**Date:** 2026-12-10
 **Status:** Approved
 
 ---
@@ -11,6 +11,10 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-10 | Claude          | **v1.6 — `UI5-DIALOGS` joins `PT-W2`, specified by `SPEC-15` (D-297 … D-300).** It owns no object and ships UI: it restores the Sprint Planning and Complete Initiative custom dialogs and `Workspaces.planSprint`. It runs after `UI5-CARVEOUTS` and before the `PT-W2` boundary checkpoint. 16 stories, `PT-W2` 7, six ship UI. `SPEC-06` FUT-012 is un-retired (Browser; FUT-009 back to OData). The FUT contract is **211** across **436** rules (§2, §3, §8.3, §9): `SPEC-06` 15, `SPEC-15` 8 FUTs (5 Browser, 2 OData, 1 Script) and 21 rules. Object count unchanged. `SPEC-15` is Draft. |
+| 2026-12-10 | Claude          | **v1.5 — `UI5-CARVEOUTS` joins `PT-W2`, specified by `SPEC-14` (D-295, D-296).** It owns no object and ships no UI: it carves dialogs and five custom-column inputs out of the banned-control linter and adds a hook-guarded approvals register. It runs after `UI5-MACROS` and before the `PT-W2` boundary checkpoint. 15 stories, `PT-W2` 6, five ship UI. The FUT contract is **202** across **415** rules (§2, §3, §8.3, §9): `SPEC-14` 13 FUTs, all Script, and 12 rules. Object count unchanged. `SPEC-14` is Draft. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. §2's `lint:*` count 24 → 25; §15.1 spec-file count 59 → 65. |
+| 2026-12-09 | Claude          | **v1.4 — `UI5-MACROS` is specified by `SPEC-13` (D-290).** The story keeps its ID, and its Spec column now names `SPEC-13`. "A story is a spec" now has two stated exceptions: `S-00` has no spec, and `UI5-MACROS` is specified by a spec of another number. The FUT contract is **189** across **403** rules (§2, §3, §8.3, §9): `SPEC-04` 17, `SPEC-06` 14 (FUT-012 retired), `SPEC-07` 19 and `SPEC-13` 7. Tiers per `TST-001` §14.2. Story, sprint and object counts are unchanged. |
 | 2026-12-09 | Sandro & Claude | **v1.3 — `UI5-MACROS` joins `PT-W2` (D-282).** The one story that is not a spec: it rebuilds `project-view` macros-only after `SPEC-07`'s Human Review and before the `PT-W2` boundary checkpoint. 14 stories, `PT-W2` 5, five ship UI. No object, FUT or rule count changed. |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: spec-file count 57 → 59; `?story=` deferral to `SPEC-07` annotated as delivered (uncommitted). |
 | 2026-11-05 | Claude          | `/refresh-docs` during SPEC-04: `?story=` deferral to SPEC-07 noted on §10's SPEC-04 row; docket item 6 marked applied; spec-file count 48. |
@@ -26,34 +30,37 @@
 
 | Area                   | Ruling                                                                                                                                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Story**              | A story **is a spec**, and a story's ID **is its spec's ID**. **14 stories** — `S-00` plus `SPEC-01` … `SPEC-12` (D-198), and `UI5-MACROS`, the one story that is not a spec (D-282)                                                          |
+| **Story**              | A story **is a spec**, and a story's ID **is its spec's ID**. **16 stories** — `S-00` plus `SPEC-01` … `SPEC-12` (D-198), `UI5-MACROS` (D-282), ~~the one story that is not a spec~~ specified by `SPEC-13` (D-290), `UI5-CARVEOUTS`, specified by `SPEC-14` (D-295, D-296), and `UI5-DIALOGS`, specified by `SPEC-15` (D-297). Those three are the stories whose ID is not their spec's                                                          |
 | **Objects**            | **22**, each claimed by exactly one story. `S-00` claims none — it is the only non-object story                                                                                   |
 | **Build order**        | **[BA-001](BUSINESS_ARCHITECTURE.md) §10 and §11 own it.** This document restates neither, and adds only `S-00` at the head (D-201)                                               |
-| **Sprints**            | **Three**, one per wave — `PT-W1` (4, including `S-00`), `PT-W2` (5), `PT-W3` (5). A boundary is a checkpoint, not a delivery date (D-202)                                        |
+| **Sprints**            | **Three**, one per wave — `PT-W1` (4, including `S-00`), `PT-W2` (7), `PT-W3` (5). A boundary is a checkpoint, not a delivery date (D-202)                                        |
 | **Branch and tag**     | **None of its own.** All three sprints run inside Financial Planner's already-open `sprint/W1-S3`, because D-13 puts cutover before that sprint's last story (D-202)              |
 | **Prerequisite**       | **One, and it is human** — creating the `project_tracker` Postgres role, before `S-00` (D-200)                                                                                    |
 | **Definition of done** | The baseline gate, the nine-stage chain, and the story's Functional Unit Tests **by ID** at the tier [TST-001](TEST_STRATEGY.md) §14.2 assigns (D-204)                            |
-| **FUTs**               | **181**, each claimed by exactly one story. `S-00` claims none and carries **one** test of its own, which is what lets the `test` script land without `--passWithNoTests` (D-199) |
+| **FUTs**               | **211** (D-290, D-295, D-297), each claimed by exactly one story. `S-00` claims none and carries **one** test of its own, which is what lets the `test` script land without `--passWithNoTests` (D-199) |
 | **Shared surfaces**    | Two. `db/{domain}/schema.cds` + `TrackerService` are created by `SPEC-01`; `app/project-view/` is created by `SPEC-04` and extended by three later stories (D-205)                |
 | **Non-story work**     | **One item** — the Postgres role. Everything else is a story or is docketed                                                                                                       |
 | **Deferred docket**    | **Eight items.** Four share one unblocking event, and it is **downstream of `PT-W3`** (D-206)                                                                                     |
 | **Progress tracking**  | **None.** `PLAN.md` §8's session log is the record. This module does not track itself in slice 1 (D-207)                                                                          |
 | **Risks**              | **None assigned.** R4, R7 and R10 gain a story, a sprint and a FUT for the first time; R11 is docketed (D-209)                                                                    |
-| **Enforcement**        | The four gate commands and the **24** `lint:*` scripts. **The story cut, the order, the boundaries, the contracts and the definition of done are enforced by nothing** (§15)      |
+| **Enforcement**        | The four gate commands and the **25** `lint:*` scripts. **The story cut, the order, the boundaries, the contracts and the definition of done are enforced by nothing** (§15)      |
 
 ---
 
 ## 3. The Story List (D-198)
 
 **A story is a spec.** The reason is mechanical rather than aesthetic: [TST-001](TEST_STRATEGY.md)
-§14.2 attributes all 181 Functional Unit Tests **per spec and never per object**, and several are
+§14.2 attributes all 211 Functional Unit Tests (181 when this was written) **per spec and never per object**, and several are
 not attributable to one object at all — `SPEC-08` FUT-001 ("no rewired file mentions a retired
 markdown path") and FUT-012 span all three of its objects at once. A one-story-per-object cut would
-have to re-cut those 181 FUTs, which is re-opening D-194.
+have to re-cut those FUTs, which is re-opening D-194.
 
 **A story's ID is its spec's ID.** The mapping is 1:1 by construction, so a second identifier would
 be a second thing to keep in sync. `build-briefer` resolves a story ID straight to a spec file.
-`S-00` is the one exception, because it has no spec.
+`S-00` is ~~the one~~ one exception, because it has no spec. **`UI5-MACROS` is ~~the other~~ another (D-290):** it is
+specified by `SPEC-13`, whose header carries "Story: `UI5-MACROS`", so a search for the story ID lands on it.
+**`UI5-CARVEOUTS` is the third, the same way:** `SPEC-14`'s header carries "Story: `UI5-CARVEOUTS`".
+**`UI5-DIALOGS` is the fourth:** `SPEC-15`'s header carries "Story: `UI5-DIALOGS`".
 
 | Story         | Name                             | Objects                   | Spec      | Wave | Ships UI |
 | ------------- | -------------------------------- | ------------------------- | --------- | ---- | -------- |
@@ -65,21 +72,23 @@ be a second thing to keep in sync. `build-briefer` resolves a story ID straight 
 | **`SPEC-05`** | Workspace Header & Health        | ENH-003, RPT-001, FRM-001 | `SPEC-05` | 2    | **Yes**  |
 | **`SPEC-06`** | Sprint Planning                  | FRM-002                   | `SPEC-06` | 2    | **Yes**  |
 | **`SPEC-07`** | Chain & Registers                | RPT-003, RPT-004          | `SPEC-07` | 2    | **Yes**  |
-| **`UI5-MACROS`** | Macros-only Project View | **none** — rebuilds `SPEC-04` … `SPEC-07`'s UI (D-282) | — | 2 | **Yes** |
+| **`UI5-MACROS`** | Macros-only Project View | **none** — rebuilds `SPEC-04` … `SPEC-07`'s UI (D-282) | ~~—~~ `SPEC-13` (D-290) | 2 | **Yes** |
+| **`UI5-CARVEOUTS`** | Banned-Control Carve-Outs and Approvals Register | **none** — changes the shared banned-control linter and hook installer (D-295, D-296) | `SPEC-14` | 2 | No |
+| **`UI5-DIALOGS`** | Custom Dialogs Restored | **none** — restores `SPEC-06`'s and `SPEC-05`'s custom dialogs over `SPEC-13` (D-297) | `SPEC-15` | 2 | **Yes** |
 | **`SPEC-08`** | Consumer Rewiring                | INT-002, INT-003, INT-005 | `SPEC-08` | 3    | No       |
 | **`SPEC-09`** | Test Report → TestRun            | INT-004                   | `SPEC-09` | 3    | No       |
 | **`SPEC-10`** | Cutover Guards                   | INT-006                   | `SPEC-10` | 3    | No       |
 | **`SPEC-11`** | Project State Exporter           | INT-007                   | `SPEC-11` | 3    | No       |
 | **`SPEC-12`** | Decommission                     | CNV-005                   | `SPEC-12` | 3    | No       |
 
-**22 objects, 14 stories, every FRICEW ID exactly once.** The object-to-spec mapping is
+**22 objects, 16 stories, every FRICEW ID exactly once.** The object-to-spec mapping is
 [BA-001](BUSINESS_ARCHITECTURE.md) §11.2 and is not restated per-object here.
 
 **The `Ships UI` column is not decoration.** It is the `shipsUi` predicate D-47 rules on, and it
 decides two things: whether the chain's **UX Test** stage and the build workflow's **smoke** subtask
 run at all (`.claude/workflows/build.js`, PLAN.md §5), and — once this module is loading its own
-board — whether a Milestone materialises 9 Tasks or 8. **Five of fourteen ship UI**: `IA-001` §3's six UI-bearing objects grouped into their four specs,
-plus `UI5-MACROS`, which rebuilds them macros-only (D-282).
+board — whether a Milestone materialises 9 Tasks or 8. **Six of sixteen ship UI**: `IA-001` §3's six UI-bearing objects grouped into their four specs,
+plus `UI5-MACROS`, which rebuilds them macros-only (D-282), and `UI5-DIALOGS`, which restores two dialogs (D-297).
 
 ### 3.1 What a per-object cut would have cost — stated, not implied
 
@@ -191,7 +200,7 @@ no design document justifies — and §7 shows a boundary is not decorative here
 | Sprint      | Wave | Stories                                    | Count | The increment (`BA-001` §10)                                                                       |
 | ----------- | ---- | ------------------------------------------ | ----- | -------------------------------------------------------------------------------------------------- |
 | **`PT-W1`** | 1    | `S-00`, `SPEC-01`, `SPEC-02`, `SPEC-03`    | 4     | The store exists and can be written. Financial Planner's real history is in it, verified by query  |
-| **`PT-W2`** | 2    | `SPEC-04` … `SPEC-07`, `UI5-MACROS`       | 5     | Sandro can see and steer it. PSV falsifiable check 3 becomes testable                              |
+| **`PT-W2`** | 2    | `SPEC-04` … `SPEC-07`, `UI5-MACROS`, `UI5-CARVEOUTS`, `UI5-DIALOGS` | 7     | Sandro can see and steer it. PSV falsifiable check 3 becomes testable                              |
 | **`PT-W3`** | 3    | `SPEC-08` … `SPEC-12`                      | 5     | Cutover. PSV falsifiable check 1 — Financial Planner's `CNV-001` runs its whole chain, no markdown |
 
 ### 6.1 No branch, no merge, no tag of its own — and the reason is D-13
@@ -269,15 +278,15 @@ re-assign tiers and must not.
 
 ### 8.3 What "done" means for the tests that are not runner tests
 
-**164 of 181 run under Jest** (60 verb, 59 script, 41 OData, 4 protocol) and are covered by Part A.
-The other 17 need an explicit completion condition or the stories carrying them cannot be finished.
+**183 of 211 run under Jest** (60 verb, 74 script, 45 OData, 4 protocol) and are covered by Part A (D-290, D-295, D-297).
+The other 28 need an explicit completion condition or the stories carrying them cannot be finished.
 
 | Class                     | Count | Whose stories                         | Done when                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------- | ----- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Browser**               | 10    | `SPEC-05` 1, `SPEC-06` 1, `SPEC-07` 8 | `/functional-test` → `functional-tester` reports **pass** for each named FUT ID, against the real servers behind the proxy. It is chain stage 4 and already Required. **Amended 2026-11-04 (D-261):** each also lands as an OPA5 journey in `npm test` if SQLite can observe it, else as a Playwright e2e spec run at the sprint checkpoint (`TST-001` §14, §15) — gate mechanics provisional until UI5-pack R1 closes |
+| **Browser**               | 21    | `SPEC-05` 1, `SPEC-06` 1, `SPEC-07` 8, `SPEC-13` 6, `SPEC-15` 5 | `/functional-test` → `functional-tester` reports **pass** for each named FUT ID, against the real servers behind the proxy. It is chain stage 4 and already Required. **Amended 2026-11-04 (D-261):** each also lands as an OPA5 journey in `npm test` if SQLite can observe it, else as a Playwright e2e spec run at the sprint checkpoint (`TST-001` §14, §15) — gate mechanics provisional until UI5-pack R1 closes |
 | **One-time verification** | 7     | `SPEC-08` 1, `SPEC-12` 6              | **Recorded, not re-run** (`TST-001` §14.3). `SPEC-12`'s six are recorded in `CNV-005`'s own decommission procedure at the `PT-W3` checkpoint; `SPEC-08`'s one is recorded in that story's handoff, because rewiring is not part of the decommission                                                                                                                                                                    |
 
-**The browser ten are not a gap and must not be re-asserted in Jest** (they are re-asserted in the UI5 journey or e2e tier instead, D-261) — that is the double assertion
+**The browser ~~ten~~ ~~sixteen~~ twenty-one are not a gap and must not be re-asserted in Jest** (they are re-asserted in the UI5 journey or e2e tier instead, D-261) — that is the double assertion
 `TST-001` §14.1 forbids. The one-time seven assert that a deletion happened, which is true forever
 afterward.
 
@@ -294,21 +303,24 @@ one story and the columns total that table exactly.**
 | `SPEC-01` | FUT-001 … FUT-016 | 16      | 13       | —         | **3**    | —      | —       | —        |
 | `SPEC-02` | FUT-001 … FUT-019 | 19      | 19       | —         | —        | —      | —       | —        |
 | `SPEC-03` | FUT-001 … FUT-012 | 12      | 12       | —         | —        | —      | —       | —        |
-| `SPEC-04` | FUT-001 … FUT-016 | 16      | 10       | 6         | —        | —      | —       | —        |
+| `SPEC-04` | FUT-001 … FUT-017 | 17      | 10       | 7         | —        | —      | —       | —        |
 | `SPEC-05` | FUT-001 … FUT-014 | 14      | —        | 13        | —        | —      | 1       | —        |
 | `SPEC-06` | FUT-001 … FUT-015 | 15      | —        | 13        | **1**    | —      | 1       | —        |
-| `SPEC-07` | FUT-001 … FUT-018 | 18      | 1        | 9         | —        | —      | **8**   | —        |
+| `SPEC-07` | FUT-001 … FUT-019 | 19      | 1        | 10        | —        | —      | **8**   | —        |
 | `SPEC-08` | FUT-001 … FUT-012 | 12      | 3        | —         | —        | **8**  | —       | 1        |
 | `SPEC-09` | FUT-001 … FUT-013 | 13      | —        | —         | —        | **13** | —       | —        |
 | `SPEC-10` | FUT-001 … FUT-016 | 16      | —        | —         | —        | **16** | —       | —        |
 | `SPEC-11` | FUT-001 … FUT-015 | 15      | —        | —         | —        | **15** | —       | —        |
 | `SPEC-12` | FUT-001 … FUT-015 | 15      | 2        | —         | —        | **7**  | —       | **6**    |
-| **Total** |                   | **181** | **60**   | **41**    | **4**    | **59** | **10**  | **7**    |
+| `UI5-MACROS` (`SPEC-13`) | FUT-001 … FUT-007 | 7 | — | — | — | **1** | **6** | — |
+| `UI5-CARVEOUTS` (`SPEC-14`) | FUT-001 … FUT-013 | 13 | — | — | — | **13** | — | — |
+| `UI5-DIALOGS` (`SPEC-15`) | FUT-001 … FUT-008 | 8 | — | 2 | — | **1** | **5** | — |
+| **Total** |                   | **211** | **60**   | **45**    | **4**    | **74** | **21**  | **7**    |
 
 **Re-measured against the specs themselves this session** rather than carried from `TST-001`: the
-per-spec FUT counts are 16, 19, 12, 16, 14, 15, 18, 12, 13, 16, 15, 15 = **181**, and the business
-rules are 33, 37, 38, 34, 37, 31, 36, 33, 23, 29, 21, 18 = **370**. Both agree with `TST-001` §14
-exactly. (`SPEC-02` re-counted 2026-11-02: 18 → 19 FUTs, 33 → 36 rules, D-239 … D-242; 36 → 37 rules, D-244.)
+per-spec FUT counts are 16, 19, 12, **17**, 14, **15**, **19**, 12, 13, 16, 15, 15, **7**, **13**, **8** = **211**, and the business
+rules are 33, 37, 38, 34, 37, 31, 36, 33, 23, 29, 21, 18, **33**, **12**, **21** = **436**. Both agree with `TST-001` §14
+exactly. (Re-counted 2026-12-10 for `SPEC-15` and `SPEC-06` FUT-012's return, D-297.) (Re-counted 2026-12-10 for `SPEC-14`, D-295 and D-296.) (Re-counted 2026-12-09 for `SPEC-13`, D-290; 181 and 370 before.) (`SPEC-02` re-counted 2026-11-02: 18 → 19 FUTs, 33 → 36 rules, D-239 … D-242; 36 → 37 rules, D-244.)
 
 **`S-00` claims no FUT, and that is a stated none, not an omission.** It implements design-document
 rulings rather than a spec, and no spec carries the proxy or the runner config. Its one test (§4.3)
@@ -319,7 +331,7 @@ FUTs.
 ### 9.1 Unit tests are not in this table, by construction
 
 The `Unit` column of `TST-001` §14.2 is empty, and so is this one. Unit tests are driven by the
-**370 business rules and the coverage thresholds**, not by the 181 FUTs (D-194). A story's unit
+**436 business rules and the coverage thresholds**, not by the 211 FUTs (D-194). A story's unit
 tests are therefore bounded by Part A of the definition of done, not by Part B.
 
 ---
@@ -481,7 +493,7 @@ which are not is this section's whole job.**
 | --------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | The gate's four commands (§8.1)                                 | `gate-runner` in the `/build` chain                      | **Live** — the chain already runs them                                               |
 | Coverage thresholds                                             | Jest `coverageThreshold`                                 | Live from `S-00`, when `jest.config.ts` lands                                        |
-| Test file structure, test data rules, no CQL in a spec          | `lint:test-structure`, `lint:test-data`, `lint:test-cql` | **Live** — three of this module's `lint:*` scripts; the tree now holds 59 spec files (2026-12-09; two uncommitted, `SPEC-07`) |
+| Test file structure, test data rules, no CQL in a spec          | `lint:test-structure`, `lint:test-data`, `lint:test-cql` | **Live** — three of this module's `lint:*` scripts; the tree now holds 65 spec files (2026-12-09) |
 | Facades hold zero logic                                         | `lint:facades`                                           | **Live**                                                                             |
 | A `CLAUDE.md` enforcement claim names a real script             | `lint:doc-claims`                                        | **Live**                                                                             |
 | FUT, rule and decision counts cited in docs match their sources | `lint:design-counts`                                     | **Live**                                                                             |

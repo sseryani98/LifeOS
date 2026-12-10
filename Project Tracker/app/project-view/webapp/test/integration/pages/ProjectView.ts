@@ -1,529 +1,308 @@
-// Plain OPA5 page object for the Project View FPM page, launched as its own
-// component. FE generates the tables' inner ids, so a table is found by view,
-// type and the header the page declares, never by an FE-internal id.
+// A table is reached by its macro id; its cells carry no id of ours, so they
+// are read by control type. An action dialog is found by the action's name.
 
-import type ColumnListItem from "sap/m/ColumnListItem";
-import type CustomListItem from "sap/m/CustomListItem";
-import type Dialog from "sap/m/Dialog";
-import type HBox from "sap/m/HBox";
-import type List from "sap/m/List";
-import type ObjectAttribute from "sap/m/ObjectAttribute";
-import type ObjectStatus from "sap/m/ObjectStatus";
-import type Panel from "sap/m/Panel";
-import type Select from "sap/m/Select";
-import type Table from "sap/m/Table";
-import type Text from "sap/m/Text";
-import type VBox from "sap/m/VBox";
-import type JSONModel from "sap/ui/model/json/JSONModel";
-import type MacroTable from "sap/fe/macros/Table";
+import type GenericTag from "sap/m/GenericTag";
+import type ListItemBase from "sap/m/ListItemBase";
+import type MessageStrip from "sap/m/MessageStrip";
+import type Title from "sap/m/Title";
+import type CardHeader from "sap/f/cards/Header";
+import type ManagedObject from "sap/ui/base/ManagedObject";
 import type Control from "sap/ui/core/Control";
-import type UI5Element from "sap/ui/core/Element";
+import UI5Element from "sap/ui/core/Element";
+import Messaging from "sap/ui/core/Messaging";
+import HashChanger from "sap/ui/core/routing/HashChanger";
+import type MdcField from "sap/ui/mdc/Field";
 import type MdcTable from "sap/ui/mdc/Table";
-import Filter from "sap/ui/model/Filter";
-import FilterOperator from "sap/ui/model/FilterOperator";
-import type Context from "sap/ui/model/odata/v4/Context";
-import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
-import Sorter from "sap/ui/model/Sorter";
+import type Context from "sap/ui/model/Context";
+import type ODataListBinding from "sap/ui/model/odata/v4/ODataListBinding";
 import Opa5 from "sap/ui/test/Opa5";
-import type { Action } from "sap/ui/test/Opa5";
-import Drag from "sap/ui/test/actions/Drag";
-import Drop from "sap/ui/test/actions/Drop";
 import EnterText from "sap/ui/test/actions/EnterText";
 import Press from "sap/ui/test/actions/Press";
 import Ancestor from "sap/ui/test/matchers/Ancestor";
-import BindingPath from "sap/ui/test/matchers/BindingPath";
 import type Matcher from "sap/ui/test/matchers/Matcher";
-import Properties from "sap/ui/test/matchers/Properties";
-import PropertyStrictEquals from "sap/ui/test/matchers/PropertyStrictEquals";
 
 import {
-  JOURNEY_CHAIN,
-  JOURNEY_FOCUS,
-  JOURNEY_PAGE,
-  JOURNEY_PLANNING,
-} from "../../data/constants";
+  ACTION_DIALOG,
+  CHAIN,
+  FOCUS,
+  GATE,
+  PAGE,
+  TABLES,
+} from "../../data/page/constants";
 import { buildControlWait, buildControlsWait } from "../../support/opaWaitFor";
-import type {
-  ChainHeaderFacts,
-  ChainSubtaskRow,
-  ChainTaskRow,
-  JourneyStoryRow,
-} from "../../support/types";
+import type { StoryFields, TableExpectation } from "../../support/types";
+
+/** The page's binding context when the write tests began, to prove no reload. */
+const kept: { context?: Context | null } = {};
 
 /**
- * Waits for the page's table with the given header, then runs next on it.
+ * Reads a control's text, or none for a control that carries no text.
+ * @param control any control
+ * @returns its text, or undefined
+ */
+const readText = (control: ManagedObject): string | undefined =>
+  (control as unknown as { getText?: () => string }).getText?.();
+
+/**
+ * Reads every status a control renders as "text|state|icon or none", sorted,
+ * so a criticality FE drops or an icon it adds shows as a different string.
+ * @param control the control whose statuses are read
+ * @returns the sorted descriptors
+ */
+const readStatusCells = (control: ManagedObject): string[] =>
+  control
+    .findAggregatedObjects(true, child => child.isA("sap.m.ObjectStatus"))
+    .map(child => {
+      const status = child as unknown as {
+        getText: () => string;
+        getState: () => string;
+        getIcon: () => string;
+      };
+      return `${status.getText()}|${status.getState()}|${status.getIcon() ? "icon" : "none"}`;
+    })
+    .sort();
+
+/**
+ * Reads the rows a table renders.
+ * @param table the mdc table inside the macro
+ * @returns the rendered rows
+ */
+const readRows = (table: MdcTable): ListItemBase[] =>
+  (
+    (table as Control).getAggregation("_content") as
+      | { getItems: () => ListItemBase[] }
+      | null
+  )?.getItems() ?? [];
+
+/**
+ * Reads the list binding behind a table's rows.
+ * @param table the mdc table inside the macro
+ * @returns the binding, or undefined before the table binds
+ */
+const readRowBinding = (table: MdcTable): ODataListBinding | undefined =>
+  (
+    table as unknown as { getRowBinding: () => ODataListBinding | undefined }
+  ).getRowBinding();
+
+/**
+ * Reads every status the rows of an FE table render, sorted.
+ * @param table the mdc table inside the macro
+ * @returns the sorted descriptors
+ */
+const readRowStatusCells = (table: MdcTable): string[] =>
+  readRows(table).flatMap(readStatusCells).sort();
+
+/**
+ * Reads the texts every row of an FE table renders, row by row.
+ * @param table the mdc table inside the macro
+ * @returns one list of cell texts per rendered row
+ */
+const readRowTexts = (table: MdcTable): string[][] =>
+  readRows(table).map(row =>
+    row
+      .findAggregatedObjects(true, child => readText(child) !== undefined)
+      .map(child => readText(child) as string),
+  );
+
+/**
+ * Reads the display texts a macros:Field or macros:Form renders, in order.
+ * @param control the macro
+ * @returns the texts of its display controls
+ */
+const readDisplayTexts = (control: ManagedObject): string[] =>
+  control
+    .findAggregatedObjects(true, child => child.getId().endsWith("-display"))
+    .map(child => readText(child) ?? "");
+
+/**
+ * Waits for a table macro of the view, then runs next on the mdc table FE
+ * built inside it.
  * @param opa the running page object
- * @param header the header the view declares for the table
- * @param next what to do with the table
+ * @param table the table expected
+ * @param next what to do with the mdc table
+ * @param matcher a condition the mdc table must meet first
  */
 const findTable = (
   opa: Opa5,
-  header: string,
-  next: (table: MdcTable) => void,
+  table: TableExpectation,
+  next: (inner: MdcTable) => void,
+  matcher: (inner: MdcTable) => boolean = () => true,
 ): void => {
+  const readInner = (control: UI5Element): MdcTable =>
+    (control as Control).getAggregation("content") as MdcTable;
   opa.waitFor(
-    buildControlsWait(
+    buildControlWait(
       {
-        controlType: "sap.ui.mdc.Table",
-        viewName: JOURNEY_PAGE.VIEW_NAME,
-        matchers: new PropertyStrictEquals({ name: "header", value: header }),
-        errorMessage: `The "${header}" table did not render`,
+        id: table.id,
+        viewName: PAGE.VIEW_NAME,
+        matchers: [
+          (control: UI5Element) =>
+            !!readInner(control) && matcher(readInner(control)),
+        ],
+        errorMessage: `The "${table.id}" table never rendered as expected`,
       },
-      tables => next(tables[0] as MdcTable),
+      control => next(readInner(control)),
     ),
   );
 };
 
 /**
- * Waits for the status cells of the page's table with the given header, then
- * runs next on them.
- * @param opa the running page object
- * @param header the header the view declares for the table
- * @param next what to do with the cells
- */
-const findStatusCells = (
-  opa: Opa5,
-  header: string,
-  next: (cells: ObjectStatus[]) => void,
-): void => {
-  findTable(opa, header, table => {
-    opa.waitFor(
-      buildControlsWait(
-        {
-          controlType: "sap.m.ObjectStatus",
-          // Ancestor builds a matcher function at runtime; its typing omits that.
-          matchers: new Ancestor(table) as unknown as Matcher,
-          errorMessage: `The "${header}" table rendered no status cells`,
-        },
-        cells => next(cells as ObjectStatus[]),
-      ),
-    );
-  });
-};
-
-/**
- * Waits for a control of the view until a property reads the given value.
+ * Waits until a control of the view meets a condition, then asserts it does.
  * @param opa the running page object
  * @param id the control's id in the view
- * @param name the property to read
- * @param value the value the property must reach
+ * @param holds the condition
+ * @param message what the condition states
  */
-const checkProperty = (
+const checkViewControl = (
   opa: Opa5,
   id: string,
-  name: string,
-  value: string,
+  holds: (control: UI5Element) => boolean,
+  message: string,
 ): void => {
   opa.waitFor(
     buildControlWait(
       {
         id,
-        viewName: JOURNEY_PAGE.VIEW_NAME,
-        matchers: new PropertyStrictEquals({ name, value }),
-        errorMessage: `"${id}" never read "${value}" in its ${name}`,
-      },
-      () => {
-        Opa5.assert.ok(true, `"${id}" reads "${value}" in its ${name}`);
-      },
-    ),
-  );
-};
-
-/**
- * Waits for a control of the view that the page hides, then asserts it stays hidden.
- * @param opa the running page object
- * @param id the control's id in the view
- * @param label what the control is, for the assertion message
- */
-const checkHidden = (opa: Opa5, id: string, label: string): void => {
-  opa.waitFor(
-    buildControlWait(
-      {
-        id,
-        viewName: JOURNEY_PAGE.VIEW_NAME,
+        viewName: PAGE.VIEW_NAME,
         visible: false,
-        errorMessage: `${label} is not in the view`,
-      },
-      (control: UI5Element) => {
-        Opa5.assert.strictEqual(
-          (control as Control).getVisible(),
-          false,
-          `${label} is hidden`,
-        );
-      },
-    ),
-  );
-};
-
-/**
- * Presses a control of the view, which may sit in one of its open dialogs.
- * @param opa the running page object
- * @param id the control's id in the view
- * @param label what the control is, for the failure message
- */
-const pressControl = (opa: Opa5, id: string, label: string): void => {
-  opa.waitFor({
-    id,
-    viewName: JOURNEY_PAGE.VIEW_NAME,
-    actions: new Press(),
-    errorMessage: `${label} could not be pressed`,
-  });
-};
-
-/**
- * Waits until one of the page's dialogs reads open or closed. A closed dialog
- * keeps its instance, so it is found but no longer rendered.
- * @param opa the running page object
- * @param id the dialog's id in its fragment
- * @param open whether the dialog must be open
- */
-const checkDialogOpen = (opa: Opa5, id: string, open: boolean): void => {
-  const state = open ? "open" : "closed";
-  const readsState = (control: UI5Element): boolean =>
-    (control as Dialog).isOpen() === open;
-  opa.waitFor(
-    buildControlWait(
-      {
-        id,
-        viewName: JOURNEY_PAGE.VIEW_NAME,
-        visible: open,
-        matchers: [readsState],
-        errorMessage: `"${id}" never read ${state}`,
-      },
-      () => {
-        Opa5.assert.ok(true, `"${id}" is ${state}`);
-      },
-    ),
-  );
-};
-
-/**
- * Reads the stored texts of every Activity of one kind, once, into stored.
- * @param control any control bound to the page's OData model
- * @param kind the Activity kind code
- * @param stored holds the read
- * @param stored.texts the texts, empty until the read lands
- */
-const readActivityTexts = (
-  control: UI5Element,
-  kind: string,
-  stored: { texts?: string[] },
-): void => {
-  stored.texts = [];
-  void (control.getModel() as ODataModel)
-    .bindList(JOURNEY_PAGE.ACTIVITIES_PATH, undefined, undefined, [
-      new Filter("kind_code", FilterOperator.EQ, kind),
-    ])
-    .requestContexts()
-    .then(rows => {
-      stored.texts = rows.map(
-        row =>
-          (JSON.parse(row.getProperty("payload") as string) as { text: string })
-            .text,
-      );
-    });
-};
-
-/**
- * Runs an action on one control of a planning dialog row, found by the row's
- * index in the dialog's model and the id its template gives the control.
- * @param opa the running page object
- * @param index the row's index
- * @param idPart the template id of the control inside the row
- * @param action what to do to the control
- * @param controlType the control's class
- */
-const actOnRowControl = (
-  opa: Opa5,
-  index: number,
-  idPart: string,
-  action: Action,
-  controlType: string,
-): void => {
-  const hasId = (control: UI5Element): boolean => control.getId().includes(idPart);
-  opa.waitFor({
-    controlType,
-    searchOpenDialogs: true,
-    // BindingPath builds a matcher function at runtime; its typing omits that.
-    matchers: [
-      new BindingPath({
-        modelName: JOURNEY_PLANNING.MODEL,
-        path: `/rows/${index}`,
-      }) as unknown as Matcher,
-      hasId,
-    ],
-    actions: action,
-    errorMessage: `Row ${index}'s "${idPart}" could not be reached`,
-  });
-};
-
-/**
- * Picks a type in one planning row's type picker, by its code.
- * @param opa the running page object
- * @param index the row's index
- * @param type the type's code
- */
-const pickRowType = (opa: Opa5, index: number, type: string): void => {
-  const hasId = (control: UI5Element): boolean =>
-    control.getId().includes(JOURNEY_PLANNING.TYPE_SELECT_ID);
-  opa.waitFor(
-    buildControlsWait(
-      {
-        controlType: "sap.m.Select",
-        searchOpenDialogs: true,
-        matchers: [
-          new BindingPath({
-            modelName: JOURNEY_PLANNING.MODEL,
-            path: `/rows/${index}`,
-          }) as unknown as Matcher,
-          hasId,
-        ],
-        actions: new Press(),
-        errorMessage: `Row ${index}'s type picker could not be opened`,
-      },
-      selects => {
-        opa.waitFor({
-          controlType: "sap.ui.core.Item",
-          searchOpenDialogs: true,
-          matchers: [
-            new Ancestor(selects[0]) as unknown as Matcher,
-            new Properties({ key: type }) as unknown as Matcher,
-          ],
-          actions: new Press(),
-          errorMessage: `The type "${type}" could not be picked on row ${index}`,
-        });
-      },
-    ),
-  );
-};
-
-/**
- * Clicks one planning row's Ships UI box until the row holds the given value.
- * An unset box takes a click to tick and another to clear.
- * @param opa the running page object
- * @param index the row's index
- * @param shipsUi the value the row must end on
- */
-const setRowShipsUi = (opa: Opa5, index: number, shipsUi: boolean): void => {
-  const hasId = (control: UI5Element): boolean =>
-    control.getId().includes(JOURNEY_PLANNING.SHIPS_UI_CHECK_BOX_ID);
-  opa.waitFor(
-    buildControlsWait(
-      {
-        controlType: "sap.m.CheckBox",
-        searchOpenDialogs: true,
-        matchers: [
-          new BindingPath({
-            modelName: JOURNEY_PLANNING.MODEL,
-            path: `/rows/${index}`,
-          }) as unknown as Matcher,
-          hasId,
-        ],
-        errorMessage: `Row ${index}'s Ships UI box could not be reached`,
-      },
-      boxes => {
-        const held = boxes[0]
-          .getBindingContext(JOURNEY_PLANNING.MODEL)
-          ?.getProperty("shipsUi") as boolean | null;
-        const clicks = held === shipsUi ? 0 : held === null && !shipsUi ? 2 : 1;
-        for (let click = 0; click < clicks; click++) {
-          actOnRowControl(
-            opa,
-            index,
-            JOURNEY_PLANNING.SHIPS_UI_CHECK_BOX_ID,
-            new Press(),
-            "sap.m.CheckBox",
-          );
-        }
-      },
-    ),
-  );
-};
-
-/**
- * Reads the story IDs of a sprint's stored stories, in position order, once, into stored.
- * @param control any control bound to the page's OData model
- * @param sprintName the sprint's name
- * @param stored holds the read
- * @param stored.storyIds the IDs, empty until the read lands
- */
-const readSprintStoryIds = (
-  control: UI5Element,
-  sprintName: string,
-  stored: { storyIds?: string[] },
-): void => {
-  stored.storyIds = [];
-  void (control.getModel() as ODataModel)
-    .bindList(
-      JOURNEY_PLANNING.MILESTONES_PATH,
-      undefined,
-      [new Sorter("position")],
-      [new Filter("initiative/name", FilterOperator.EQ, sprintName)],
-    )
-    .requestContexts()
-    .then(rows => {
-      stored.storyIds = rows.map(row => row.getProperty("storyId") as string);
-    });
-};
-
-/**
- * Reads the chain table's stage rows as they render, cell by cell.
- * @param table the chain's stage table
- * @returns one entry per stage row, in row order
- */
-const readChainTaskRows = (table: Table): ChainTaskRow[] =>
-  table.getItems().map(item => {
-    const cells = (item as ColumnListItem).getCells();
-    const stage = (cells[1] as VBox).getItems();
-    return {
-      position: (cells[0] as Text).getText(),
-      stage: (stage[0] as Text).getText(),
-      described: (stage[1] as Text).getText() !== "",
-      kind: (cells[2] as ObjectStatus).getText(),
-      status: (cells[3] as ObjectStatus).getText(),
-      driver: (cells[4] as Text).getText(),
-    };
-  });
-
-/**
- * Reads the workflow steps nested in each stage row; a hidden list holds none.
- * @param table the chain's stage table
- * @param driver a driver text no step row may show
- * @returns one list per stage row, in row order
- */
-const readChainSubtaskRows = (
-  table: Table,
-  driver: string,
-): ChainSubtaskRow[][] =>
-  table.getItems().map(item => {
-    const stage = ((item as ColumnListItem).getCells()[1] as VBox).getItems();
-    const list = stage[2] as List;
-    if (!list.getVisible()) return [];
-    return list.getItems().map(step => {
-      const parts = ((step as CustomListItem).getContent()[0] as HBox).getItems();
-      const named = (parts[1] as VBox).getItems();
-      const texts = step
-        .findAggregatedObjects(true, control => control.isA("sap.m.Text"))
-        .map(control => (control as Text).getText());
-      return {
-        position: (parts[0] as Text).getText(),
-        step: (named[0] as Text).getText(),
-        described: (named[2] as Text).getText() !== "",
-        status: (named[1] as ObjectStatus).getText(),
-        showsDriver: texts.includes(driver),
-      };
-    });
-  });
-
-/**
- * Waits until the table reads as expected before asserting, since it renders
- * after the read lands.
- * @param opa the running page object
- * @param read reads the table into comparable rows
- * @param expected the rows the table must render
- * @param label what is read, for the messages
- */
-const checkChainTable = (
-  opa: Opa5,
-  read: (table: Table) => unknown,
-  expected: unknown,
-  label: string,
-): void => {
-  const holdsRows = (control: UI5Element): boolean =>
-    JSON.stringify(read(control as Table)) === JSON.stringify(expected);
-  opa.waitFor(
-    buildControlWait(
-      {
-        id: JOURNEY_CHAIN.TABLE_ID,
-        viewName: JOURNEY_PAGE.VIEW_NAME,
-        matchers: [holdsRows],
-        errorMessage: `The chain never rendered the expected ${label}`,
+        matchers: [holds],
+        errorMessage: `Never true: ${message}`,
       },
       control => {
-        Opa5.assert.deepEqual(read(control as Table), expected, `The chain renders its ${label}`);
+        Opa5.assert.ok(holds(control), message);
       },
     ),
   );
 };
+
+/**
+ * Waits until a check over the whole page holds, then asserts it does.
+ * @param opa the running page object
+ * @param holds the check
+ * @param message what the check states
+ */
+const checkPage = (opa: Opa5, holds: () => boolean, message: string): void => {
+  const wait = buildControlsWait({ errorMessage: `Never true: ${message}` }, () => {
+    Opa5.assert.ok(holds(), message);
+  });
+  wait.check = holds;
+  opa.waitFor(wait);
+};
+
+/**
+ * Finds a parameter field of the open action dialog, then runs next on it.
+ * @param opa the running page object
+ * @param field the parameter's name
+ * @param holds a condition the field must meet first
+ * @param next what to do with the field
+ */
+const findParameter = (
+  opa: Opa5,
+  field: string,
+  holds: (control: MdcField) => boolean,
+  next: (control: MdcField) => void,
+): void => {
+  opa.waitFor(
+    buildControlWait(
+      {
+        id: `APD_::${field}`,
+        searchOpenDialogs: true,
+        matchers: [(control: UI5Element) => holds(control as MdcField)],
+        errorMessage: `The dialog's "${field}" field never read as expected`,
+      },
+      control => next(control as MdcField),
+    ),
+  );
+};
+
+/**
+ * Reads the value list rows of one dialog parameter.
+ * @param action the action's qualified name
+ * @param field the parameter's name
+ * @returns a matcher for the rows of that list
+ */
+const isValueListRow =
+  (action: string, field: string) =>
+  (control: UI5Element): boolean =>
+    !!control.getBindingContext() &&
+    (control.getParent()?.getId() ?? "").includes(
+      `${action}::${field}::FieldValueHelp`,
+    );
 
 Opa5.createPageObjects({
   onTheProjectViewPage: {
     actions: {
-      writeFocusText(this: Opa5, text: string): void {
-        this.waitFor({
-          id: JOURNEY_PAGE.FOCUS_TEXT_AREA_ID,
-          viewName: JOURNEY_PAGE.VIEW_NAME,
-          actions: new EnterText({ text, clearTextFirst: true }),
-          errorMessage: "The Current Focus field never took the text",
-        });
-      },
-      cancelCompletion(this: Opa5): void {
-        pressControl(
-          this,
-          JOURNEY_PAGE.CANCEL_COMPLETION_BUTTON_ID,
-          "The completion dialog's Cancel",
-        );
-      },
-      openCompletionDialog(this: Opa5): void {
-        pressControl(this, JOURNEY_PAGE.COMPLETE_SPRINT_BUTTON_ID, "Complete");
-      },
-      openNarrativeEntryDialog(this: Opa5): void {
-        pressControl(
-          this,
-          JOURNEY_PAGE.ADD_NARRATIVE_ENTRY_BUTTON_ID,
-          "Add Narrative Entry",
-        );
-      },
-      selectNarrativeKind(this: Opa5, kind: string): void {
+      saveViewContext(this: Opa5): void {
         this.waitFor(
           buildControlWait(
             {
-              id: JOURNEY_PAGE.NARRATIVE_KIND_SELECT_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              actions: new Press(),
-              errorMessage: "The narrative kind picker could not be opened",
+              id: PAGE.LAYOUT_ID,
+              viewName: PAGE.VIEW_NAME,
+              matchers: [(control: UI5Element) => !!control.getBindingContext()],
+              errorMessage: "The page never bound",
             },
-            select => {
-              this.waitFor({
-                controlType: "sap.ui.core.Item",
-                searchOpenDialogs: true,
-                // Both build matcher functions at runtime; their typing omits that.
-                matchers: [
-                  new Ancestor(select) as unknown as Matcher,
-                  new Properties({ key: kind }) as unknown as Matcher,
-                ],
-                actions: new Press(),
-                errorMessage: `The narrative kind "${kind}" could not be picked`,
-              });
+            control => {
+              kept.context = control.getBindingContext();
             },
           ),
         );
       },
-      saveNarrativeEntry(this: Opa5): void {
-        pressControl(
-          this,
-          JOURNEY_PAGE.SAVE_NARRATIVE_ENTRY_BUTTON_ID,
-          "The narrative entry's Submit",
-        );
-      },
-      writeNarrativeText(this: Opa5, text: string): void {
-        this.waitFor({
-          id: JOURNEY_PAGE.NARRATIVE_TEXT_AREA_ID,
-          viewName: JOURNEY_PAGE.VIEW_NAME,
-          actions: new EnterText({ text, clearTextFirst: true }),
-          errorMessage: "The narrative text field never took the text",
+      selectTableRow(this: Opa5, table: TableExpectation, text: string): void {
+        findTable(this, table, inner => {
+          this.waitFor({
+            controlType: "sap.m.ColumnListItem",
+            viewName: PAGE.VIEW_NAME,
+            matchers: [
+              (row: UI5Element) =>
+                readRows(inner).includes(row as ListItemBase) &&
+                row
+                  .findAggregatedObjects(true, child => readText(child) === text)
+                  .length > 0,
+            ],
+            actions: new Press(),
+            errorMessage: `No "${table.id}" row showing "${text}" could be pressed`,
+          });
         });
       },
-      closeWarning(this: Opa5): void {
-        const isMessageBox = (control: UI5Element): boolean =>
-          (control as Dialog).getType() === "Message";
+      openActionDialog(this: Opa5, buttonId: string, action: string): void {
+        this.waitFor({
+          id: buttonId,
+          viewName: PAGE.VIEW_NAME,
+          actions: new Press(),
+          errorMessage: `"${buttonId}" could not be pressed`,
+        });
+        this.waitFor({
+          id: `fe::APD_::${action}`,
+          searchOpenDialogs: true,
+          errorMessage: `The ${action} dialog never opened`,
+        });
+      },
+      confirmActionDialog(this: Opa5, action: string): void {
+        this.waitFor({
+          id: `fe::APD_::${action}::Action::Ok`,
+          searchOpenDialogs: true,
+          actions: new Press(),
+          errorMessage: `The ${action} dialog's OK could not be pressed`,
+        });
+      },
+      cancelActionDialog(this: Opa5, action: string): void {
+        this.waitFor({
+          id: `fe::APD_::${action}::Action::Cancel`,
+          searchOpenDialogs: true,
+          actions: new Press(),
+          errorMessage: `The ${action} dialog's Cancel could not be pressed`,
+        });
+      },
+      closeMessageDialog(this: Opa5): void {
+        const isMessageDialog = (control: UI5Element): boolean =>
+          (control as unknown as { getType: () => string }).getType() === "Message";
         this.waitFor(
           buildControlsWait(
             {
               controlType: "sap.m.Dialog",
               searchOpenDialogs: true,
-              matchers: [isMessageBox],
-              errorMessage: "No warning was shown after the save",
+              matchers: [isMessageDialog],
+              errorMessage: "No message dialog followed the write",
             },
             dialogs => {
               this.waitFor({
@@ -531,475 +310,460 @@ Opa5.createPageObjects({
                 searchOpenDialogs: true,
                 matchers: new Ancestor(dialogs[0]) as unknown as Matcher,
                 actions: new Press(),
-                errorMessage: "The warning could not be closed",
+                errorMessage: "The message dialog could not be closed",
               });
             },
           ),
         );
       },
-      addStoryRow(this: Opa5): void {
-        pressControl(this, JOURNEY_PLANNING.ADD_ROW_BUTTON_ID, "Add row");
-      },
-      moveStoryRow(this: Opa5, fromIndex: number, toIndex: number): void {
-        actOnRowControl(
-          this,
-          fromIndex,
-          JOURNEY_PLANNING.ROW_ITEM_ID,
-          new Drag(),
-          "sap.m.ColumnListItem",
-        );
-        actOnRowControl(
-          this,
-          toIndex,
-          JOURNEY_PLANNING.ROW_ITEM_ID,
-          new Drop(),
-          "sap.m.ColumnListItem",
-        );
-      },
-      openSprintPlanningDialog(this: Opa5): void {
-        pressControl(this, JOURNEY_PLANNING.PLAN_SPRINT_BUTTON_ID, "Plan Sprint");
-      },
-      saveSprintPlanning(this: Opa5): void {
-        pressControl(
-          this,
-          JOURNEY_PLANNING.SAVE_BUTTON_ID,
-          "The planning dialog's Submit",
-        );
-      },
-      writeSprintHeader(this: Opa5, name: string, branch: string): void {
+      openValueList(this: Opa5, field: string): void {
         this.waitFor({
-          id: JOURNEY_PLANNING.NAME_INPUT_ID,
-          viewName: JOURNEY_PAGE.VIEW_NAME,
-          actions: new EnterText({ text: name, clearTextFirst: true }),
-          errorMessage: "The sprint name field never took the text",
-        });
-        this.waitFor({
-          id: JOURNEY_PLANNING.BRANCH_INPUT_ID,
-          viewName: JOURNEY_PAGE.VIEW_NAME,
-          actions: new EnterText({ text: branch, clearTextFirst: true }),
-          errorMessage: "The sprint branch field never took the text",
-        });
-      },
-      writeStoryRow(this: Opa5, index: number, row: JourneyStoryRow): void {
-        actOnRowControl(
-          this,
-          index,
-          JOURNEY_PLANNING.STORY_ID_INPUT_ID,
-          new EnterText({ text: row.storyId, clearTextFirst: true }),
-          "sap.m.Input",
-        );
-        pickRowType(this, index, row.fricewType);
-        actOnRowControl(
-          this,
-          index,
-          JOURNEY_PLANNING.DESCRIPTION_INPUT_ID,
-          new EnterText({ text: row.description, clearTextFirst: true }),
-          "sap.m.Input",
-        );
-        setRowShipsUi(this, index, row.shipsUi);
-      },
-      saveFocus(this: Opa5): void {
-        this.waitFor({
-          id: JOURNEY_PAGE.SAVE_FOCUS_BUTTON_ID,
-          viewName: JOURNEY_PAGE.VIEW_NAME,
+          id: `APD_::${field}-inner-vhi`,
+          searchOpenDialogs: true,
           actions: new Press(),
-          errorMessage: "Save Focus could not be pressed",
+          errorMessage: `The "${field}" value list could not be opened`,
         });
       },
-      selectChainStory(this: Opa5, storyRef: string): void {
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_CHAIN.SELECT_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              actions: new Press(),
-              errorMessage: "The chain's story picker could not be opened",
-            },
-            select => {
-              this.waitFor({
-                controlType: "sap.ui.core.Item",
-                searchOpenDialogs: true,
-                // Both are matchers at runtime; their typing omits that.
-                matchers: [
-                  new Ancestor(select) as unknown as Matcher,
-                  new Properties({ key: storyRef }) as unknown as Matcher,
-                ],
-                actions: new Press(),
-                errorMessage: `The story "${storyRef}" could not be picked`,
-              });
-            },
-          ),
-        );
+      selectValue(this: Opa5, action: string, field: string, code: string): void {
+        this.waitFor({
+          controlType: "sap.m.ColumnListItem",
+          searchOpenDialogs: true,
+          matchers: [
+            isValueListRow(action, field),
+            (row: UI5Element) => row.getBindingContext()?.getProperty("code") === code,
+          ],
+          actions: new Press(),
+          errorMessage: `"${code}" could not be picked for "${field}"`,
+        });
+      },
+      writeParameter(this: Opa5, field: string, text: string): void {
+        this.waitFor({
+          id: `APD_::${field}-inner`,
+          searchOpenDialogs: true,
+          actions: new EnterText({ text, clearTextFirst: true }),
+          errorMessage: `The dialog's "${field}" field never took the text`,
+        });
+      },
+      writeStory(this: Opa5, story: StoryFields): void {
+        for (const [field, text] of Object.entries(story)) {
+          this.waitFor({
+            id: `APD_::${field}-inner`,
+            searchOpenDialogs: true,
+            actions: new EnterText({ text, clearTextFirst: true }),
+            errorMessage: `The dialog's "${field}" field never took the text`,
+          });
+        }
       },
     },
     assertions: {
-      checkChainStory(
-        this: Opa5,
-        storyRef: string,
-        stories: readonly string[],
-      ): void {
-        checkProperty(this, JOURNEY_CHAIN.SELECT_ID, "selectedKey", storyRef);
-        checkProperty(this, JOURNEY_CHAIN.HEADER_PANEL_ID, "headerText", storyRef);
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_CHAIN.SELECT_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              errorMessage: "The chain's story picker did not render",
-            },
-            select => {
-              Opa5.assert.deepEqual(
-                (select as Select).getItems().map(item => item.getKey()),
-                stories,
-                "The picker offers every story of the workspace",
-              );
-            },
-          ),
-        );
-        checkHidden(
-          this,
-          JOURNEY_CHAIN.READ_FAILED_STRIP_ID,
-          "The chain read failure strip",
-        );
-      },
-      checkChainReadWhole(this: Opa5, stagesPerStory: readonly string[]): void {
-        // One page read holds every story's chain.
-        const readStages = (control: UI5Element): string[] =>
-          (
-            (control.getModel(JOURNEY_CHAIN.MODEL) as JSONModel).getProperty(
-              "/page/initiatives",
-            ) as { milestones: { storyId: string; tasks: unknown[] }[] }[]
-          )
-            .flatMap(initiative => initiative.milestones)
-            .map(story => `${story.storyId}:${story.tasks.length}`)
-            .sort();
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_CHAIN.SELECT_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              errorMessage: "The chain's story picker did not render",
-            },
-            select => {
-              Opa5.assert.deepEqual(
-                readStages(select),
-                stagesPerStory,
-                "The page read carries every story's chain",
-              );
-            },
-          ),
-        );
-      },
-      checkChainHeader(
-        this: Opa5,
-        facts: ChainHeaderFacts,
-        titles: readonly string[],
-      ): void {
-        checkProperty(this, JOURNEY_CHAIN.HEADER_PANEL_ID, "headerText", facts.storyRef);
-        checkProperty(this, JOURNEY_CHAIN.TYPE_ID, "text", facts.type);
-        checkProperty(this, JOURNEY_CHAIN.DESCRIPTION_ID, "text", facts.description);
-        checkProperty(this, JOURNEY_CHAIN.SHIPS_UI_ID, "text", facts.shipsUi);
-        checkProperty(this, JOURNEY_CHAIN.TASK_COUNT_ID, "text", facts.taskCount);
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_CHAIN.HEADER_PANEL_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              errorMessage: "The chain header did not render",
-            },
-            panel => {
-              Opa5.assert.deepEqual(
-                (panel as Panel)
-                  .getContent()
-                  .map(
-                    control =>
-                      (control as ObjectAttribute).getTitle?.() ??
-                      control.getMetadata().getName(),
-                  ),
-                titles,
-                "The chain header states its facts and no derived status",
-              );
-            },
-          ),
-        );
-      },
-      checkChainTaskRows(this: Opa5, rows: readonly ChainTaskRow[]): void {
-        checkChainTable(this, readChainTaskRows, rows, "stage rows");
-      },
-      checkChainSubtaskRows(
-        this: Opa5,
-        rows: readonly (readonly ChainSubtaskRow[])[],
-      ): void {
-        checkChainTable(
-          this,
-          table => readChainSubtaskRows(table, JOURNEY_CHAIN.BUILD_DRIVER),
-          rows,
-          "workflow steps",
-        );
-      },
-      checkChainNeverRecorded(this: Opa5): void {
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_CHAIN.NEVER_RECORDED_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              errorMessage: "The never-recorded state never showed",
-            },
-            () => {
-              Opa5.assert.ok(true, "The chain reads as never recorded");
-            },
-          ),
-        );
-        checkHidden(this, JOURNEY_CHAIN.TABLE_ID, "The chain's stage table");
-      },
-      checkCompletionDialogClosed(this: Opa5): void {
-        checkDialogOpen(this, JOURNEY_PAGE.COMPLETION_DIALOG_ID, false);
-      },
-      checkCompletionWarning(this: Opa5, warning: string): void {
-        checkDialogOpen(this, JOURNEY_PAGE.COMPLETION_DIALOG_ID, true);
-        checkProperty(
-          this,
-          JOURNEY_PAGE.INCOMPLETE_STORIES_STRIP_ID,
-          "text",
-          warning,
-        );
-      },
-      checkNarrativeEntryStored(this: Opa5, kind: string, text: string): void {
-        checkDialogOpen(this, JOURNEY_PAGE.NARRATIVE_DIALOG_ID, false);
-        // No section renders activity, so the store is read for the entry itself.
-        const stored: { texts?: string[] } = {};
-        const holdsEntry = (control: UI5Element): boolean => {
-          if (!stored.texts) readActivityTexts(control, kind, stored);
-          return (stored.texts ?? []).includes(text);
-        };
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_PAGE.TITLE_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              matchers: [holdsEntry],
-              errorMessage: `No ${kind} entry reading "${text}" was stored`,
-            },
-            () => {
-              Opa5.assert.ok(true, `A ${kind} entry reading "${text}" is stored`);
-            },
-          ),
-        );
-      },
-      checkSprintStoriesStored(
-        this: Opa5,
-        sprintName: string,
-        storyIds: readonly string[],
-      ): void {
-        checkDialogOpen(this, JOURNEY_PLANNING.DIALOG_ID, false);
-        // No section lists a sprint's stories, so the store is read for their positions.
-        const stored: { storyIds?: string[] } = {};
-        const holdsOrder = (control: UI5Element): boolean => {
-          if (!stored.storyIds) readSprintStoryIds(control, sprintName, stored);
-          return (stored.storyIds ?? []).join() === storyIds.join();
-        };
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_PAGE.TITLE_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              matchers: [holdsOrder],
-              errorMessage: `"${sprintName}" never held ${storyIds.join(", ")} in that order`,
-            },
-            () => {
-              Opa5.assert.deepEqual(
-                stored.storyIds,
-                [...storyIds],
-                `"${sprintName}" holds its stories in the order they were saved`,
-              );
-            },
-          ),
-        );
-      },
-      checkSprintUnchanged(this: Opa5, name: string, status: string): void {
-        checkProperty(this, JOURNEY_PAGE.SPRINT_NAME_ID, "text", name);
-        checkProperty(this, JOURNEY_PAGE.SPRINT_STATUS_ID, "text", status);
-      },
-      checkFocusEmpty(this: Opa5): void {
-        checkProperty(
-          this,
-          JOURNEY_PAGE.FOCUS_TEXT_AREA_ID,
-          "value",
-          JOURNEY_FOCUS.EMPTY_TEXT,
-        );
-        checkProperty(
-          this,
-          JOURNEY_PAGE.FOCUS_EMPTY_STATE_ID,
-          "text",
-          JOURNEY_FOCUS.EMPTY_STATE_LABEL,
-        );
-        checkHidden(
-          this,
-          JOURNEY_PAGE.FOCUS_CHANGED_AT_ID,
-          "The focus change date",
-        );
-      },
-      checkFocusSaved(this: Opa5, text: string, savedAfter: number): void {
-        checkProperty(this, JOURNEY_PAGE.FOCUS_TEXT_AREA_ID, "value", text);
-        // The date must be this save's, not one the seed or a stale cache holds.
-        const holdsSaveDate = (control: UI5Element): boolean => {
-          const changedAt = (control.getBindingContext() as Context | undefined)
-            ?.getProperty("currentFocusChangedAt") as string | null | undefined;
-          return (
-            (control as ObjectAttribute).getText() !== "" &&
-            !!changedAt &&
-            Date.parse(changedAt) >= savedAfter
-          );
-        };
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_PAGE.FOCUS_CHANGED_AT_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              matchers: [holdsSaveDate],
-              errorMessage: "The focus never showed the date of this save",
-            },
-            control => {
-              Opa5.assert.ok(
-                true,
-                `The focus shows its change date "${(control as ObjectAttribute).getText()}"`,
-              );
-            },
-          ),
-        );
-        checkHidden(
-          this,
-          JOURNEY_PAGE.FOCUS_EMPTY_STATE_ID,
-          "The no-focus text",
-        );
-      },
       checkWorkspaceTitle(this: Opa5, name: string): void {
-        this.waitFor(
-          buildControlWait(
-            {
-              id: JOURNEY_PAGE.TITLE_ID,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              matchers: new PropertyStrictEquals({ name: "text", value: name }),
-              errorMessage: `The page never bound to the "${name}" workspace`,
-            },
-            () => {
-              Opa5.assert.ok(true, `The page is bound to "${name}"`);
-            },
-          ),
-        );
-      },
-      checkNextActionLabels(
-        this: Opa5,
-        status: string,
-        kind: string,
-        tier: string,
-      ): void {
-        checkProperty(this, JOURNEY_PAGE.NEXT_ACTION_STATUS_ID, "text", status);
-        checkProperty(this, JOURNEY_PAGE.NEXT_ACTION_KIND_ID, "text", kind);
-        checkProperty(
+        checkViewControl(
           this,
-          JOURNEY_PAGE.NEXT_ACTION_HEADER_ID,
-          "statusText",
-          tier,
-        );
-        checkHidden(
-          this,
-          JOURNEY_PAGE.EMPTY_STATE_ID,
-          "The no-next-action text",
-        );
-      },
-      checkNextActionAttributes(
-        this: Opa5,
-        stageTitle: string,
-        stageText: string,
-        driverTitle: string,
-      ): void {
-        checkProperty(
-          this,
-          JOURNEY_PAGE.NEXT_ACTION_STAGE_ID,
-          "title",
-          stageTitle,
-        );
-        checkProperty(
-          this,
-          JOURNEY_PAGE.NEXT_ACTION_STAGE_ID,
-          "text",
-          stageText,
-        );
-        checkProperty(
-          this,
-          JOURNEY_PAGE.NEXT_ACTION_DRIVER_ID,
-          "title",
-          driverTitle,
+          PAGE.TITLE_ID,
+          control => (control as Title).getText() === name,
+          `The page is bound to "${name}"`,
         );
       },
       checkReadSucceeded(this: Opa5): void {
-        checkHidden(
+        checkViewControl(
           this,
-          JOURNEY_PAGE.READ_FAILED_STRIP_ID,
-          "The read failure strip",
+          PAGE.READ_FAILED_STRIP_ID,
+          control => !(control as Control).getVisible(),
+          "The read failure strip stays hidden",
         );
       },
-      checkTableColumns(
-        this: Opa5,
-        header: string,
-        columns: readonly string[],
-      ): void {
-        findTable(this, header, table => {
+      checkNextActionTier(this: Opa5, tier: string): void {
+        checkViewControl(
+          this,
+          PAGE.NEXT_ACTION_HEADER_ID,
+          control => (control as CardHeader).getStatusText() === tier,
+          `The next action reads its tier as "${tier}"`,
+        );
+      },
+      checkGateTile(this: Opa5): void {
+        const readTag = (control: UI5Element) =>
+          control.findAggregatedObjects(true, child => child.isA("sap.m.GenericTag"))[0] as
+            | GenericTag
+            | undefined;
+        const readLabels = (control: UI5Element): string[] =>
+          control
+            .findAggregatedObjects(true, child => child.isA("sap.m.Label"))
+            .map(child => readText(child) ?? "");
+        checkViewControl(
+          this,
+          GATE.CONTAINER_ID,
+          control => (control as Control).getVisible(),
+          "The gate shows once a run is recorded",
+        );
+        checkViewControl(
+          this,
+          GATE.KPI_TAG_ID,
+          control => {
+            const tag = readTag(control);
+            return (
+              tag?.getText() === GATE.UNIT &&
+              tag.getValue()?.getNumber() === GATE.FAILED &&
+              tag.getStatus() === GATE.STATUS
+            );
+          },
+          `The gate tag reads ${GATE.FAILED} ${GATE.UNIT} as ${GATE.STATUS}`,
+        );
+        checkViewControl(
+          this,
+          GATE.FORM_ID,
+          control => {
+            const texts = readDisplayTexts(control);
+            return (
+              JSON.stringify(texts.slice(0, GATE.VALUES.length)) === JSON.stringify(GATE.VALUES) &&
+              texts.length === GATE.LABELS.length &&
+              (texts[GATE.VALUES.length] ?? "").startsWith(GATE.EXECUTED_DATE)
+            );
+          },
+          `The gate form states ${GATE.VALUES.join(", ")} and the run's date`,
+        );
+        checkViewControl(
+          this,
+          GATE.FORM_ID,
+          control => JSON.stringify(readLabels(control)) === JSON.stringify(GATE.LABELS),
+          "The gate form states its declared fields in order",
+        );
+        checkViewControl(
+          this,
+          GATE.EMPTY_STATE_ID,
+          control => !(control as Control).getVisible(),
+          "The no-run text is gone",
+        );
+      },
+      checkTableContract(this: Opa5, table: TableExpectation): void {
+        findTable(this, table, inner => {
           Opa5.assert.deepEqual(
-            table.getColumns().map(column => column.getHeader()),
-            columns,
-            `The "${header}" table shows its declared columns in order`,
+            inner.getColumns().map(column => column.getHeader()),
+            table.columns,
+            `"${table.id}" shows its declared columns in order`,
+          );
+          Opa5.assert.deepEqual(
+            inner.getP13nMode(),
+            ["Column", "Sort", "Filter"],
+            `"${table.id}" keeps column, sort and filter personalization`,
+          );
+          Opa5.assert.deepEqual(
+            inner
+              .getActions()
+              .filter(action => {
+                const inside = (
+                  action as unknown as { getAction: () => Control | null }
+                ).getAction();
+                return (action as Control).getVisible() && !!inside?.getVisible();
+              })
+              .map(action => action.getId()),
+            [],
+            `"${table.id}" offers no create, delete or search action`,
+          );
+          Opa5.assert.strictEqual(
+            !!inner.getVariant(),
+            false,
+            `"${table.id}" carries no variant management`,
           );
         });
       },
-      checkTableCellIcons(
-        this: Opa5,
-        header: string,
-        icons: readonly string[],
-      ): void {
-        findStatusCells(this, header, cells => {
-          Opa5.assert.deepEqual(
-            cells
-              .map(cell => cell.getIcon())
-              .filter(icon => icon !== "")
-              .sort(),
-            icons,
-            `The "${header}" table marks its status cells with icons`,
-          );
-        });
+      checkTableRowCount(this: Opa5, table: TableExpectation, count: number): void {
+        const readCount = (inner: MdcTable): number | undefined =>
+          readRowBinding(inner)?.getLength();
+        findTable(
+          this,
+          table,
+          inner => {
+            Opa5.assert.strictEqual(
+              readCount(inner),
+              count,
+              `"${table.id}" holds ${count} row(s)`,
+            );
+          },
+          inner => readCount(inner) === count,
+        );
       },
-      checkTableCellTexts(
-        this: Opa5,
-        header: string,
-        texts: readonly string[],
-      ): void {
-        findStatusCells(this, header, cells => {
-          Opa5.assert.deepEqual(
-            cells
-              .map(cell => cell.getText())
-              .filter(text => text !== "")
-              .sort(),
-            texts,
-            `The "${header}" table labels its status cells`,
-          );
-        });
+      checkTableShowsText(this: Opa5, table: TableExpectation, text: string): void {
+        const showsText = (inner: MdcTable): boolean =>
+          readRowTexts(inner).some(row => row.includes(text));
+        findTable(
+          this,
+          table,
+          inner => {
+            Opa5.assert.ok(showsText(inner), `"${table.id}" shows "${text}"`);
+          },
+          showsText,
+        );
       },
-      checkTableRowCount(this: Opa5, id: string, count: number): void {
-        const holdsCount = (control: UI5Element): boolean =>
-          (control as MacroTable).getCount() === count;
-        this.waitFor(
-          buildControlWait(
-            {
-              id,
-              viewName: JOURNEY_PAGE.VIEW_NAME,
-              matchers: [holdsCount],
-              errorMessage: `The "${id}" table never held ${count} row(s)`,
+      checkStatusCells(
+        this: Opa5,
+        table: TableExpectation,
+        cells: readonly string[],
+      ): void {
+        const holdsCells = (inner: MdcTable): boolean =>
+          JSON.stringify(readRowStatusCells(inner)) === JSON.stringify(cells);
+        findTable(
+          this,
+          table,
+          inner => {
+            Opa5.assert.deepEqual(
+              readRowStatusCells(inner),
+              cells,
+              `"${table.id}" colours its statuses from their criticality`,
+            );
+          },
+          holdsCells,
+        );
+      },
+      checkFieldStatus(this: Opa5, id: string, cells: readonly string[]): void {
+        checkViewControl(
+          this,
+          id,
+          control => JSON.stringify(readStatusCells(control)) === JSON.stringify(cells),
+          `"${id}" renders ${cells.join(", ")}`,
+        );
+      },
+      checkChainBoundToStory(this: Opa5): void {
+        const readPath = (inner: MdcTable): string =>
+          readRowBinding(inner)?.getResolvedPath() ?? "";
+        findTable(
+          this,
+          TABLES.TASKS,
+          inner => {
+            Opa5.assert.ok(
+              readPath(inner).startsWith(CHAIN.TASKS_PATH_PREFIX),
+              `The stages read under the story, at ${readPath(inner)}`,
+            );
+          },
+          inner => readPath(inner) !== "",
+        );
+        findTable(
+          this,
+          TABLES.SUBTASKS,
+          inner => {
+            Opa5.assert.ok(
+              readPath(inner).startsWith(CHAIN.SUBTASKS_PATH_PREFIX),
+              `The steps read under the build stage, at ${readPath(inner)}`,
+            );
+          },
+          inner => readPath(inner) !== "",
+        );
+      },
+      checkNoMessages(this: Opa5): void {
+        const errors = (): string[] =>
+          (
+            Messaging.getMessageModel().getData() as {
+              type: string;
+              message: string;
+            }[]
+          )
+            .filter(message => message.type === "Error")
+            .map(message => message.message);
+        checkPage(this, () => errors().length === 0, "No read on the page failed");
+      },
+      checkChainHeader(
+        this: Opa5,
+        values: readonly (string | null)[],
+        labels: readonly string[],
+      ): void {
+        const readLabels = (control: UI5Element): string[] =>
+          control
+            .findAggregatedObjects(true, child => child.isA("sap.m.Label"))
+            .map(child => readText(child) ?? "");
+        const holdsValues = (control: UI5Element): boolean => {
+          const texts = readDisplayTexts(control);
+          return (
+            texts.length === values.length &&
+            values.every((value, index) => value === null || texts[index] === value)
+          );
+        };
+        checkViewControl(
+          this,
+          CHAIN.HEADER_FORM_ID,
+          holdsValues,
+          `The chain header states ${values.filter(value => value !== null).join(", ")}`,
+        );
+        checkViewControl(
+          this,
+          CHAIN.HEADER_FORM_ID,
+          control => JSON.stringify(readLabels(control)) === JSON.stringify(labels),
+          "The chain header states its facts and no derived status",
+        );
+      },
+      checkChainNeverRecorded(this: Opa5, recorded: boolean): void {
+        checkViewControl(
+          this,
+          CHAIN.NEVER_RECORDED_STRIP_ID,
+          control => (control as MessageStrip).getVisible() === !recorded,
+          recorded
+            ? "The never-recorded strip stays hidden over a recorded chain"
+            : "The never-recorded strip shows for a story with no stage",
+        );
+      },
+      checkSubtasksShown(this: Opa5, shown: boolean): void {
+        checkViewControl(
+          this,
+          CHAIN.BUILD_TASK_CONTAINER_ID,
+          control => (control as Control).getVisible() === shown,
+          shown ? "The workflow steps show" : "No workflow step table shows",
+        );
+      },
+      checkStoryInRoute(this: Opa5, storyRef: string): void {
+        checkPage(
+          this,
+          () =>
+            decodeURIComponent(HashChanger.getInstance().getHash()).includes(
+              `${PAGE.STORY_HASH_PREFIX}${storyRef}`,
+            ),
+          `The route names ${storyRef}`,
+        );
+      },
+      checkDialogOpen(this: Opa5, action: string): void {
+        checkPage(
+          this,
+          () =>
+            !!(
+              UI5Element.getElementById(`fe::APD_::${action}`) as
+                | { isOpen: () => boolean }
+                | undefined
+            )?.isOpen(),
+          `The ${action} dialog stays open`,
+        );
+      },
+      checkDialogClosed(this: Opa5, action: string): void {
+        checkPage(
+          this,
+          () =>
+            !(
+              UI5Element.getElementById(`fe::APD_::${action}`) as
+                | { isOpen: () => boolean }
+                | undefined
+            )?.isOpen(),
+          `The ${action} dialog closed`,
+        );
+      },
+      checkParameterValue(this: Opa5, field: string, value: string | null): void {
+        findParameter(
+          this,
+          field,
+          control => control.getValue() === value,
+          control => {
+            Opa5.assert.strictEqual(
+              control.getValue(),
+              value,
+              `The dialog opens "${field}" on ${String(value)}`,
+            );
+          },
+        );
+      },
+      checkParametersBlocked(
+        this: Opa5,
+        blocked: readonly string[],
+        free: readonly string[],
+      ): void {
+        for (const field of blocked) {
+          findParameter(
+            this,
+            field,
+            control => control.getValueState() === "Error",
+            control => {
+              Opa5.assert.ok(
+                control.getValueStateText().startsWith(ACTION_DIALOG.MANDATORY_MESSAGE),
+                `OK is blocked on the empty "${field}"`,
+              );
             },
-            () => {
-              Opa5.assert.ok(true, `The "${id}" table holds ${count} row(s)`);
+          );
+        }
+        for (const field of free) {
+          findParameter(
+            this,
+            field,
+            () => true,
+            control => {
+              Opa5.assert.strictEqual(
+                control.getValueState(),
+                "None",
+                `"${field}" does not block OK`,
+              );
+            },
+          );
+        }
+      },
+      checkValueList(
+        this: Opa5,
+        action: string,
+        field: string,
+        names: readonly string[],
+      ): void {
+        this.waitFor(
+          buildControlsWait(
+            {
+              controlType: "sap.m.ColumnListItem",
+              searchOpenDialogs: true,
+              matchers: [isValueListRow(action, field)],
+              errorMessage: `The "${field}" value list never opened`,
+            },
+            rows => {
+              Opa5.assert.deepEqual(
+                rows
+                  .map(row => row.getBindingContext()?.getProperty("name") as string)
+                  .sort(),
+                names,
+                `The "${field}" list offers exactly ${names.join(", ")}`,
+              );
             },
           ),
+        );
+      },
+      checkFocusSaved(this: Opa5, text: string): void {
+        checkViewControl(
+          this,
+          FOCUS.DISPLAY_ID,
+          control => readDisplayTexts(control).includes(text),
+          `Current Focus shows "${text}"`,
+        );
+        checkViewControl(
+          this,
+          FOCUS.CHANGED_AT_ID,
+          control => readDisplayTexts(control).some(date => date !== ""),
+          "Current Focus shows its change date",
+        );
+        checkViewControl(
+          this,
+          FOCUS.EMPTY_STATE_ID,
+          control => !(control as Control).getVisible(),
+          "The no-focus text is gone",
+        );
+      },
+      checkPageKept(this: Opa5): void {
+        checkViewControl(
+          this,
+          PAGE.LAYOUT_ID,
+          control => !!kept.context && control.getBindingContext() === kept.context,
+          "The page kept its binding: nothing was reloaded",
+        );
+      },
+      checkSprintName(this: Opa5, name: string): void {
+        checkViewControl(
+          this,
+          PAGE.SPRINT_NAME_ID,
+          control => readText(control) === name,
+          `The header names the sprint ${name}`,
+        );
+      },
+      checkPriorSprintNotice(
+        this: Opa5,
+        named: readonly string[],
+        unnamed: readonly string[],
+      ): void {
+        const readNotice = (control: UI5Element): string =>
+          (control as Control).getVisible() ? (control as MessageStrip).getText() : "";
+        checkViewControl(
+          this,
+          PAGE.PRIOR_SPRINT_STRIP_ID,
+          control =>
+            named.every(text => readNotice(control).includes(text)) &&
+            !unnamed.some(text => readNotice(control).includes(text)),
+          `The open-work notice names ${named.join(", ")} and not ${unnamed.join(", ")}`,
         );
       },
     },

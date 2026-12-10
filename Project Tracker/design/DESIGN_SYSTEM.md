@@ -18,6 +18,9 @@
 | 2026-12-08 | Claude          | Gaps raised by `SPEC-06`'s `/ux-test`, closed at Sandro's request (D-278): §8.6 gains the unset-`Ships UI` cue, the refusal treatment and the save confirmation; §9 and §10 gain a row for a materialised `Conditional` step. |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: two `SPEC-07` BR-03 line citations re-pointed (`:212` → `:218`). |
 | 2026-12-09 | Sandro & Claude | Two gaps from `SPEC-07`'s `/ux-test` ruled (D-281). **Defect status `Open` gains a row** in §9 and §10: Information, `sap-icon://status-in-process` — not Error or Warning, which severity already carries. **The machine actor icon is `sap-icon://machine`**, replacing `sap-icon://robot`, which UI5 1.136.16's icon font does not contain. Both names verified in the pinned runtime's `_IconRegistry`. §9.2's Information row gains Open Defect. |
+| 2026-12-09 | Claude          | **Amended for `UI5-MACROS` ([SPEC-13](specs/SPEC-13-MACROS-ONLY-PROJECT-VIEW.md)), on Sandro's delegation (D-283 … D-289).** In §8, every hand-built control row is replaced by its building block: tables are `macros:Table`, values `macros:Field`, groups `macros:Form`, the gate `macros:KPITag`, and the three dialogs FE-generated action dialogs. §8.7 keeps personalization on. §10's per-value custom icons give way to FE's criticality icons, and neutral shows none. §12's one-read premise narrows to the context read. §9.1's Milestone status gains a role. §2 and §3 follow. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. §4's RPT-003, RPT-004 and FRM-002 rows now state the built mechanism (D-285, D-286, D-288). |
+| 2026-12-10 | Claude          | **Amended for `UI5-DIALOGS` ([SPEC-15](specs/SPEC-15-CUSTOM-DIALOGS-RESTORED.md)), on Sandro's ruling of 2026-12-10 (D-297, D-300).** §3's and §4's FRM-002 rows, §8.2's Complete Initiative row and the paragraph after it, and §8.6 return to their `ee1de25` wording: Plan Sprint and Complete Initiative are `sap.m.Dialog` fragments again, D-278's rows included. Where that wording named `sap.fe.macros.Field` for a dialog field, it now names the `sap.m` controls built (D-300). §8.6 notes that its story-rows grid is outside §8.7. Edit Focus and Add Narrative Entry stay as `UI5-MACROS` left them. |
 
 ---
 
@@ -36,12 +39,12 @@ link and no concrete visual value.
 | **Density**             | Compact (`sapUiSizeCompact`) — inherited by the same mechanism (D-146)                                                                                                |
 | **Page layout**         | One `sap.uxap.ObjectPageLayout` — RPT-001 as the snapping header, **3** anchor-bar sections in resume order (D-148)                                                   |
 | **Semantic roles**      | This module's own domain vocabulary over the **same 5** Horizon semantic states Financial Planner's DS-001 uses. **17** mappings, **2** stated "none" (D-149)         |
-| **Status indicators**   | `ObjectStatus` for states; `NumericContent` inside `GenericTile` for the gate tile. No `ObjectNumber` — this module renders no semantic amount (D-149)                |
+| **Status indicators**   | ~~`ObjectStatus` for states; `NumericContent` inside `GenericTile` for the gate tile.~~ **Criticality-carrying `DataPoint`/`DataField` for states; `macros:KPITag` for the gate (D-283, D-289).** No `ObjectNumber` — this module renders no semantic amount (D-149) |
 | **Charts**              | **None.** No spec specifies one; the 2 hits across the 4 UI specs are deferral sentences, not requirements (D-150)                                                    |
-| **Loading / failure**   | **One** loading state and **one** read-failure state for the whole page, because one `project_view` call feeds all four Reports (D-151)                               |
+| **Loading / failure**   | **One** loading state and **one** read-failure state for ~~the whole page, because one `project_view` call feeds all four Reports~~ the page's one context read; each table carries FE's own (D-151, D-284) |
 | **Empty states**        | Text-based placeholders, no illustrations. RPT-003's is the normal case; RPT-004's is unreachable (D-151)                                                             |
 | **Annotation-UX rules** | Bind **partially** — `@UI.LineItem` + `CssDefaults`, `PresentationVariant`, `@UI.Hidden`, `@Common.Text`/`ValueList` bind; **`@UI.SelectionFields` does not** (D-144) |
-| **Table standards**     | Widths sum to 100%, title with count. **3 deliberate departures** from Financial Planner's DS-001 §9.1.1 — no search, no personalization, no variant management       |
+| **Table standards**     | Widths sum to 100%, title with count. ~~**3**~~ **2 deliberate departures** from Financial Planner's DS-001 §9.1.1 — no search, no variant management. Personalization is **on** (D-285) |
 | **Theme boundary**      | Roles here; every concrete value at stage 8. The shared-shell CSS collision is **named, not solved** (D-152)                                                          |
 | **Cross-module debt**   | Narrowed by D-268: the built page reaches repo-root `Shared/app/` (`com.lifeos.shared`) and the shell, not `Financial Planner/app/shared/`. Same owner as D-143 (D-147)                                                                       |
 | **Risks assigned here** | **None** — register checked, not assumed. RSH-003's only live risk was R9, executed and closed (D-140)                                                                |
@@ -80,10 +83,10 @@ Draft enablement is OFF.**
 | ------- | ------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------- |
 | RPT-001 | Workspace Header         | FE FPM — the page's header region    | Composes onto the one FPM page; `sap.fe.macros.Field` drives FRM-001 inline            |
 | RPT-002 | Next Action & Task Queue | FE FPM — section 1                   | Its two collections bind as `sap.fe.macros.Table`                                      |
-| RPT-003 | Methodology Chain        | FE FPM — section 2                   | Task rows bind as `sap.fe.macros.Table`; Subtasks nest as a plain list                 |
-| RPT-004 | Registers                | FE FPM — section 3                   | The Defect table binds as a macro table; the two lists are `sap.m` controls            |
+| RPT-003 | Methodology Chain        | FE FPM — section 2                   | ~~Task rows bind as `sap.fe.macros.Table`; Subtasks nest as a plain list~~ Tasks and Subtasks each bind as `macros:Table` (D-288) |
+| RPT-004 | Registers                | FE FPM — section 3                   | ~~The Defect table binds as a macro table; the two lists are `sap.m` controls~~ All three registers bind as `macros:Table` (D-285) |
 | FRM-001 | Workspace Header Editor  | FE FPM — inline in the header        | `sap.fe.macros.Field` supplies field rendering and validation display                  |
-| FRM-002 | Sprint Planning Form     | FE FPM — a fragment on the same page | Loaded by the page controller through the shared `DialogManager`; fields are FE macros |
+| FRM-002 | Sprint Planning Form     | FE FPM — a fragment on the same page | Loaded by the page controller through the shared `DialogManager`; fields are ~~FE macros~~ `sap.m` controls (D-300) |
 
 [IA-001](INFORMATION_ARCHITECTURE.md) §5 deferred this ruling here with a deadline of **before Data
 Model (stage 9)**. The deadline holds — this is stage 7.
@@ -302,32 +305,34 @@ from. Nothing here restates what a surface holds — that is the specs'.
 
 | Element                             | Control                                                                                                            | Source               |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| §1 Status                           | `ObjectPageDynamicHeaderTitle` heading = the Initiative's name; `sap.m.ObjectStatus` for its status                | SPEC-05 BR-20        |
-| §2 Current Focus                    | `sap.m.Text`, with `sap.m.ObjectAttribute` for the last-change date from the most recent `focusChange` Activity    | SPEC-05 BR-21, BR-22 |
-| §3 Calculated health                | `sap.m.ObjectStatus` for the band; the reason chain as a `sap.m.List` of `sap.m.StandardListItem`                  | SPEC-05 BR-23        |
-| §3 reason item, Milestone-targeted  | `sap.m.Link` — navigates **in-page** to RPT-003                                                                    | IA-001 §6.2          |
+| §1 Status                           | `ObjectPageDynamicHeaderTitle` heading = the Initiative's name; ~~`sap.m.ObjectStatus`~~ `macros:Field` over a `DataPoint` with `Criticality` for its status (D-283) | SPEC-05 BR-20        |
+| §2 Current Focus                    | ~~`sap.m.Text`, with `sap.m.ObjectAttribute`~~ Read-only `macros:Field` on `currentFocus` and on `currentFocusChangedAt`, the last-change date from the most recent `focusChange` Activity (D-287) | SPEC-05 BR-21, BR-22 |
+| §3 Calculated health                | ~~`sap.m.ObjectStatus`~~ `macros:Field` over a `DataPoint` with `Criticality` for the band; the reason chain ~~as a `sap.m.List` of `sap.m.StandardListItem`~~ as a read-only `macros:Field` on `healthReasonsText`, multi-line (D-289) | SPEC-05 BR-23        |
+| §3 reason item, Milestone-targeted  | ~~`sap.m.Link` — navigates **in-page** to RPT-003~~ **Plain text, not a link** (D-289)                             | IA-001 §6.2          |
 | §3 reason item, Initiative-targeted | **Plain text, not a link** — there is no Initiative-scoped surface to reach                                        | IA-001 §6.3          |
-| §4 Gate tile                        | `sap.m.GenericTile` with `sap.m.NumericContent`; the subheader **names the Initiative and the run's `executedAt`** | SPEC-05 BR-24, BR-25 |
+| §4 Gate tile                        | ~~`sap.m.GenericTile` with `sap.m.NumericContent`~~ `macros:KPITag` (number = failed, status by binding) plus a `macros:Form` over a `FieldGroup` that **names the Initiative and the run's `executedAt`** (D-289) | SPEC-05 BR-24, BR-25 |
 
 ### 8.2 FRM-001 — inline on RPT-001
 
 | Element             | Control                                                                                                                                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current Focus edit  | `sap.fe.macros.Field`, inline in the header content                                                                                                                                              |
-| Save Focus          | `sap.m.Button` in the header title actions                                                                                                                                                       |
-| Add Narrative Entry | `sap.m.Button` → `sap.m.Dialog` fragment: kind as `sap.m.Select` over the three human kinds, text as `sap.m.TextArea`                                                                            |
-| Complete Initiative | `sap.m.Button` → `sap.m.Dialog` fragment: `mergeCommit` and `tag` as `sap.fe.macros.Field`; the D-73 warning as `sap.m.MessageStrip` type `Warning`, naming each Milestone with incomplete Tasks |
+| Current Focus edit  | ~~`sap.fe.macros.Field`, inline in the header content~~ **Edit focus** `sap.m.Button` → FE's generated `saveFocus` dialog, pre-filled by `@UI.ParameterDefaultValue` (D-287) |
+| Save Focus          | ~~`sap.m.Button` in the header title actions~~ The generated dialog's OK (D-287)                                                                                                                |
+| Add Narrative Entry | `sap.m.Button` → ~~`sap.m.Dialog` fragment: kind as `sap.m.Select` over the three human kinds, text as `sap.m.TextArea`~~ FE's generated `addNarrativeEntry` dialog: kind a fixed-value dropdown over a read-only projection of the three narrative kinds, text multi-line and mandatory (D-287) |
+| Complete Initiative | `sap.m.Button` → `sap.m.Dialog` fragment: `mergeCommit` and `tag` as ~~`sap.fe.macros.Field`~~ `sap.m.Input` (D-300); the D-73 warning as `sap.m.MessageStrip` type `Warning`, naming each Milestone with incomplete Tasks, **before** the write (D-297) |
 
-**Stated explicitly so it does not read as a contradiction:** two of FRM-001's three actions open a
-small dialog for fields the header does not display. That is a **control choice inside D-139's inline
+**Stated explicitly so it does not read as a contradiction:** ~~two of FRM-001's three actions open a
+small dialog~~ all three of FRM-001's actions open a dialog for fields the header does not display —
+Save Focus and Add Narrative Entry FE's generated one (D-287), Complete Initiative a `sap.m.Dialog`
+fragment (D-297). That is a **control choice inside D-139's inline
 ruling**, not a change to it — D-139 rules where the surface lives, and it lives inline on RPT-001.
 
 ### 8.3 RPT-002 — section 1
 
 | Element                   | Control                                                                                                                                             | Source               |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| §1 The next action        | `sap.f.Card` with `sap.f.cards.Header` carrying story, `stepCode`, name, description and driver; `kind` and `requiresHuman` as `sap.m.ObjectStatus` | SPEC-04 BR-11        |
-| §2 Open task queue        | `sap.fe.macros.Table`; the blocker cell as `sap.m.ObjectStatus`, a null blocker rendering an empty cell                                             | SPEC-04 BR-23, BR-25 |
+| §1 The next action        | `sap.f.Card` ~~with `sap.f.cards.Header` carrying story, `stepCode`, name, description and driver; `kind` and `requiresHuman` as `sap.m.ObjectStatus`~~ shell around a `macros:Form` over a `FieldGroup`; `status` and `kind` as DataFields with `Criticality` (D-283) | SPEC-04 BR-11        |
+| §2 Open task queue        | `sap.fe.macros.Table`; the blocker cell ~~as `sap.m.ObjectStatus`~~ a plain column, a null blocker rendering an empty cell; status and kind with `Criticality` (D-283) | SPEC-04 BR-23, BR-25 |
 | §3 Recently completed     | `sap.fe.macros.Table`, capped at 5 rows                                                                                                             | SPEC-04 BR-26, BR-27 |
 | Row click, all 3 sections | The whole row navigates **in-page** to RPT-003                                                                                                      | IA-001 §6.2          |
 
@@ -335,14 +340,14 @@ ruling**, not a change to it — D-139 rules where the surface lives, and it liv
 
 | Element           | Control                                                                                                                                                                         | Source                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| §1 Chain header   | `sap.m.Panel` `headerText`; `fricewType`, `description`, `shipsUi` and the **materialised Task count** as `sap.m.ObjectAttribute`                                               | SPEC-07 BR-11               |
-| §1 Story selector | `sap.m.Select` — an in-page control whose selection is reflected in the `story` route parameter                                                                                 | IA-001 §4.1; D-137          |
-| §2 Task rows      | `sap.fe.macros.Table`; `status` as `sap.m.ObjectStatus`; ordered by `position` ascending                                                                                        | SPEC-07 BR-06, BR-13        |
-| §3 Subtask rows   | A nested `sap.m.List` beneath the `sprint-build` row **only**, `position` ascending. **Always rendered, never on expansion.** Carries no `driver` and no `requiresHuman` column | SPEC-07 BR-08, BR-09, BR-13 |
+| §1 Chain header   | ~~`sap.m.Panel` `headerText`; … as `sap.m.ObjectAttribute`~~ `macros:Form` over a `Milestones` `FieldGroup`: story, `fricewType`, `description`, `shipsUi` and the **materialised Task count** (`taskCount`) (D-288) | SPEC-07 BR-11               |
+| §1 Story selector | ~~`sap.m.Select`~~ A Stories `macros:Table` over `ProjectView.stories`; a row press selects the story and is reflected in the `story` route parameter (D-288) | IA-001 §4.1; D-137          |
+| §2 Task rows      | `sap.fe.macros.Table` in a container the controller binds to the selected Milestone; `status` ~~as `sap.m.ObjectStatus`~~ with `Criticality`; ordered by `position` ascending | SPEC-07 BR-06, BR-13        |
+| §3 Subtask rows   | ~~A nested `sap.m.List` beneath the `sprint-build` row **only**~~ Their own `macros:Table` beneath the Tasks table, for the `sprint-build` Task **only** (D-288), `position` ascending. **Always rendered, never on expansion.** Carries no `driver` and no `requiresHuman` column | SPEC-07 BR-08, BR-09, BR-13 |
 
 **Why the Subtasks are always rendered:** [IA-001](INFORMATION_ARCHITECTURE.md) §6.4 inventories
-**four** in-page disclosures and this is not one of them. **Why they are a list and not a second
-table:** SPEC-07 BR-09 gives a Subtask row four values against the Task row's eight, because SPEC-02
+**four** in-page disclosures and this is not one of them. ~~**Why they are a list and not a second
+table:**~~ **Superseded (D-288): they are a second table, because a different column set is a different table.** _As written:_ SPEC-07 BR-09 gives a Subtask row four values against the Task row's eight, because SPEC-02
 §3.1's subtask step table declares neither `driver` nor `requiresHuman` — different column sets are
 not one table.
 
@@ -350,14 +355,14 @@ not one table.
 
 | Element               | Control                                                                                                                                                                          | Source                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| §1 Defect table       | `sap.fe.macros.Table`; the `Scope` cell a `sap.m.Link` **only when Scope resolves to a story**, plain text when it resolves to an Initiative name                                | SPEC-07 BR-19, BR-20; IA-001 §6.2, §6.3 |
-| §1 `description`      | `sap.m.Panel` with `expandable="true"`, in a full-width region under the row                                                                                                     | SPEC-07 BR-20; IA-001 §6.4              |
-| §2 Decision list      | `sap.m.List` of `sap.m.CustomListItem`; a null `rationale` renders explicit "not recorded" text, **never a blank**                                                               | SPEC-07 BR-23, BR-24                    |
-| §3 Activity timeline  | `sap.m.List` of `sap.m.CustomListItem`, **one row shape for all sixteen kinds**; the machine/human label as `sap.m.ObjectStatus`, derived from `actor` and **never** from `kind` | SPEC-07 BR-28, BR-30, BR-31             |
-| §3 `payload`          | `sap.m.Panel` with `expandable="true"`; **no summary is derived from it**                                                                                                        | SPEC-07 BR-29; IA-001 §6.4              |
+| §1 Defect table       | `sap.fe.macros.Table`; the `Scope` cell ~~a `sap.m.Link` **only when Scope resolves to a story**, plain text when it resolves to an Initiative name~~ **plain text always** — the handler-filled `scope` virtual (D-289) | SPEC-07 BR-19, BR-20; IA-001 §6.2, §6.3 |
+| §1 `description`      | ~~`sap.m.Panel` with `expandable="true"`, in a full-width region under the row~~ A `@UI.MultiLineText` column; its inline **Show More** is the expansion (D-289) | SPEC-07 BR-20; IA-001 §6.4              |
+| §2 Decision list      | ~~`sap.m.List` of `sap.m.CustomListItem`~~ `macros:Table`; a null `rationale` renders explicit "not recorded" text through `rationaleText`, **never a blank** (D-289) | SPEC-07 BR-23, BR-24                    |
+| §3 Activity timeline  | ~~`sap.m.List` of `sap.m.CustomListItem`~~ `macros:Table`, **one row shape for all sixteen kinds**; the machine/human label ~~as `sap.m.ObjectStatus`~~ the actor kind with `Criticality`, derived from `actor` and **never** from `kind` (D-283) | SPEC-07 BR-28, BR-30, BR-31             |
+| §3 `payload`          | ~~`sap.m.Panel` with `expandable="true"`~~ A `@UI.MultiLineText` column with **Show More** (D-289); **no summary is derived from it** | SPEC-07 BR-29; IA-001 §6.4              |
 | No `TestRun` register | Written-only in slice 1; it surfaces as RPT-001's gate tile                                                                                                                      | D-19                                    |
 
-**On `expandable`:** set `expandable="true"` and **leave `expanded` unset** — `sap.m.Panel`'s
+~~**On `expandable`:**~~ _Superseded by D-289, no `Panel` remains:_ set `expandable="true"` and **leave `expanded` unset** — `sap.m.Panel`'s
 `expanded` defaults to `false`, and the shared standards forbid setting an attribute to its control's
 default (`lint:default-attrs`).
 
@@ -367,7 +372,7 @@ default (`lint:default-attrs`).
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
 | The dialog           | `sap.m.Dialog`, loaded by the **page controller** through the shared `DialogManager`                                                             | D-139; shared standards    |
 | Mode switch          | `sap.m.SegmentedButton` — Plan Sprint / Add Story                                                                                                | D-78                       |
-| Scalar fields        | `sap.fe.macros.Field`; `Type` a code-list dropdown over D-09/D-60's six singular values; `Ships UI` a `sap.m.CheckBox` with **no default value** | SPEC-06 BR-14, BR-15       |
+| Scalar fields        | ~~`sap.fe.macros.Field`~~ `sap.m.Input`, `sap.m.TextArea` and `sap.m.Select` (D-300); `Type` a code-list dropdown over D-09/D-60's six singular values; `Ships UI` a `sap.m.CheckBox` with **no default value** | SPEC-06 BR-14, BR-15       |
 | Story rows           | `sap.m.Table` with `sap.ui.core.dnd.DragDropInfo` for reorder before save                                                                        | SPEC-06 BR-29; IA-001 §6.4 |
 | On-open notice       | `sap.m.MessageStrip`                                                                                                                             | SPEC-06 BR-31; IA-001 §6.4 |
 | Prior-sprint warning | `sap.m.MessageStrip` type `Warning`, naming the **consequence** and not only the condition                                                       | SPEC-06 BR-26; D-80        |
@@ -383,6 +388,8 @@ an ordinary controller — measured in `Financial Planner/app/connection-manager
 extends the shared `BasePageController` and constructs `new DialogManager(this)`. That is the shape
 this module inherits.
 
+**The story-rows table is outside §8.7.** §8.7's standards assume a `macros:Table`; the entry grid of unsaved rows inside this dialog is not one (D-295). Noted, not designed ([SPEC-15](specs/SPEC-15-CUSTOM-DIALOGS-RESTORED.md) §6).
+
 ### 8.7 Table standards for this module
 
 | Convention           | Standard                                                                          |
@@ -392,11 +399,12 @@ this module inherits.
 | Technical fields     | `ID`, `createdAt`, `createdBy`, `modifiedAt`, `modifiedBy` always `@UI.Hidden`    |
 | Presentation variant | `@UI.PresentationVariant` with `SortOrder` and `Visualizations: ['@UI.LineItem']` |
 | Search               | **None** — departure, see below                                                   |
-| Personalization      | **Off** — departure                                                               |
+| Personalization      | ~~**Off** — departure~~ **On** — sort, filter and columns; virtual columns restricted (D-285) |
 | Variant management   | **Off** — departure                                                               |
+| Create / Delete      | **None** on any table, hidden by annotation (D-285)                               |
 | Filter bar           | **None**, and no `@UI.SelectionFields` — there is no ListReport (§4.4)            |
 
-**Three deliberate departures from `Financial Planner`'s DS-001 §9.1.1**, which mandates search,
+~~**Three**~~ **Two deliberate departures (D-285) from `Financial Planner`'s DS-001 §9.1.1** — search and variant management. _The reasoning below was written for three:_, which mandates search,
 personalization and variant management on all tables. Reason: SPEC-04 BR-31 and SPEC-07 BR-33 rule
 filters and sorting out of slice 1, and the day-one volumes are the ones SPEC-03 BR-30 fixes — tens of rows, not hundreds — and a
 personalization dialog over a register that small tests nothing, which is D-22's own principle. **Financial Planner's DS-001 is that module's design system, not a shared
@@ -445,7 +453,7 @@ an unreachable enum value is specification without a test.
 
 | Value              | Ruling                                                                                                                                                                                                                                                          |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Milestone.status` | **No semantic role — nothing renders it as a status.** SPEC-07 BR-17 gives RPT-003's chain header no derived status, and SPEC-04 BR-03 and SPEC-05 BR-06 both exclude it as an input. A role for a value nothing renders is specification without a test        |
+| `Milestone.status` | ~~**No semantic role — nothing renders it as a status.**~~ **Amended (D-288): the Stories table renders it, with Task status's mapping** — `done` Success, `inProgress` Information, `backlog` None. The chain header still renders none (SPEC-07 BR-17). Flagged for Sandro. _As written:_ SPEC-07 BR-17 gives RPT-003's chain header no derived status, and SPEC-04 BR-03 and SPEC-05 BR-06 both exclude it as an input. A role for a value nothing renders is specification without a test        |
 | `fricewType`       | **No semantic role — it is a category, not a state.** Its six values (`Interface`, `Conversion`, `Enhancement`, `Form`, `Report`, `Workflow`; D-09, D-60) carry no better-or-worse ordering, so colouring them would assert a judgment the domain does not make |
 
 ### 9.2 The collision check this ruling had to pass
@@ -470,34 +478,38 @@ table has no row for a health band or a defect severity.
 
 ## 10. Status Indicators (D-149)
 
-`ObjectStatus` for states; `NumericContent` inside `GenericTile` for the gate tile's counts.
+~~`ObjectStatus` for states; `NumericContent` inside `GenericTile` for the gate tile's counts.~~ **Amended (D-283):** every state
+renders as a `Criticality`-carrying `DataPoint` (`macros:Field`) or `DataField` (`macros:Form`, `macros:Table`), with
+FE's own criticality icon. **A None state renders no icon.** Every per-value custom icon below is superseded; the
+state pairing is unchanged. The gate is a `macros:KPITag` whose `status` is bound (D-289).
 
-| Domain            | Value           | Component                         | State           | Icon                            |
-| ----------------- | --------------- | --------------------------------- | --------------- | ------------------------------- |
-| Health band       | Healthy         | `ObjectStatus`                    | Success         | `sap-icon://sys-enter-2`        |
-| Health band       | NeedsAttention  | `ObjectStatus`                    | Warning         | `sap-icon://alert`              |
-| Health band       | Struggling      | `ObjectStatus`                    | Error           | `sap-icon://error`              |
-| Task status       | Complete        | `ObjectStatus`                    | Success         | `sap-icon://accept`             |
-| Task status       | In Progress     | `ObjectStatus`                    | Information     | `sap-icon://process`            |
-| Task status       | Not Started     | `ObjectStatus`                    | None            | `sap-icon://pending`            |
-| Step kind         | Recommended     | `ObjectStatus`                    | Information     | `sap-icon://hint`               |
-| Step kind         | Conditional     | `ObjectStatus`                    | None            | — (as Required: once materialised it blocks like one) |
-| Defect severity   | Critical / High | `ObjectStatus`                    | Error           | `sap-icon://error`              |
-| Defect severity   | Medium / Low    | `ObjectStatus`                    | Warning         | `sap-icon://alert`              |
-| Defect status     | Open            | `ObjectStatus`                    | Information     | `sap-icon://status-in-process`  |
-| Defect status     | Closed          | `ObjectStatus`                    | None            | `sap-icon://decline`            |
-| Initiative status | Active          | `ObjectStatus`                    | Information     | `sap-icon://play`               |
-| Initiative status | Complete        | `ObjectStatus`                    | Success         | `sap-icon://accept`             |
-| Gate tile         | passed / failed | `NumericContent` in `GenericTile` | Success / Error | —                               |
-| Activity actor    | human           | `ObjectStatus`                    | Information     | `sap-icon://person-placeholder` |
-| Activity actor    | machine         | `ObjectStatus`                    | None            | `sap-icon://machine` (D-281; ~~`robot`~~, absent from 1.136.16) |
+| Domain            | Value           | Criticality | Icon |
+| ----------------- | --------------- | ----------- | ---- |
+| Health band       | Healthy         | 3 Success     | FE's · ~~`sys-enter-2`~~ |
+| Health band       | NeedsAttention  | 2 Warning     | FE's · ~~`alert`~~ |
+| Health band       | Struggling      | 1 Error       | FE's · ~~`error`~~ |
+| Task status       | Complete        | 3 Success     | FE's · ~~`accept`~~ |
+| Task status       | In Progress     | 5 Information | FE's · ~~`process`~~ |
+| Task status       | Not Started     | 0 None        | **none** · ~~`pending`~~ |
+| Step kind         | Recommended     | 5 Information | FE's · ~~`hint`~~ |
+| Step kind         | Required, Conditional | 0 None  | **none** |
+| Defect severity   | Critical / High | 1 Error       | FE's · ~~`error`~~ |
+| Defect severity   | Medium / Low    | 2 Warning     | FE's · ~~`alert`~~ |
+| Defect status     | Open            | 5 Information | FE's · ~~`status-in-process`~~ (D-281) |
+| Defect status     | Closed          | 0 None        | **none** · ~~`decline`~~ |
+| Initiative status | Active          | 5 Information | FE's · ~~`play`~~ |
+| Initiative status | Complete        | 3 Success     | FE's · ~~`accept`~~ |
+| Milestone status  | Done / In Progress / Backlog | 3 / 5 / 0 | FE's / FE's / none (D-288) |
+| Gate              | failed = 0 / failed > 0 | KPITag `status` Success / Error | KPITag's (D-289) |
+| Activity actor    | human           | 5 Information | FE's · ~~`person-placeholder`~~ |
+| Activity actor    | machine (agent, system) | 0 None | **none** · ~~`machine`~~ (D-281) |
 
-Icon assignments may be refined during build. **The component-and-state pairing is the standard.**
+~~Icon assignments may be refined during build.~~ **The value-and-state pairing is the standard**; icons are FE's (D-283).
 
 **This module has no `ObjectNumber` row, and that is measured rather than omitted.** Financial
 Planner's DS-001 §8 uses `ObjectNumber` for amounts carrying semantic meaning — budget figures,
 profitability. Project Tracker renders no such amount: its numeric values are test counts and
-coverage percentages inside the gate tile, which `NumericContent` already carries.
+coverage percentages inside the gate, which ~~`NumericContent`~~ the `macros:KPITag` and its `FieldGroup` carry (D-289).
 
 ---
 
@@ -526,8 +538,8 @@ stated "none" reads as a ruling. Both deferring spec sentences are discharged by
 
 ## 12. Empty, Loading & Error States (D-151)
 
-**One `project_view` call feeds the whole page**, so the page has exactly **one** loading state and
-**one** read-failure state — not four. That follows directly from SPEC-04 BR-32, SPEC-05 BR-30 and
+~~**One `project_view` call feeds the whole page**~~ **Amended (D-284): one `ProjectView` context read feeds the header and next action, and each `macros:Table` issues its own list read.** The page has exactly **one** loading state and
+**one** read-failure state for the context read; each table carries FE's own busy and message handling, which is framework and not styled here. _As written:_ — not four. That follows directly from SPEC-04 BR-32, SPEC-05 BR-30 and
 SPEC-07 BR-01 all naming a single call, and it makes per-section busy states wrong rather than
 merely unnecessary.
 
@@ -540,7 +552,7 @@ merely unnecessary.
 | RPT-001 §2 — `currentFocus` null            | Section empty state rather than a blank. **The day-one case**                                                   | SPEC-05 BR-22 |
 | RPT-001 §4 — no `TestRun` at all            | Section empty state rather than a zeroed tile                                                                   | SPEC-05 BR-26 |
 | RPT-002 §3 — recently completed             | **Renders zero rows on day one**, filling from the first `complete_stage` after cutover. Not an error state     | SPEC-04 BR-29 |
-| RPT-003 — Milestone with zero Tasks         | Empty state stating the chain was **never recorded** — not skipped stages, not pending work                     | SPEC-07 BR-14 |
+| RPT-003 — Milestone with zero Tasks         | Empty state stating the chain was **never recorded** — not skipped stages, not pending work; a `sap.m.MessageStrip` visible when `taskCount` is 0 (D-289) | SPEC-07 BR-14 |
 | RPT-003 — Conditional step not materialised | **Nothing at all.** No row exists; the chain is simply shorter and nothing marks a skip                         | SPEC-07 BR-10 |
 | RPT-004 — all three registers               | **No empty state, because none is reachable**                                                                   | SPEC-07; D-89 |
 | Long write (FRM-001, FRM-002)               | Button `busy` state. No blocking `BusyDialog` — these are single-row writes                                     | D-151         |

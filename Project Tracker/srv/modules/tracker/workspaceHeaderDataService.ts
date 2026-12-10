@@ -28,7 +28,7 @@ export class WorkspaceHeaderDataService {
     workspaceId: string,
   ): Promise<CurrentInitiativeRow | undefined> {
     const rows = (await SELECT.from(ENTITIES.INITIATIVE)
-      .columns("ID", "name", "status_code")
+      .columns("ID", "name", "status_code", "statusCriticality")
       .where({
         workspace_ID: workspaceId,
         status_code: CODES.INITIATIVE_STATUS.ACTIVE,

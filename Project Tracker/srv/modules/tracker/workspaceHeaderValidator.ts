@@ -12,7 +12,8 @@ import type { CompletionFactsInput, NarrativeEntryInput } from "./types.js";
  */
 export class WorkspaceHeaderValidator {
   /**
-   * A narrative entry is one of the three human narrative kinds and has text.
+   * A narrative entry is one of the three human narrative kinds. Its text is
+   * checked by the parameter's @mandatory, not here.
    * @param req Request the errors accumulate on.
    * @param entry The kind and text submitted.
    */
@@ -22,14 +23,6 @@ export class WorkspaceHeaderValidator {
         code: HEADER_FORM.KEYS.KIND_NOT_PERMITTED,
         message: HEADER_FORM.KEYS.KIND_NOT_PERMITTED,
         target: "kind",
-        status: 400,
-      });
-    }
-    if (!entry.text?.trim()) {
-      req.error({
-        code: HEADER_FORM.KEYS.TEXT_REQUIRED,
-        message: HEADER_FORM.KEYS.TEXT_REQUIRED,
-        target: "text",
         status: 400,
       });
     }

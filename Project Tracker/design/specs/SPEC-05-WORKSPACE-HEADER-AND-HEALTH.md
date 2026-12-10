@@ -30,6 +30,10 @@ Architecture stage, 2026-08-06 (D-140, D-141).** ~~**Not Approved-for-build unti
 | 2026-11-04 | Sandro & Claude | **D-253:** at 27 seeded Defects a node carries one `openDefect` reason item per Open Defect, worst severity first then by ID; a header summarises them as a count per severity. §3's worked example re-baselined to D-021 … D-027. No BR changes — BR-15's shape already admits a multi-item reason. |
 | 2026-11-05 | Claude          | `/refresh-docs`: §2's "no DM-001 yet" annotated — DM-001 exists. |
 | 2026-11-07 | Sandro & Claude | `/functional-test` finding: **D-021 … D-027 are source-ledger identifiers the store does not keep** (a Defect's key is a UUID; CNV-003 loads no legacy ID). A reason item names a Defect by severity and title. Each expected result that reads "on D-021 … D-027" means those seven rows, read that way (D-253 amended). No BR or FUT changed. |
+| 2026-12-09 | Claude          | **Amended for `UI5-MACROS` ([SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md)), on Sandro's delegation.** BR-30 is replaced: RPT-001 renders from one `ProjectView` context read with no register `$expand` (D-284). FRM-001's `saveFocus` and `addNarrativeEntry` are rebound from `Workspaces` to `ProjectView`. All three writes are FE-generated action dialogs, so the hand-built dialog fragments go (D-287). Narrative `text` becomes `@mandatory`, so §5's `frm.activity.textRequired` is withdrawn. §3.2, §3.3 and FUT-011's step 2 are amended. Counts unchanged: 37 BRs, 14 FUTs. Status stays **Approved**. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. §3.3's health-reason navigation struck (D-289: plain text in `healthReasonsText`), and the superseded "two of its three actions open a small dialog" clause struck beside its D-287 amendment. No rule or FUT changed. |
+| 2026-12-09 | Claude          | **Sandro's ruling at `UI5-MACROS`'s review (D-293).** Saving an empty focus is allowed and means "clear the focus"; it is logged as one `focusChange` Activity. §3.3's field list and §5's row say so. No rule or FUT count changed. Status stays **Approved**. |
+| 2026-12-10 | Claude          | **Amended for `UI5-DIALOGS` ([SPEC-15](SPEC-15-CUSTOM-DIALOGS-RESTORED.md)), on Sandro's ruling of 2026-12-10 (D-297).** §3.3's Actions and Layout: Complete Initiative is a custom dialog again, showing BR-35's open-work warning before the write; Edit Focus and Add Narrative Entry stay FE-generated (D-287). BR-35, §5 and FUT-012 are unchanged — FUT-012 is still judged at OData. No rule or FUT count changed. Status stays **Approved**. |
 
 ---
 
@@ -212,8 +216,9 @@ Architecture stage's** (BR-29, D-21).
 | `currentFocus` is null | Section 2's empty state rather than a blank — the day-one case (BR-22) |
 | No TestRun at all      | Section 4's empty state rather than a zeroed tile (BR-26)              |
 
-RPT-001 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
-the same contract SPEC-04 BR-32 gives RPT-002 (BR-30).
+~~RPT-001 **renders from a single `project_view` call** (SPEC-01 BR-22) and issues no call of its own —
+the same contract SPEC-04 BR-32 gives RPT-002 (BR-30).~~ RPT-001 renders from the page's **one
+`ProjectView` context read**, which carries no register `$expand` (BR-30, D-284).
 
 ### 3.3 FRM-001 — Workspace Header Editor [Form]
 
@@ -221,7 +226,7 @@ the same contract SPEC-04 BR-32 gives RPT-002 (BR-30).
 
 | Field             | Type                                         | Required                         | Validation                                                                               |
 | ----------------- | -------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| Current Focus     | Text, multi-line                             | No — may be cleared back to null | Non-empty when supplied; clearing is a legal edit                                        |
+| Current Focus     | Text, multi-line                             | No — may be cleared back to null | Non-empty when supplied; clearing is a legal edit: an empty value clears the focus and is logged as one `focusChange` (D-293)                                        |
 | Initiative        | The Workspace's Active Initiative            | —                                | Read-only target of the transition                                                       |
 | Initiative status | Code list {Active, Complete}                 | Yes                              | Only Active → Complete is offered; nothing un-completes an Initiative in slice 1 (BR-31) |
 | Merge commit      | Text                                         | **Yes when status → Complete**   | Non-empty (BR-27)                                                                        |
@@ -232,7 +237,18 @@ the same contract SPEC-04 BR-32 gives RPT-002 (BR-30).
 #### Actions
 
 **Save Focus · Add Narrative Entry · Complete Initiative.** Three writes, three Activity rows, one
-each (BR-32).
+each (BR-32). ~~**Each is a bound action invoked through FE, in a parameter dialog FE generates (D-287).**~~
+**Amended (D-297):** Save Focus and Add Narrative Entry are bound actions invoked through FE, in a parameter dialog FE generates (D-287).
+`saveFocus(currentFocus)` and `addNarrativeEntry(kind, text)` are bound to **`ProjectView`**; ~~bound to
+`Workspaces` (D-271)~~. Each declares `@Common.SideEffects` for what it changes. **Edit focus** opens
+`saveFocus` pre-filled with the current value. `kind` is a fixed-value dropdown over a read-only
+projection of the three narrative kinds, and `text` is multi-line and `@mandatory`. `complete(mergeCommit, tag)`
+stays bound to `Initiatives`, invoked on the current Initiative, and its parameters stay non-mandatory
+so BR-27's keys still fire. ~~BR-35's warning arrives through FE's message handling after the write
+([SPEC-13](SPEC-13-MACROS-ONLY-PROJECT-VIEW.md) §3.2).~~ **Complete Initiative is a custom dialog**
+(`CompleteInitiativeDialog.fragment.xml`, D-297): it shows BR-35's open-work warning, naming each incomplete
+story from `currentInitiativeIncompleteStories`, **before** the write, and the post-write `warnings[]` entry is not
+shown a second time ([SPEC-15](SPEC-15-CUSTOM-DIALOGS-RESTORED.md) BR-08, BR-09).
 
 #### Layout, navigation, Fiori Elements vs freestyle
 
@@ -242,13 +258,16 @@ freestyle, how it is arranged, and what it navigates to are the **Information Ar
 System stages'** call and are not decided here (D-21).~~
 
 **All three are now answered and none of them here.** Layout and navigation were settled at
-Information Architecture — FRM-001 stays **inline on RPT-001** (D-139), and RPT-001's health reason
-items gain click navigation to RPT-003 when the target is a Milestone (D-137);
+Information Architecture — FRM-001 stays **inline on RPT-001** (D-139), and ~~RPT-001's health reason
+items gain click navigation to RPT-003 when the target is a Milestone (D-137)~~ **Amended (D-289):** reasons are plain text in `healthReasonsText`, with no link;
 [IA-001](../INFORMATION_ARCHITECTURE.md) §6 carries the map. Build technology was settled at Design
 System, 2026-08-06: **Fiori Elements FPM, with draft enablement OFF** (D-144). FRM-001's fields
-render as `sap.fe.macros.Field` inline in the page header, and two of its three actions open a small
+render as `sap.fe.macros.Field` inline in the page header, and ~~two of its three actions open a small
 dialog for fields the header does not display — a control choice inside D-139's inline ruling, not a
-change to it ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §8.2).
+change to it~~ ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) §8.2). ~~two of its three actions open a small
+dialog~~ **Amended (D-287):** ~~no dialog is hand-built. All three actions open FE's generated
+action-parameter dialog~~ **Amended (D-297):** Save Focus and Add Narrative Entry open FE's generated
+action-parameter dialog, and Complete Initiative opens a custom dialog; current focus renders read-only with an **Edit focus** button.
 
 #### Filters and sorting
 
@@ -324,7 +343,7 @@ exactly one instance each and CNV-002 already creates them.
 - **BR-26** A Workspace with no TestRun renders the tile's empty state.
 - **BR-28** No filters and no sorting controls (a header is not a list).
 - **BR-29** Every reason item identifies its target — `{workspace-slug}/{story-id}` for a Milestone, name for an Initiative (D-45). The interaction over it is the Information Architecture stage's (D-21).
-- **BR-30** RPT-001 renders from a single `project_view` call (SPEC-01 BR-22) and issues no call of its own.
+- **BR-30** ~~RPT-001 renders from a single `project_view` call (SPEC-01 BR-22) and issues no call of its own.~~ **Replaced (D-284):** RPT-001 renders from the page's one `ProjectView` context read, which carries no register or chain `$expand`. It issues no other call of its own. The `project_view` verb keeps SPEC-01 BR-22's single call.
 
 **Form — FRM-001**
 
@@ -343,12 +362,12 @@ exactly one instance each and CNV-002 already creates them.
 
 | Condition                                                                             | Response                                                  | i18n key                             |
 | ------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
-| FRM-001 sets an empty Current Focus                                                   | **Succeed** — clearing is legal                           | —                                    |
+| FRM-001 sets an empty Current Focus                                                   | **Succeed** — clearing is legal; the focus is cleared and one `focusChange` Activity is logged (BR-32, D-293)                           | —                                    |
 | FRM-001 completes an Initiative with no `mergeCommit`                                 | Reject 400                                                | `frm.initiative.mergeCommitRequired` |
 | FRM-001 completes an Initiative with no `tag`                                         | Reject 400                                                | `frm.initiative.tagRequired`         |
 | FRM-001 completes an Initiative holding Milestones with incomplete Tasks              | **Succeed**, `warnings[]` names each Milestone            | `frm.initiative.incompleteWork`      |
 | FRM-001 completes an Initiative already Complete                                      | Reject 409                                                | `frm.initiative.alreadyComplete`     |
-| FRM-001 submits a narrative entry with an empty text                                  | Reject 400                                                | `frm.activity.textRequired`          |
+| FRM-001 submits a narrative entry with an empty text                                  | Reject 400 — `text` is `@mandatory` (D-287); FE's dialog blocks OK first | ~~`frm.activity.textRequired`~~ — (CAP `ASSERT_MANDATORY`) |
 | FRM-001 submits a narrative entry with a kind outside the three human narrative kinds | Reject 400, naming the three it accepts                   | `frm.activity.kindNotPermitted`      |
 | RPT-001's underlying `project_view` fails                                             | SPEC-01's handling; RPT-001 adds no error path of its own | —                                    |
 
@@ -574,14 +593,14 @@ which is the page Sandro opens to answer that question.
 **Steps:**
 
 1. Read section 2.
-2. Call FRM-001's **Save Focus**.
+2. ~~Call FRM-001's **Save Focus**.~~ Press **Edit focus**. FE's generated `saveFocus` dialog opens pre-filled with the current focus (empty on day one, D-287). Enter text and press OK.
 3. Re-read section 2.
 4. Read the Activity log.
 
 **Expected Result:**
 
 - Step 1 renders the **empty state** (BR-22; SPEC-03 BR-08).
-- Step 3 carries the text and the change date (BR-21).
+- Step 3 carries the text and the change date, refreshed by the action's side effects with no reload (BR-21; SPEC-13 BR-28).
 - **Exactly one** Activity row of kind `focusChange`, actor **`sandro`** (BR-32, BR-33, BR-34).
 
 ### FUT-012: Completing an Initiative requires its git facts and warns about open work

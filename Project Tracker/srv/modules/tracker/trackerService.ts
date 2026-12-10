@@ -11,7 +11,9 @@ import {
 } from "../shared/constants.js";
 import { PayloadList } from "../shared/payloadList.js";
 
+import { CRITICALITY } from "./constants.js";
 import { MilestoneStatus } from "./milestoneStatus.js";
+import { ProjectViewMapper } from "./projectViewMapper.js";
 import { ProjectViewService } from "./projectViewService.js";
 import { TrackerDataService } from "./trackerDataService.js";
 import { TrackerMapper } from "./trackerMapper.js";
@@ -31,11 +33,8 @@ import type {
 } from "./types.js";
 
 /**
- * The handler-layer logic: the named 409s for an Initiative name unique in its
- * Workspace and a story ID unique across it (wider than the store's per-Initiative
- * constraint), the Defect and TestRun scope guards, the TestRun count-within-total
- * guard, the chain a story is given at
- * creation, and the status derivation filled on read because no verb may write it.
+ * The handler-layer rules every caller meets, verb or OData, and the
+ * derivations filled on read because no verb may write them.
  */
 export class TrackerService {
   private readonly data: TrackerDataService;
@@ -64,17 +63,30 @@ export class TrackerService {
   }
 
   /**
-   * Fills the derived status onto every Milestone row a read returned.
+   * Fills the derived status, its name, its colour and the chain's stage count onto
+   * every Milestone row a read returned. A chainless story counts zero, which
+   * is what shows the never-recorded notice.
    * @param rows The Milestone rows to annotate in place.
    */
   async applyMilestoneStatuses(rows: MilestoneRow[]): Promise<void> {
     if (rows.length === 0) return;
     const tasks = await this.data.readChainTasks(rows.map(row => row.ID));
     const byMilestone = TrackerMapper.groupTasksByMilestone(tasks);
+    const names = new Map(
+      (await this.data.readMilestoneStatusNames()).map(entry => [
+        entry.code,
+        entry.name,
+      ]),
+    );
     for (const row of rows) {
-      row.status = MilestoneStatus.deriveFromChain(
-        byMilestone.get(row.ID) ?? [],
+      const chain = byMilestone.get(row.ID) ?? [];
+      row.status = MilestoneStatus.deriveFromChain(chain);
+      row.statusText = names.get(row.status) ?? null;
+      row.statusCriticality = ProjectViewMapper.toCriticality(
+        CRITICALITY.MILESTONE_STATUS,
+        row.status,
       );
+      row.taskCount = chain.length;
     }
   }
 
@@ -94,6 +106,9 @@ export class TrackerService {
     await this.sections.applyProjectViewSections(rows);
     await this.header.applyHeaderSections(rows);
     await this.health.applyProjectViewHealth(rows);
+    for (const row of rows) {
+      Object.assign(row, ProjectViewMapper.toPresentationFields(row));
+    }
   }
 
   /**

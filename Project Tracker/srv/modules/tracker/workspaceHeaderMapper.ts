@@ -41,6 +41,7 @@ export class WorkspaceHeaderMapper {
       currentInitiativeID: current.ID,
       currentInitiativeName: current.name,
       currentInitiativeStatus: current.status_code,
+      currentInitiativeStatusCriticality: current.statusCriticality,
     };
   }
 

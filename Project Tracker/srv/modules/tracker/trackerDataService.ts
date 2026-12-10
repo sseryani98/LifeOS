@@ -2,6 +2,7 @@ import { ENTITIES } from "../shared/constants.js";
 
 import type {
   ChainTaskRow,
+  CodeNameRow,
   DefectPayload,
   InitiativePayload,
   LibraryStepRow,
@@ -193,5 +194,17 @@ export class TrackerDataService {
     return (await SELECT.from(ENTITIES.TASK)
       .columns("ID", "milestone_ID", "status_code", "kind_code as stepKind")
       .where({ milestone_ID: { in: milestoneIds } })) as ChainTaskRow[];
+  }
+
+  /**
+   * Loads the Milestone status code list. A story's status is derived on read
+   * and stored nowhere, so no association can reach its display name.
+   * @returns Every status code with its name.
+   */
+  async readMilestoneStatusNames(): Promise<CodeNameRow[]> {
+    return (await SELECT.from(ENTITIES.MILESTONE_STATUS).columns(
+      "code",
+      "name",
+    )) as CodeNameRow[];
   }
 }

@@ -227,7 +227,7 @@ describe("the workspace header form", () => {
       const footprintAfter = await readStoreFootprint();
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
-      expect(rejected.code).toBe(FRM_KEY.TEXT_REQUIRED);
+      expect(rejected.code).toBe(FRM_KEY.MANDATORY);
       expect(footprintAfter).toEqual(footprintBefore);
     });
     /** An entry against a workspace that does not exist must be a 404 that writes nothing, not an orphaned log row. */

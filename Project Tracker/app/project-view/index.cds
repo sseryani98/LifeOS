@@ -1,3 +1,10 @@
 using from './annotations/projectView';
 using from './annotations/taskQueueItems';
 using from './annotations/completedTaskItems';
+using from './annotations/milestones';
+using from './annotations/tasks';
+using from './annotations/subtasks';
+using from './annotations/defects';
+using from './annotations/decisions';
+using from './annotations/activities';
+using from './annotations/pageActions';

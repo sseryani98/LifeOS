@@ -7,8 +7,8 @@ twelve Approved**; `IA-001`, `DS-001`, `TH-001`, `DM-001`, `TS-001` and `TST-001
 `BP-001` **Approved**). **All five open items are closed; R1 is executed and R9's proxy
 residual is executed.** **Build is under way: `S-00 Module Bootstrap` and `SPEC-01 MCP Intent-Verb
 Layer` are both DONE (2026-08-16) — the module has a model, a service and eleven verbs — `SPEC-02`
-is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. `SPEC-07` is built, its Human Review closed 2026-12-09 (D-282), uncommitted; `UI5-MACROS` follows before the `PT-W2` boundary checkpoint (§8).** Decisions run **D-01 … D-282**.
-**Last updated:** 2026-12-09
+is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. `SPEC-07` is committed (`ee1de25`). `UI5-MACROS` (`SPEC-13`, Approved, D-283 … D-290; review rulings D-291 … D-294) is built, green and uncommitted, awaiting Sandro's review, before the `PT-W2` boundary checkpoint (§8). `UI5-CARVEOUTS` (`SPEC-14`, Draft, D-295 … D-296) is specified, not built, and follows `UI5-MACROS` in `PT-W2`. `UI5-DIALOGS` (`SPEC-15`, Draft, D-297 … D-300) is specified, not built, and follows `UI5-CARVEOUTS`.** Decisions run **D-01 … D-300**.
+**Last updated:** 2026-12-10
 **Purpose:** The continuity document. Anyone (or any fresh chat) picking up Project Tracker
 starts here. Read this, then `design/PROBLEM_STATEMENT_AND_VISION.md` (PSV-001),
 `design/BUSINESS_ARCHITECTURE.md` (BA-001) and `design/DECISIONS_LOG.md` for the full
@@ -22,16 +22,17 @@ Financial Planner is mid-sprint **W1-S3 — Transaction Processing**, with one s
 Backlog (`CNV-001` Historical backfill) and nothing In Progress. That gap is deliberate — it
 is the cutover window.
 
-**Build position (2026-12-09):** `PT-W1` is closed and its checkpoint passed. In `PT-W2`, `SPEC-04`,
-`SPEC-05` and `SPEC-06` are committed; `SPEC-07` is built and its Human Review closed 2026-12-09 (D-282),
-uncommitted. Next: `/commit-diff`, then `UI5-MACROS` (D-282), then the `PT-W2` boundary checkpoint.
+**Build position (2026-12-09):** `PT-W1` is closed and its checkpoint passed. In `PT-W2`, `SPEC-04`
+… `SPEC-07` are committed; `UI5-MACROS` (`SPEC-13`, D-282) is built, green and uncommitted, awaiting
+review. `UI5-CARVEOUTS` (`SPEC-14`, Approved 2026-12-10, D-295 … D-296) and `UI5-DIALOGS` (`SPEC-15`, Approved 2026-12-10, D-297 … D-300) are specified and not built. Next: Sandro's review, then `/commit-diff`, then
+`UI5-CARVEOUTS` once `SPEC-14` is approved, then `UI5-DIALOGS` once `SPEC-15` is approved, then the `PT-W2` boundary checkpoint.
 
 **Project Planning is complete, and with it the whole Plan + Design phase.**
 `design/BUILD_PLAN.md` (BP-001, **Approved**) settles the **4** distinct questions the design documents
 defer to this stage by name across **4** files — and, more usefully, resolves the **8 things three
 documents assigned to "the first build story"**, a story that did not exist. **A story is a spec**
-(D-198): **13 stories**, `S-00 Module Bootstrap` plus `SPEC-01` … `SPEC-12` (**14** since D-282 added `UI5-MACROS`, BP-001 v1.3), because `TST-001` §14.2
-attributes all 181 FUTs per spec and four specs carry FUTs spanning their objects. **Three sprints,
+(D-198): **13 stories**, `S-00 Module Bootstrap` plus `SPEC-01` … `SPEC-12` (**14** since D-282 added `UI5-MACROS`, BP-001 v1.3; **15** since `UI5-CARVEOUTS`, BP-001 v1.5; **16** since `UI5-DIALOGS`, BP-001 v1.6), because `TST-001` §14.2
+attributes all 181 FUTs (**189** since `SPEC-13`, D-290; **202** since `SPEC-14`, D-295; **211** since `SPEC-15`, D-297) per spec and four specs carry FUTs spanning their objects. **Three sprints,
 one per wave, with no branch, merge or tag of their own** — D-13 puts cutover before Financial
 Planner's `CNV-001`, so all three run inside its open `sprint/W1-S3` (D-202). Decisions run
 **D-01 … D-209**.
@@ -153,7 +154,7 @@ mechanism needs a construction step.
 | 10  | Tech Stack         | `/generate-tech-stack` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `TS-001` **Approved**; **the proxy executed**, the loader ruled, the credential homed, **R11 minted** (D-176 … D-185)                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | Test Strategy      | `/generate-test-strategy` → `doc-writer`            | Authored     | **Done** — 2026-08-15. `TST-001` **Approved**; **the harness question executed and the exemplar's belief reversed**; 181 FUTs classified (D-186 … D-197)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 12  | Project Planning   | `/generate-build-plan` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `BP-001` **Approved**; **13 stories, 3 sprints** (**14** with `UI5-MACROS`, D-282); story zero resolves the eight "first build story" items (D-198 … D-209)                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; `SPEC-07` built 2026-12-08 (D-279 … D-281), chain stages 2–5 run, **Human Review (stage 6) closed 2026-12-09 (D-282), uncommitted**, in sprint `PT-W2` (BP-001 §3, §6); then **`UI5-MACROS`** (D-282) rebuilds `project-view` macros-only before the `PT-W2` boundary checkpoint |
+| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16 (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; `SPEC-07` built 2026-12-08 (D-279 … D-281), chain stages 2–5 run, **Human Review (stage 6) closed 2026-12-09 (D-282)**, committed `ee1de25`, in sprint `PT-W2` (BP-001 §3, §6); **`UI5-MACROS`** (D-282, `SPEC-13`) rebuilt `project-view` macros-only — **built, green, uncommitted, awaiting review** — before the `PT-W2` boundary checkpoint |
 | 14  | **Rewire tooling** | `lintNoMarkdownState` + PreToolUse hook             | Not authored | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 15  | Cutover            | —                                                   | —            | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 16  | Back to FP         | —                                                   | —            | Blocked on cutover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -724,45 +725,45 @@ is a gap, not a contract break. **Severity: low.**
 
 **23. OPEN — The on-open warning names the condition, not the consequence.** FRM-002 strip: "Open work
 remains on an Active sprint". DS-001 §8.6 and SPEC-06 BR-26 require the consequence; the post-save
-message does name it, so the two disagree. **Severity: low.**
+message does name it, so the two disagree. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** survives — the on-open warning is now the page `MessageStrip` over `priorSprintOpenWorkText`, which lists the sprints and stories and names neither the condition nor the consequence (see item 52). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** the notice returns to the dialog when `UI5-DIALOGS` builds (D-299), so this item is about the dialog's notice again. Stays open; not designed by `SPEC-15`.
 
-**24. OPEN — Save has no `busy` state.** FRM-002: no `busy` binding in the fragment,
+**24. CLOSED 2026-12-09 — Save has no `busy` state.** FRM-002: no `busy` binding in the fragment,
 `model/SprintPlanningForm.ts` or the controller. DS-001 §12 "Long write (FRM-001, FRM-002)".
-**Severity: low.**
+**Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the fragment and `SprintPlanningForm.ts` are gone; Plan Sprint and Add Story are FE-generated action dialogs, whose busy handling is FE's. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** the fragment returns, and the closure now stands on `SPEC-15` BR-11 (Save `busy` during the write), which `UI5-DIALOGS` builds. Not reopened.
 
-**25. OPEN — Dialog fields are `sap.m` controls, not `sap.fe.macros.Field`.** FRM-002 uses `Input`,
+**25. CLOSED 2026-12-09 — Dialog fields are `sap.m` controls, not `sap.fe.macros.Field`.** FRM-002 uses `Input`,
 `Select` and `TextArea`; DS-001 §8.6 names `sap.fe.macros.Field`. If deliberate, amend DS-001 instead.
-**Severity: low.**
+**Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the dialog's fields are now generated by FE from the `planSprint` and `addStory` parameters. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** closed as **not a defect** under D-295: inside a dialog `sap.m` fields are allowed, and DS-001 §4, §8.2 and §8.6 now name them.
 
-**26. OPEN — The unset Ships UI state is conveyed by colour alone.** The checkbox shows only an orange
+**26. CLOSED 2026-12-09 — The unset Ships UI state is conveyed by colour alone.** The checkbox shows only an orange
 2px border (`sapMCbWarn`, `rgb(221,97,0)`, 3.4:1), no text, and row inputs carry no required marker.
 TH-001 §5.4's "nothing by colour alone" principle; DS-001 §8.6 (2026-12-08 amendment) now rules the
-cue. **Severity: low.**
+cue. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the `sapMCbWarn` checkbox is gone; Ships UI is a `@mandatory` empty Yes/No, and FE blocks OK on it with "Enter a value for …" (SPEC-13 §5), in text. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** the `sapMCbWarn` checkbox returns; the closure now stands on `SPEC-15` BR-13 (required marker, Warning state and tooltip). Not reopened.
 
 **27. OPEN — The value-state popup has a 12px radius.** Duplicate-ID popup (`sapMValueStateMessage`)
 computes `border-radius: 12px`; TH-001 §7 rules 0 on all containers. The inherited CSS sets none of
-the property it reads — owed upstream, TH-001 §7 and §13.2. **Severity: low.**
+the property it reads — owed upstream, TH-001 §7 and §13.2. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** kept — FE's generated dialogs still raise value-state popups (SPEC-13 §5's "Enter a value for …"); the radius is an upstream theme fix, not re-measured on the rebuilt page. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** stays open — the restored dialog's duplicate-ID popup is its subject again. Owed upstream as before.
 
-**28. OPEN (suggestion) — Refusals never name the row or field.** The empty-row refusal reads "Not saved:
+**28. CLOSED 2026-12-09 (suggestion) — Refusals never name the row or field.** The empty-row refusal reads "Not saved:
 The request could not be processed" (item 18's 500). Validate empty rows and missing required fields
 client-side, with row-level value states naming the field; DS-001 §8.6 now rules the treatment.
-**Severity: low.**
+**Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** FE blocks a missing mandatory parameter client-side and names the field, and a service refusal shows through FE's message handling; one story per write leaves no rows (D-286). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** the closure now stands on `SPEC-15` BR-10 and BR-14 (inline refusal naming the row and field). Not reopened.
 
-**29. OPEN (suggestion) — Every refusal and save opens a box titled "Warning".** `Messaging.showWarning`
+**29. CLOSED 2026-12-09 (suggestion) — Every refusal and save opens a box titled "Warning".** `Messaging.showWarning`
 is the dialog's only path, so a refusal reads as a warning. DS-001 §8.6 now rules refusals inline and
-a clean save as a toast. **Severity: low.**
+a clean save as a toast. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the dialog no longer calls `Messaging.showWarning`; refusals and warnings arrive through FE's message handling. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** the closure now stands on `SPEC-15` BR-10 and BR-12 (refusals inline; a clean save a toast). Not reopened.
 
 **30. OPEN (suggestion) — Plan mode prefills Sprint Name "Sprint" and Branch "sprint/Sprint".** Easy to
 save unchanged; the header then shows "Sprint" beside "Sprint One". In Add Story mode the target
-Select is labelled "Sprint" and lists "Sprint", which is ambiguous. **Severity: low.**
+Select is labelled "Sprint" and lists "Sprint", which is ambiguous. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** survives — `SprintPlanningMapper.toSuccessorName` still reduces a current name with no number to its first word (`Sprint One` → `Sprint`, branch `sprint/Sprint`). The Add Story target Select is gone: Add Story targets the current sprint (D-286). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** stays open — the client pre-fill returns (`SPEC-15` BR-17) and reduces `Sprint One` to `Sprint` the same way; the Add Story target `Select` labelled "Sprint" returns too.
 
 **31. OPEN (suggestion) — The title repeats the mode switch, and the open-work list has no caption.** "Plan
 Sprint" heads a "Plan Sprint | Add Story" switch; the on-open list of story refs and sprint names does
-not say what it lists. **Severity: low.**
+not say what it lists. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** the mode switch is gone (Plan Sprint and Add Story are two header buttons); the uncaptioned list survives in the page's prior-sprint `MessageStrip` (items 23, 52). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** stays open — the mode switch and the dialog's on-open list both return.
 
-**32. OPEN (suggestion) — Focus stays on the old segment after a mode switch.** The focus ring sits on
+**32. CLOSED 2026-12-09 (suggestion) — Focus stays on the old segment after a mode switch.** The focus ring sits on
 the previous segment while the new one is selected, and the selected segment is the paler one. Not
-measured numerically. **Severity: low.**
+measured numerically. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the segmented mode switch is gone; Plan Sprint and Add Story are two header buttons. **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** **reopens** when `UI5-DIALOGS` builds — the segmented mode switch returns. Not designed by `SPEC-15`.
 
 Found by `SPEC-07`'s `/functional-test` (18/18 FUTs pass; scratch Postgres `ft_spec_07_202612082312`
 plus five clones, all dropped) and `/ux-test` (standalone page, port 4006), 2026-12-08. Items 33–36
@@ -807,42 +808,118 @@ None with a decline icon — so severity no longer rests on text alone; 27/27 ro
 browser. ~~**Open has no row in DS-001 §9/§10**; it renders None with no icon until one is ruled.~~
 **Fix, 2026-12-09 (D-281):** Open renders Information with `sap-icon://status-in-process`.
 
-**39. OPEN — The story selector shows the raw slug, twice, with no label.** The Select and the panel
+**39. CLOSED 2026-12-09 — The story selector shows the raw slug, twice, with no label.** The Select and the panel
 header both read `financial-planner/CNV-001`; neither shows the story name. DS-001 §8.4 §1; the
-standard does not say slug or name, nor how the selector is labelled or sorted. **Severity: medium.**
+standard does not say slug or name, nor how the selector is labelled or sorted. **Severity: medium.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the story Select is gone; a Stories `macros:Table` headed "Stories" shows each story beside its description. The slug repeated in the chain header form is item 54.
 
 **40. OPEN — No table title carries a count.** Defects, Decisions, Activity and the chain's Tasks;
-DS-001 §8.7 rules `{Title} ({count})`. **Severity: medium.**
+DS-001 §8.7 rules `{Title} ({count})`. **Severity: medium.** **Rechecked 2026-12-09 (`UI5-MACROS`):** kept — the tables are now `macros:Table`s with a `header`; whether FE's title shows the row count DS-001 §8.7 asks for was not checked on the rebuilt page.
 
 **41. FIXED 2026-12-09 — Machine activity rows show no icon.** DS-001 §10 names `sap-icon://robot`, which UI5
 1.136.16's icon font lacks. Owed upstream in DS-001, as the session log records. **Severity: medium.**
 **Fix (D-281):** DS-001 §10 and the page use `sap-icon://machine`, confirmed in 1.136.16's icon registry.
 
 **42. OPEN — A fixed-width table can starve its one flexible column.** Item 37's cause; neither
-DS-001 §7.3 nor §8.7 has a rule for it. Standard gap, not a page defect. **Severity: low.**
+DS-001 §7.3 nor §8.7 has a rule for it. Standard gap, not a page defect. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** item 37's nested list is gone, but DS-001 §7.3 and §8.7 still have no column-width rule; it shows now as item 55's clipped Resolution cell and truncated Position header.
 
-**43. OPEN (suggestion) — Selector options are unsorted.** CNV-002, CNV-003, FRM-009 … with the default
-selection last. **Severity: low.**
+**43. CLOSED 2026-12-09 (suggestion) — Selector options are unsorted.** CNV-002, CNV-003, FRM-009 … with the default
+selection last. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** the Select is gone; the Stories table orders by sprint position, then position (D-288), and the user may sort it.
 
-**44. OPEN (suggestion) — Activity rows have no column labels.** "migration" appears twice (kind, then
-actor) with nothing saying which is which; DS-001 §8.5 gives the timeline no column set. **Severity: low.**
+**44. CLOSED 2026-12-09 (suggestion) — Activity rows have no column labels.** "migration" appears twice (kind, then
+actor) with nothing saying which is which; DS-001 §8.5 gives the timeline no column set. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** Activities is a `macros:Table` whose `LineItem` columns carry labels.
 
-**45. OPEN (suggestion) — Casing and weight are uneven.** "Chain Never Recorded" is Title Case beside
+**45. CLOSED 2026-12-09 (suggestion) — Casing and weight are uneven.** "Chain Never Recorded" is Title Case beside
 sentence-case labels; the Defect `Description` expander header is heavier than the title above it;
-the Position header sits left over a number column. **Severity: low.**
+the Position header sits left over a number column. **Severity: low.** **Moot 2026-12-09 — removed by UI5-MACROS (D-282):** "Chain never recorded" is now a sentence-case `MessageStrip`, the Defect `Description` expander is a `@UI.MultiLineText` column, and FE aligns the Position column by its type.
 
 **46. OPEN (suggestion) — Migrated text shows raw markdown.** `**Deferred…**` and backticks render
-literally in Decisions, Resolution and Title. A rendering or data decision. **Severity: low.**
+literally in Decisions, Resolution and Title. A rendering or data decision. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** survives — the migrated text renders verbatim in the `macros:Table` register cells.
 
 **47. OPEN (suggestion) — The standalone page logs 15 console errors.** `Component-preload.js` and
 `i18n_en*.properties` 404s, plus two `[FUTURE FATAL] PropertyInfo` notices on the older task tables.
-Nothing reaches the screen. **Severity: low.**
+Nothing reaches the screen. **Severity: low.** **Rechecked 2026-12-09 (`UI5-MACROS`):** survives — the `[FUTURE FATAL] PropertyInfo` notices now log once per macro table (item 55's 8); the standalone 404s were not re-checked.
 
 **48. OPEN — `sap.m.Panel` renders a 12px radius inside the shell.** The chain header Panel and the
 Registers' expandable Panels read `--sapGroup_BorderCornerRadius` (`.75rem`), which the inherited
 CSS does not set. TH-001 §7 rules 0 on all containers and wrongly says
 `--sapElement_BorderCornerRadius` reaches `sap.m.Panel`. Owed upstream in Financial Planner's
-`theme-overrides.css`, with TH-001 §7 corrected. Found by the second UX run. **Severity: medium.**
+`theme-overrides.css`, with TH-001 §7 corrected. Found by the second UX run. **Severity: medium.** **Rechecked 2026-12-09 (`UI5-MACROS`):** kept — the page has no `sap.m.Panel` now (the chain header is a `macros:Form`, the registers are subsections), but the `theme-overrides.css` fix and the TH-001 §7 correction are still owed upstream.
+
+Found by `UI5-MACROS`'s `/functional-test` (7/7 `SPEC-13` FUTs pass, throwaway Postgres) and
+`/ux-test`, 2026-12-09. Items 49–51 and 56 are functional, 52–55 are UX, and 57 carries the two
+review consensus points not applied. No High finding is open.
+
+**49. OPEN — Complete Sprint's open-work warning sits over a stale page (SPEC-13 BR-28, D-287).** The
+"completed with open work" warning dialog shows before the page refreshes; the header and the
+prior-sprint strip update only once it is dismissed. `app/project-view/webapp/controller/ProjectView.controller.ts`.
+**Fix:** refresh before showing the warning. **Severity: low.** Found 2026-12-09 (`UI5-MACROS`). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** moot once `UI5-DIALOGS` ships — the warning moves into the dialog before the write and the post-write warning is not shown (`SPEC-15` BR-08, BR-09). Close at that build.
+
+**50. OPEN — Plan Sprint's default name can already be taken.** ~~needs Sandro — Plan Sprint's defaults are wrong at the edges. With no Active sprint
+they return name "" and branch `sprint/`; the branch is not re-derived when a name is typed; and
+`planSprint` accepts `sprint/`.~~ **Ruled 2026-12-09 (D-293):** that no-sprint default is intended — the
+user types the name (SPEC-06 BR-28). **Still open:** with a newer Completed sprint (W1-S3 Active, W1-S4 Complete) the
+default name is the taken `W1-S4`, so OK answers 409 `verb.initiative.duplicate`.
+`srv/modules/tracker/sprintPlanningMapper.ts`, `sprintPlanningService.ts`. ~~The no-sprint default is
+documented behaviour in the mapper and the specs are silent, so the fix is a ruling first.~~
+**Severity: low.** Found 2026-12-09 (`UI5-MACROS`). **Rechecked 2026-12-10 (`UI5-DIALOGS`, D-300):** stays open — the server default function is removed and the client pre-fill (`SPEC-15` BR-17) increments the current sprint's name the same way, so a newer Completed sprint's name can still be offered.
+
+**51. OPEN — `addStory` on a completed sprint names an empty choice list.** It answers 400
+`frm.story.initiativeNotActive` with "Choose one of: ." `srv/_i18n/messages.properties`. The UI never
+reaches it. **Fix:** a message that does not promise a list when there is none. **Severity: low.**
+Found 2026-12-09 (`UI5-MACROS`).
+
+**52. OPEN — Header Health shows a raw code and repeats its reason (DS-001 §8.1, §10).** Health reads
+"NeedsAttention"; the reason reads twice, once prefixed with the sprint name and truncated to "Show
+More"; a warning-coloured `MessageStrip` shows only the sprint/story name. DS-001 §10 gives no display
+text for the health values — a gap in the standard. `app/project-view/webapp/view/ProjectView.view.xml`,
+`srv/modules/tracker` (`healthReasonsText`). **Severity: medium.** Found 2026-12-09 (`UI5-MACROS`).
+
+**53. OPEN — At 600px the header pushes Next Action below the fold (DS-001 §7.2).** The header takes
+about 700 of 900px; §7.2 rules the next action must not need scrolling. `ProjectView.view.xml`.
+**Fix (suggested):** the gate fields as one compact block. **Severity: medium.** Found 2026-12-09
+(`UI5-MACROS`).
+
+**54. OPEN (suggestion) — Wording.** FE-generated dialogs are titled "Action Parameter" — the comment
+at `app/project-view/annotations/pageActions.cds:57` claims FE titles them from the labels, which is
+false. Raw slugs show as values (Stage / Blocked By `sprint-build`, Driver `/build`). The "Next Action
+…" and "Gate …" label prefixes repeat. The gate KPITag reads "Failed 0" in green. The Stories detail
+form repeats the row. Activities shows both Actor and Actor Kind. Recently Completed shows FE's stock
+no-data text. **Severity: low.** Found 2026-12-09 (`UI5-MACROS`).
+
+**55. OPEN — Table layout and notes.** The Defects Resolution cell clips its top line; the Stages
+"Position" header truncates; 8 "[FUTURE FATAL] PropertyInfo validation is disabled" console notices
+log, one per macro table; the header briefly shows empty-state text before the first read. The page
+was reviewed standalone on stock Horizon, so TH-001's shell contract is unverified on it.
+**Severity: low.** Found 2026-12-09 (`UI5-MACROS`).
+
+**56. OPEN — ~~needs Sandro —~~ Spec gaps, ruled 2026-12-09; (a) and (c) still owed.** (a) ~~Whether Recently Completed's five-row cap applies before
+or after a user sort (SPEC-13 BR-10) is unspecified and untested.~~ **Ruled (D-294):** the five newest
+completions always; a user sort orders those five, and no sort reads newest first (SPEC-13 BR-10, SPEC-04
+BR-26). **Fixed 2026-12-09:** `ProjectViewService.applyCompletionDerivations` keeps the five newest and
+returns them in the reader's order; five integration tests in `queueAndChainTables.test.ts` pin it. (b) ~~`saveFocus` with an empty string
+returns 204 and writes a `focusChange` — a permitted clear or not?~~ **Closed (D-293):** a permitted
+clear, logged as a focus change (SPEC-05 §3.3, §5). (c) SPEC-13 FUT-007's Postgres
+Playwright e2e spec is not written: `test/e2e/` does not exist and `@playwright/test` is not installed
+(TST-001 §15.6 holds it "until the first E2E spec"). Wiring it needs a new root devDependency, a
+config and a throwaway-database launch script ~~— a decision~~. **Ruled (D-292): deferred to the sprint
+checkpoint**, where it lands with `@playwright/test` and the launch script; the manual Postgres run
+passed in the functional test. Open until then. **Severity: low.** Found 2026-12-09
+(`UI5-MACROS`).
+
+**57. CLOSED 2026-12-09 — ~~needs Sandro —~~ Two code-quality consensus points not applied, one contested.** (a) Making
+Defect `scope` / Decision `targetText` calculated columns instead of a second SELECT per read
+contradicts SPEC-13 BR-24 (handler-filled virtuals) and needs a spec amendment first. (b) "A
+column-less read is treated as a verb read" was disproved: the OData adapter always sends columns at
+`@sap/cds` 9.8.4, pinned by two tests in `test/integration/tracker/tests/registerTables.test.ts`.
+Contested, ~~awaiting a ruling~~: splitting `TrackerService` into write guards and a read-side class (the
+adversary called it over-engineering). **Severity: low.** Found 2026-12-09 (`UI5-MACROS` review).
+**Ruled 2026-12-09 (D-292):** both points stay unapplied — Defect `scope` and Decision `targetText`
+remain handler-filled virtuals (SPEC-13 BR-24 stands) — and the `TrackerService` split is declined.
+
+The same eight test findings (49–56) were first logged through `log_defect` on the `financial-planner`
+workspace (titles prefixed `UI5-MACROS:`) by mistake — D-207 makes this file the module's only record
+— and those store entries were closed 2026-12-09 through `resolve_defect` on Sandro's ruling, as
+logged in the wrong record.
 
 **58. OPEN — INT-002 workshop — Decisions move to the store; the markdown logs go (ruled by Sandro
 2026-12-10).** D-12 and `SPEC-12` BR-11 kept every `design/` decisions log as markdown, which with
@@ -889,6 +966,85 @@ add the four to `SPEC-08` §3, drop `research/` from the scan root. **Severity: 
 ---
 
 ## 8. Session log
+
+### 2026-12-10 — `UI5-DIALOGS` specified (SPEC-15), Draft
+
+- **Why:** D-295 ruled that the banned-control rule never covered dialogs. Sandro chose to restore the Sprint Planning and
+  Complete Initiative custom dialogs "Exactly as committed" at `ee1de25`, under "we should always strive for the correct
+  technical approach".
+- **Written:** `design/specs/SPEC-15-CUSTOM-DIALOGS-RESTORED.md` (**Draft**; header "Story: `UI5-DIALOGS`"; no FRICEW
+  object; 21 BRs, 8 FUTs: 5 Browser, 2 OData, 1 Script). **D-297** (restore both dialogs; D-286 and D-287's `complete`
+  ruling reversed; D-291 items 1–4 and 10 superseded), **D-298** (`Workspaces.planSprint` with `stories`; explicit
+  side-effects refresh), **D-299** (notice in the dialog; page strip and `priorSprintOpenWorkText` go), **D-300** (DS-001
+  §8.2/§8.6 met, D-278 rows included) logged; D-286, D-287, D-290, D-291 and D-293 annotated.
+- **Amended:** `SPEC-06` restored in place to its `ee1de25` text (FUT-012 un-retired: 15 FUTs, 31 BRs); `SPEC-05` §3.3;
+  `SPEC-13` (opposing rows marked superseded); DS-001 §3, §4, §8.2, §8.6; IA-001 §2, §3, §6.4 (disclosures 4); DM-001 v1.8;
+  TST-001 v1.7 and BP-001 v1.6 (16 stories, `PT-W2` 7, **211** FUTs, **436** rules); §7 items 23–32, 49, 50 annotated.
+- **Not built.** Code and tests change at build.
+- **Next:** Sandro approves `SPEC-15`, then `/build Project Tracker/UI5-DIALOGS` after `UI5-CARVEOUTS`.
+
+### 2026-12-10 — `UI5-CARVEOUTS` specified (SPEC-14), Draft
+
+- **Why:** Sandro corrected D-282 on 2026-12-10. The ban covers pages, custom dialogs are fine, and he asked for a
+  human-approved way to break the banned-control rule, for that linter only.
+- **Written:** `design/specs/SPEC-14-BANNED-CONTROL-CARVE-OUTS.md` (**Draft**; header "Story: `UI5-CARVEOUTS`"; no
+  FRICEW object; 12 BRs, 13 FUTs, all Script). **D-295** (dialog and custom-column carve-outs, amends D-282) and
+  **D-296** (a per-module approvals register guarded by a `PreToolUse` hook; ships empty) logged.
+- **Amended:** BP-001 v1.5 (§2, §3, §6, §8.3, §9: 15 stories, `PT-W2` 6, **202** FUTs, **415** rules); TST-001 v1.6
+  (§2, §14: script 73).
+- **Not built.** `CODING_STANDARDS.md`, the root `CLAUDE.md`, the linter, the installer and the tests change at build
+  (SPEC-14 BR-11).
+- **Next:** Sandro approves `SPEC-14`, then `/build Project Tracker/UI5-CARVEOUTS` after `UI5-MACROS` is committed.
+
+### 2026-12-09 — `UI5-MACROS` built — awaiting review
+
+- **Built** through the build workflow, with two test disputes upheld: CAP wraps several `@mandatory`
+  failures as `MULTIPLE_ERRORS`, so two sprintPlanning tests now assert that every detail is
+  `ASSERT_MANDATORY`; and the OPA5 journey was rewritten after the page rendered.
+- **Gate green:** `tsc`; lint (25 linters, `lint:banned-controls` included, 0 findings); Jest 65 suites /
+  726 tests; UI5 unit 56 and journey 18, with `app/**` at 100% lines / 94.44% branches; `cds build`.
+- **Functional test:** 7/7 `SPEC-13` FUTs pass on throwaway Postgres. **UX test:** no High.
+- **Reviews:** code-quality 14 of 16 consensus points applied; test-quality 10 of 11 applied (FUT-007's
+  e2e spec deferred).
+- **Database:** the local `project_tracker` database was redeployed (`cds deploy`, views only).
+- **Defects:** §7 items 49–57.
+- **Ruled by Sandro 2026-12-09 (D-291 … D-294):** §6's ten flagged changes accepted; the two
+  code-quality points stay unapplied and FUT-007's e2e spec waits for the sprint checkpoint; Plan
+  Sprint's no-sprint default and the empty focus are intended; Recently Completed holds the five newest
+  in any sort (fixed the same day, Jest now 731 tests). §7 items 23–32 and 37–48 re-checked against the rebuilt page:
+  ten closed as moot.
+- **Nothing committed.**
+- **Next:** Sandro's review — `SPEC-13` §6's ten flagged rulings (D-283 … D-290) — then `/commit-diff`.
+
+### 2026-12-09 — `UI5-MACROS` specified (SPEC-13)
+
+- **Why:** `/build Project Tracker/UI5-MACROS` stopped at its brief. The story had no spec, so it had no rules or FUTs.
+  The design study and a spike on the live page (SQLite journey profile, SAPUI5 1.136.16, `@sap/cds`
+  9.8.4) came first. The orchestrator then ruled on Sandro's standing delegation ("if /build needs a
+  design decision, make it yourself").
+- **Written:** `design/specs/SPEC-13-MACROS-ONLY-PROJECT-VIEW.md` (**Approved** under the delegation; header "Story: `UI5-MACROS`"; no
+  FRICEW object; a delta over `SPEC-04` … `SPEC-07`; 33 BRs, 7 FUTs). **D-283 … D-290** logged.
+- **D-282 corrected twice.** `macros:Status` does not exist at 1.136.16 (it arrives in 1.143), so statuses are
+  Criticality DataPoints and DataFields (D-283). A `macros:Table` always issues its own read, so the page reads one
+  `ProjectView` context plus one list per table, in the server's default order (D-284).
+- **Rulings:**
+  - Every table keeps FE's sort, filter and personalization, with no Create or Delete (D-285).
+  - A sprint is born with its first story: `ProjectView.planSprint` takes one story, and each later story is `addStory` (D-286).
+  - FRM-001's three writes are FE-generated action dialogs (D-287).
+  - RPT-003 gets a Stories table over a new `stories` navigation, a header form, and separate Tasks and Subtasks tables (D-288).
+  - Client-computed cells become handler virtuals (D-289).
+  - Tiers are set and the model layer shrinks (D-290).
+- **Amended:** `SPEC-04` (BR-31, BR-32, FUT-011, new FUT-017); `SPEC-05` (BR-30, §3.3, §5, FUT-011);
+  `SPEC-06` (BR-02/03/12/16/18/22/26/27/28/31; BR-29 and BR-30 struck; FUT-012 retired); `SPEC-07`
+  (BR-01/08/20/29/30/33, FUT-001/007/010/013/014, new FUT-019); DS-001 §2/§3/§8/§9.1/§10/§12; IA-001 §6.2/§6.4;
+  TST-001 §2/§14 (**189** FUTs, **403** rules); BP-001 §2/§3/§8.3/§9; `research/README.md` R14 (`@sapui5/types`
+  1.150.0 against a 1.136.16 runtime).
+- **Flagged for Sandro** (SPEC-13 §6), all reversible at Human Review:
+  - (1) multi-story atomic planning, (2) story reorder, (3) `shipsUi` pre-ticked by type and (4) the live duplicate-ID check
+    are gone from the UI. They stay on the `plan_sprint` verb where applicable.
+  - (5) Health reasons and (6) the Defect Scope cell are no longer links.
+  - Milestone status now renders in the Stories table. The Activity label reads Human/Agent/System. `payload` previews about three lines. Complete's warning comes after the write.
+- **Next:** the orchestrator flips `SPEC-13` to Approved under the delegation, then `/build Project Tracker/UI5-MACROS`. **Done 2026-12-09** — see the entry above.
 
 ### 2026-12-09 — `SPEC-07` Human Review: UI5 is macros and annotations only (D-282)
 

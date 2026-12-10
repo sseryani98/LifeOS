@@ -36,6 +36,12 @@ export interface MilestonePayload {
   createdDone?: boolean;
 }
 
+/** One code-list entry: the code a row stores and the name it displays. */
+export interface CodeNameRow {
+  code: string;
+  name: string;
+}
+
 /** A methodology library step, as chain instantiation reads it. */
 export interface LibraryStepRow {
   code: string;
@@ -71,6 +77,9 @@ export interface SubtaskInsertRow {
 export interface MilestoneRow {
   ID: string;
   status?: string | null;
+  statusText?: string | null;
+  statusCriticality?: number | null;
+  taskCount?: number;
   health?: string | null;
 }
 
@@ -113,6 +122,7 @@ export interface StageFactRow extends StageFacts {
   milestone_ID: string;
   requiresHuman: boolean;
   completedAt: string | null;
+  statusName: string;
   stepName: string;
   stepDescription: string;
   driver: string;
@@ -121,6 +131,8 @@ export interface StageFactRow extends StageFacts {
   initiativePosition: number;
   workspaceId: string;
   workspaceSlug: string;
+  statusCriticality: number;
+  kindCriticality: number;
 }
 
 /** One story's chain as the project-view sections rank it. */
@@ -135,9 +147,12 @@ export interface NextActionFields {
   nextActionLabel: string;
   nextActionDescription: string;
   nextActionKind: string;
+  nextActionKindCriticality: number;
   nextActionDriver: string;
   nextActionRequiresHuman: boolean;
   nextActionStatus: string;
+  nextActionStatusText: string;
+  nextActionStatusCriticality: number;
   nextActionTier: number;
 }
 
@@ -145,33 +160,7 @@ export interface NextActionFields {
 export interface ProjectViewRow {
   ID?: string;
   taskQueue?: QueueItemRow[];
-  defects?: RegisterDefectRow[];
-  decisions?: RegisterDecisionRow[];
-  activities?: RegisterActivityRow[];
   recentCompletions?: CompletedItemList;
-  [element: string]: unknown;
-}
-
-/** An expanded Defect register row, with the columns its order reads. */
-export interface RegisterDefectRow {
-  ID: string;
-  number?: number;
-  status_code?: string;
-  severity_code?: string;
-  [element: string]: unknown;
-}
-
-/** An expanded Decision register row, with the columns its order reads. */
-export interface RegisterDecisionRow {
-  ID: string;
-  decidedAt?: string;
-  [element: string]: unknown;
-}
-
-/** An expanded Activity timeline row, with the columns its order reads. */
-export interface RegisterActivityRow {
-  ID: string;
-  occurredAt?: string;
   [element: string]: unknown;
 }
 
@@ -210,6 +199,7 @@ export interface SectionQuery {
   SELECT?: {
     limit?: { rows?: { val?: number }; offset?: { val?: number } };
     columns?: { func?: string; as?: string }[];
+    orderBy?: { implicit?: boolean }[];
   };
 }
 
@@ -332,6 +322,7 @@ export interface CurrentInitiativeRow {
   ID: string;
   name: string;
   status_code: string;
+  statusCriticality: number;
 }
 
 /** The latest run in a workspace, with the sprint it describes resolved. */
@@ -399,11 +390,16 @@ export interface SprintStoryInput {
 }
 
 /** The sprint facts and story rows Plan Sprint sends. */
-export interface SprintPlanInput {
+export interface SprintPlanInput extends SprintStoryInput {
   name?: string | null;
   goal?: string | null;
   branch?: string | null;
-  stories?: SprintStoryInput[] | null;
+}
+
+/** What Plan Sprint's dialog opens with: the next sprint's name and its branch. */
+export interface PlanSprintDefaults {
+  name: string;
+  branch: string;
 }
 
 /** One story of an Active sprint still holding a stage that is not Complete. */
@@ -424,4 +420,36 @@ export interface StoryTargetRow {
   status_code: string;
   workspaceId: string;
   slug: string;
+}
+
+/** The links a register row's scope or target cell is composed from. */
+export interface RegisterLinkRow {
+  ID: string;
+  number?: number | null;
+  rationale?: string | null;
+  storyId: string | null;
+  initiativeName: string | null;
+  workspaceSlug: string;
+}
+
+/** A Defect as its table reads it: the text cells filled after the read. */
+export interface DefectCellRow {
+  ID: string;
+  numberText?: string | null;
+  scope?: string | null;
+}
+
+/** A Decision as its table reads it: the text cells filled after the read. */
+export interface DecisionCellRow {
+  ID: string;
+  rationaleText?: string | null;
+  targetText?: string | null;
+}
+
+/** The view's colours and composed text cells, derived from what the read filled. */
+export interface ProjectViewPresentation {
+  healthCriticality: number | null;
+  gateCriticality: number | null;
+  healthReasonsText: string | null;
+  priorSprintOpenWorkText: string | null;
 }

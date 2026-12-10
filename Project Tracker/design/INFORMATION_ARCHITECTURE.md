@@ -15,6 +15,9 @@
 | 2026-08-06 | Sandro & Claude | **Status → Approved.** No amendment. The IA session ended without asking for approval, which was the one thing it left owed; Sandro approved it at the opening of the Design System stage. §5's deferral of build technology to stage 7 is discharged the same day by **D-144** — Fiori Elements FPM, drafts off — so this document's only forward-looking ruling now has its answer. |
 | 2026-11-05 | Claude          | `/refresh-docs`: Financial Planner shell measurements re-cited (`index.html` lines, 7 resource roots, `NAV_CONFIG` now in `shell/constants.ts`, `App.controller.ts:109-143`). |
 | 2026-12-09 | Claude          | `/refresh-docs` after SPEC-07: four `SPEC-07` line citations re-pointed (`:107-109`, BR-20, BR-05/BR-05a, Activity `target`). |
+| 2026-12-09 | Claude          | **Amended for `UI5-MACROS` ([SPEC-13](specs/SPEC-13-MACROS-ONLY-PROJECT-VIEW.md)), on Sandro's delegation (D-286, D-288, D-289).** §6.2 loses two links: the health reason item and the Defect Scope cell are plain text, and both losses are flagged for Sandro. The story selector becomes a Stories table row press. §6.4 drops reorder, and expansion becomes the multi-line column's Show More. Links 8 → **6**, disclosures 4 → **3**. |
+| 2026-12-09 | Claude          | Refresh after the UI5-MACROS build: facts trued against the tree. §3's FRM-002 row: 7 fields, as `srv/tracker/actions.cds` declares for `planSprint` (`addStory`'s four are a subset); the Initiative is no longer chosen (D-286). |
+| 2026-12-10 | Claude          | **Amended for `UI5-DIALOGS` ([SPEC-15](specs/SPEC-15-CUSTOM-DIALOGS-RESTORED.md)), on Sandro's ruling of 2026-12-10 (D-297, D-299).** §2's disclosure count, §3's FRM-002 row (9 fields, the Initiative chosen in Add Story) and §6.4's on-open notice and reorderable-rows rows return to their `ee1de25` wording: disclosures 3 → **4**. §6.2's links stay as `UI5-MACROS` left them (6). |
 
 ---
 
@@ -28,9 +31,9 @@ any surface holds — that is the specs' — and it decides no colour, control o
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **UI-bearing objects**    | **6** — RPT-001…RPT-004, FRM-001, FRM-002. WFL-001 ships no UI                                                                                           |
 | **Routes**                | **1** (`project-view`) plus **1** optional `story` parameter (D-137)                                                                                     |
-| **In-page disclosure**    | **4** disclosures inventoried; RPT-003's story selector changes a section, not a page — no second route (D-137)                                          |
+| **In-page disclosure**    | **4** disclosures inventoried (~~3~~, D-286 reversed by D-297); RPT-003's story selector changes a section, not a page — no second route (D-137)                                          |
 | **Build technology**      | Deferred to **Design System (stage 7)**, deadline **before Data Model (stage 9)** — uniform across all **6** objects, with two named constraints (D-138) |
-| **Navigation links**      | **8** mapped — **5** carry `{workspace-slug}/{story-id}`, **1** carries the workspace slug, **2** carry none by ruling (D-137, D-139)                    |
+| **Navigation links**      | ~~**8** mapped — **5**~~ **6** mapped — **3** carry `{workspace-slug}/{story-id}`, **1** carries the workspace slug, **2** carry none by ruling (D-137, D-139; D-289) |
 | **Negative link rulings** | **2** — Initiative-targeted items are not links; the Decision list and Activity timeline carry no outbound links (D-137)                                 |
 | **Side-nav entries**      | **1**, in a **third** nav group added to the existing shell (D-143)                                                                                      |
 | **Landing**               | The project view, opened with no parameter set and RPT-003 defaulted per SPEC-07 BR-05 (D-137)                                                           |
@@ -168,14 +171,14 @@ that value.
 | ----------------------------------------- | ------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------- |
 | Shared shell side nav                     | Project view                          | Nav item click                                              | Workspace slug `financial-planner` (one Workspace, D-11)                           | SPEC-06 BR-06; SPEC-06 FUT-001 (`:313`) |
 | RPT-002 story row (any of its 3 sections) | RPT-003 (in-page)                     | Row click                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30 (`:224`, `:218`)      |
-| RPT-001 health reason item                | RPT-003 (in-page)                     | Item click — **only when the item's target is a Milestone** | `{workspace-slug}/{story-id}`                                                      | SPEC-05 BR-29 (`:326`, `:570`)      |
-| RPT-004 Defect row, Scope cell            | RPT-003 (in-page)                     | Cell click — **only when Scope resolves to a story**        | Scope = `{workspace-slug}/{story-id}`                                              | SPEC-07 BR-20 (`:242`)                  |
-| RPT-003 story selector                    | RPT-003 (in-page)                     | Selection                                                   | `{workspace-slug}/{story-id}`                                                      | SPEC-07 BR-05, BR-05a (`:223-224`)      |
+| ~~RPT-001 health reason item~~            | ~~RPT-003 (in-page)~~                 | ~~Item click — only when the item's target is a Milestone~~ **Dropped (D-289)** — plain text | ~~`{workspace-slug}/{story-id}`~~                                                  | SPEC-05 BR-29 (`:326`, `:570`)      |
+| ~~RPT-004 Defect row, Scope cell~~        | ~~RPT-003 (in-page)~~                 | ~~Cell click — only when Scope resolves to a story~~ **Dropped (D-289)** — plain text | ~~Scope = `{workspace-slug}/{story-id}`~~                                          | SPEC-07 BR-20 (`:242`)                  |
+| RPT-003 ~~story selector~~ Stories table row | RPT-003 (in-page)                  | ~~Selection~~ Row press (D-288)                             | `{workspace-slug}/{story-id}`                                                      | SPEC-07 BR-05, BR-05a (`:223-224`)      |
 | Project view                              | FRM-002 (dialog)                      | "Plan Sprint" / "Add Story" action                          | **None** — Workspace is read-only context inherited from the page                  | SPEC-06 BR-06 (`:167`)                  |
 | Project view (RPT-001)                    | FRM-001 (inline)                      | Inline edit, or any of the 3 actions                        | **None** — the target Initiative is read-only, "the Workspace's Active Initiative" | SPEC-05 (`:209`)                        |
 | External / bookmark                       | Project view with RPT-003 preselected | URL carrying the `story` parameter                          | `{workspace-slug}/{story-id}`                                                      | SPEC-04 BR-30                           |
 
-**8 links. 5 carry `{workspace-slug}/{story-id}`, 1 carries the workspace slug, and 2 carry no
+~~**8 links. 5 carry**~~ **6 links (D-289). 3 carry** `{workspace-slug}/{story-id}`, **1 carries the workspace slug, and 2 carry no
 addressing value** — because their target is fixed context the page already holds, not a record to
 address.
 
@@ -192,8 +195,8 @@ Stated rather than implied, so a build persona does not read a missing link as a
 
 | Disclosure                                   | Trigger        | Source                 |
 | -------------------------------------------- | -------------- | ---------------------- |
-| RPT-004 Activity `payload`                   | Row expansion  | SPEC-07 BR-29          |
-| RPT-004 Defect `description`                 | Row expansion  | SPEC-07 BR-20          |
+| RPT-004 Activity `payload`                   | ~~Row expansion~~ The multi-line cell's **Show More** (D-289) | SPEC-07 BR-29          |
+| RPT-004 Defect `description`                 | ~~Row expansion~~ The multi-line cell's **Show More** (D-289) | SPEC-07 BR-20          |
 | FRM-002's on-open notice                     | Dialog open    | SPEC-06 BR-31 (`:210`) |
 | FRM-002's reorderable story rows before save | Drag / reorder | SPEC-06 BR-29 (`:208`) |
 

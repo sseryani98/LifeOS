@@ -1,119 +1,52 @@
 /// <reference types="qunit" />
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
-import CoreMessaging from "sap/ui/core/Messaging";
-import Message from "sap/ui/core/message/Message";
-import MessageType from "sap/ui/core/message/MessageType";
 
 import {
-  ACTION_PATH,
-  ADDED_STORY,
-  HEADER_INPUT,
-  HEADER_ROW,
-  PAGE_READ_EXPAND,
-  PLANNING_ACTION_PATH,
-  PLANNING_FAILURE,
-  PLANNING_ID,
-  PLANNING_MESSAGE,
+  INITIATIVE_REREAD,
+  PAGE_READ_NAVIGATION,
+  PAGE_ROW,
   READ_FAILURE,
   READ_WINDOW,
   SERVICE_PATH,
-  SPRINT_PLAN,
+  SPRINT_BUILD_TASK,
+  STORY_ORDER,
+  STORY_ROW,
   WORKSPACE_ROW_PATH,
-  WRITE_FAILURE,
 } from "../data/constants";
-import { readExpandOptions, readExpandSelect } from "../support/expandReader";
-import { buildOperationHarness } from "../support/operationFakes";
-import { buildSprintStories } from "../support/sprintPlanningFakes";
 import {
-  buildFakeContext,
-  buildFakeODataModel,
-} from "../support/projectViewFakes";
-import type { OperationHarness } from "../support/types";
-
-/**
- * Builds the write harness over a header row holding the workspace and its current sprint.
- * @returns the harness
- */
-const buildHeaderHarness = (): OperationHarness =>
-  buildOperationHarness({
-    ID: HEADER_ROW.WORKSPACE_ID,
-    currentInitiativeID: HEADER_ROW.CURRENT_INITIATIVE_ID,
-  });
-
-/**
- * Reads what each bound operation targeted and how often it was invoked.
- * @param harness the write harness
- * @returns one [path, invoke count] pair per bound operation
- */
-const readInvocations = (harness: OperationHarness): Array<[string, number]> =>
-  harness.operations.map(operation => [operation.path, operation.invokeCount]);
-
-/**
- * Reads the parameters the first operation was sent, as an object so order does not count.
- * @param harness the write harness
- * @returns the parameters by name, or undefined when no operation was bound
- */
-const readSentParameters = (
-  harness: OperationHarness,
-): Record<string, unknown> | undefined => {
-  const [operation] = harness.operations;
-  return operation ? Object.fromEntries(operation.parameters) : undefined;
-};
-
-/**
- * Reads the workspace once and returns the $expand it sent.
- * @returns the $expand the page read sent
- */
-const readSentExpand = async (): Promise<string> => {
-  const odata = buildFakeODataModel([]);
-  await new ProjectViewService(odata.model).readWorkspace();
-  return odata.parameters[0]?.$expand ?? "";
-};
+  buildEmptyStore,
+  buildPageRow,
+  buildReReadPageRow,
+  buildServiceStore,
+  buildStoryRows,
+} from "../support/odataStoreFakes";
 
 QUnit.module("ProjectViewService", () => {
   QUnit.module("readWorkspace", () => {
     /** The whole page binds to this one row; any other row would render the wrong workspace. */
     QUnit.test("returns the first workspace row the store holds", async assert => {
-      const odata = buildFakeODataModel([
-        buildFakeContext(WORKSPACE_ROW_PATH.FIRST),
-        buildFakeContext(WORKSPACE_ROW_PATH.SECOND),
-      ]);
+      const store = buildServiceStore();
 
-      const context = await new ProjectViewService(odata.model).readWorkspace();
+      const context = await new ProjectViewService(store.model).readWorkspace();
 
       assert.strictEqual(context?.getPath(), WORKSPACE_ROW_PATH.FIRST);
     });
 
     /** An empty store must leave the page unbound, not hand the controller a context that is not there. */
     QUnit.test("returns undefined when the store holds no workspace", async assert => {
-      const odata = buildFakeODataModel([]);
+      const store = buildEmptyStore();
 
-      const context = await new ProjectViewService(odata.model).readWorkspace();
+      const context = await new ProjectViewService(store.model).readWorkspace();
 
       assert.strictEqual(context, undefined);
     });
 
-    /** The page reads one row through the project view; a wider window or another entity set reads what nothing renders. */
-    QUnit.test("reads one row from the project view entity set", async assert => {
-      const odata = buildFakeODataModel([]);
-
-      await new ProjectViewService(odata.model).readWorkspace();
-
-      assert.deepEqual(odata.reads, [
-        {
-          path: SERVICE_PATH.PROJECT_VIEW,
-          start: READ_WINDOW.START,
-          length: READ_WINDOW.LENGTH,
-        },
-      ]);
-    });
-
     /** The controller raises the page's one failure strip from this rejection; swallowing it here would hide a dead backend. */
     QUnit.test("rejects when the store read fails", async assert => {
-      const odata = buildFakeODataModel([]);
-      odata.rejectNextRead(READ_FAILURE.MESSAGE);
+      const store = buildServiceStore();
+      store.rejectNextRead(READ_FAILURE.MESSAGE);
 
-      const outcome = await new ProjectViewService(odata.model)
+      const outcome = await new ProjectViewService(store.model)
         .readWorkspace()
         .then(
           () => "resolved",
@@ -123,424 +56,163 @@ QUnit.module("ProjectViewService", () => {
       assert.strictEqual(outcome, READ_FAILURE.MESSAGE);
     });
 
-    /** Without $orderby, stages and steps come in store order, unnoticed. */
-    QUnit.test("orders every chain's stages and workflow steps by position", async assert => {
-      const expand = await readSentExpand();
+    /** Header and next action come from one read of one row; a second read, a next_action call included, is a second round trip for the same facts. */
+    QUnit.test("makes one read of one project-view row", async assert => {
+      const store = buildServiceStore();
 
-      assert.strictEqual(
-        readExpandOptions(expand, PAGE_READ_EXPAND.TASKS).$orderby,
-        PAGE_READ_EXPAND.POSITION_ORDER,
-      );
-      assert.strictEqual(
-        readExpandOptions(expand, PAGE_READ_EXPAND.SUBTASKS).$orderby,
-        PAGE_READ_EXPAND.POSITION_ORDER,
+      await new ProjectViewService(store.model).readWorkspace();
+
+      assert.deepEqual(
+        store.reads.map(read => [read.kind, read.path, read.start, read.length]),
+        [["list", SERVICE_PATH.PROJECT_VIEW, READ_WINDOW.START, READ_WINDOW.LENGTH]],
       );
     });
 
-    /** What is never read cannot render: no derived status, no step command. */
-    QUnit.test("never selects a story's status nor a workflow step's driver or human flag", async assert => {
-      const expand = await readSentExpand();
+    /** Every table reads its own navigation; expanded here too, each row is read twice and the page read grows with every register. */
+    QUnit.test("expands no chain or register navigation", async assert => {
+      const store = buildServiceStore();
 
-      assert.notOk(
-        readExpandSelect(expand, PAGE_READ_EXPAND.MILESTONES).includes(PAGE_READ_EXPAND.DERIVED_STATUS),
-      );
-      assert.notOk(
-        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASK_STEP).includes(PAGE_READ_EXPAND.DRIVER),
-      );
-      assert.notOk(
-        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASKS).includes(PAGE_READ_EXPAND.REQUIRES_HUMAN),
-      );
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.TASK_STEP).includes(PAGE_READ_EXPAND.DRIVER),
-        "a stage row still reads its driver",
-      );
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.MILESTONES).includes(PAGE_READ_EXPAND.STORY_ID),
-        "the stories are still read",
-      );
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.SUBTASK_STEP).includes(PAGE_READ_EXPAND.STEP_NAME),
-        "the workflow steps are still read",
-      );
-    });
+      await new ProjectViewService(store.model).readWorkspace();
 
-    /** Without the actor's kind, every human row silently reads as machine. */
-    QUnit.test("expands each activity's actor with its kind", async assert => {
-      const expand = await readSentExpand();
-
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.ACTIVITY_ACTOR).includes(PAGE_READ_EXPAND.ACTOR_KIND),
-      );
-    });
-
-    /** A missing expand blanks the Scope cell and its link opens nothing. */
-    QUnit.test("expands each defect's and decision's story and sprint for its Scope", async assert => {
-      const expand = await readSentExpand();
-
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.DEFECT_MILESTONE).includes(PAGE_READ_EXPAND.STORY_ID),
-      );
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.DEFECT_INITIATIVE).includes(PAGE_READ_EXPAND.SPRINT_NAME),
-      );
-      assert.ok(
-        readExpandSelect(expand, PAGE_READ_EXPAND.DECISION_MILESTONE).includes(PAGE_READ_EXPAND.STORY_ID),
+      const expand = String(store.reads[0]?.parameters.$expand ?? "");
+      const expanded = expand.split(/[^A-Za-z_]+/);
+      assert.deepEqual(
+        PAGE_READ_NAVIGATION.CHAIN_AND_REGISTERS.filter(name => expanded.includes(name)),
+        [],
       );
     });
   });
 
-  QUnit.module("saveFocus", () => {
-    /** Current Focus belongs to the workspace; the project view has no write path, so a save aimed there is lost. */
-    QUnit.test("invokes saveFocus once on the page's own workspace", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+  QUnit.module("readStories", () => {
+    /** The chain is picked from the workspace's own stories; any other list lets a foreign story be selected. */
+    QUnit.test("reads the page row's stories navigation", async assert => {
+      const store = buildServiceStore();
 
-      await new ProjectViewService(harness.model).saveFocus(
-        harness.page,
-        HEADER_INPUT.FOCUS_TEXT,
-      );
+      await new ProjectViewService(store.model).readStories(buildPageRow());
 
-      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.SAVE_FOCUS, 1]]);
-    });
-
-    /** The form writes the focus and nothing else, and never names an actor: the server writes as the human, unconditionally. */
-    QUnit.test("sends the focus text as its only parameter", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
-
-      await new ProjectViewService(harness.model).saveFocus(
-        harness.page,
-        HEADER_INPUT.FOCUS_TEXT,
-      );
-
-      assert.deepEqual(readSentParameters(harness), {
-        currentFocus: HEADER_INPUT.FOCUS_TEXT,
-      });
-    });
-
-    /** Clearing the focus is a legal save that still records a focus change, so an empty value must reach the server, not be skipped. */
-    QUnit.test("still saves an emptied focus", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
-
-      await new ProjectViewService(harness.model).saveFocus(
-        harness.page,
-        HEADER_INPUT.FOCUS_CLEARED,
-      );
-
-      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.SAVE_FOCUS, 1]]);
-      assert.ok(
-        [HEADER_INPUT.FOCUS_CLEARED, null].includes(
-          readSentParameters(harness)?.currentFocus as "" | null,
-        ),
-        "an emptied focus is sent as empty or null",
+      assert.deepEqual(
+        store.reads.map(read => [read.kind, read.path]),
+        [["list", STORY_ORDER.NAVIGATION]],
       );
     });
 
-    /** The section shows the new text and its change date only if the page reads again, and only after the write has landed. */
-    QUnit.test("re-reads the page once, after the save lands", async assert => {
-      const harness = buildHeaderHarness();
+    /** The default falls to the newest story, which is last only in sprint-then-story order; store order picks an arbitrary one. */
+    QUnit.test("orders the stories by sprint position, then story position", async assert => {
+      const store = buildServiceStore();
 
-      const saving = new ProjectViewService(harness.model).saveFocus(
-        harness.page,
-        HEADER_INPUT.FOCUS_TEXT,
-      );
-      const rereadsBeforeLanding = harness.readRereadCount();
-      harness.resolveInvoke();
-      await saving;
+      await new ProjectViewService(store.model).readStories(buildPageRow());
 
-      assert.strictEqual(rereadsBeforeLanding, 0);
-      assert.strictEqual(harness.readRereadCount(), 1);
-    });
-  });
-
-  QUnit.module("addNarrativeEntry", () => {
-    /** A narrative entry is the workspace's history; written anywhere else it never reaches the activity log. */
-    QUnit.test("invokes addNarrativeEntry once on the page's own workspace", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
-
-      await new ProjectViewService(harness.model).addNarrativeEntry(
-        harness.page,
-        HEADER_INPUT.NARRATIVE_KIND,
-        HEADER_INPUT.NARRATIVE_TEXT,
-      );
-
-      assert.deepEqual(readInvocations(harness), [
-        [ACTION_PATH.ADD_NARRATIVE_ENTRY, 1],
-      ]);
+      assert.deepEqual(store.reads[0]?.order, [...STORY_ORDER.SORT]);
     });
 
-    /** The kind is the server's to accept or refuse and the actor is never the page's to name, so only kind and text travel. */
-    QUnit.test("sends the kind and the text as its only parameters", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+    /** The chain binds by the Milestone key and the route carries the qualified story, so each row needs both, in the order read. */
+    QUnit.test("returns each story's key and qualified reference in the order read", async assert => {
+      const store = buildServiceStore();
 
-      await new ProjectViewService(harness.model).addNarrativeEntry(
-        harness.page,
-        HEADER_INPUT.NARRATIVE_KIND,
-        HEADER_INPUT.NARRATIVE_TEXT,
-      );
+      const stories = await new ProjectViewService(store.model).readStories(buildPageRow());
 
-      assert.deepEqual(readSentParameters(harness), {
-        kind: HEADER_INPUT.NARRATIVE_KIND,
-        text: HEADER_INPUT.NARRATIVE_TEXT,
-      });
+      assert.deepEqual(stories, buildStoryRows());
     });
 
-    /** A refused entry writes nothing; the dialog can say why only if the refusal reaches it instead of reading as success. */
-    QUnit.test("rejects with the server's refusal", async assert => {
-      const harness = buildHeaderHarness();
-      harness.rejectInvoke(WRITE_FAILURE.TEXT_REQUIRED);
+    /** The controller raises the chain's own failure strip from this rejection. */
+    QUnit.test("rejects when the stories read fails", async assert => {
+      const store = buildServiceStore();
+      store.rejectNextRead(READ_FAILURE.MESSAGE);
 
-      const outcome = await new ProjectViewService(harness.model)
-        .addNarrativeEntry(harness.page, HEADER_INPUT.NARRATIVE_KIND, "")
+      const outcome = await new ProjectViewService(store.model)
+        .readStories(buildPageRow())
         .then(
           () => "resolved",
           (error: Error) => error.message,
         );
 
-      assert.strictEqual(outcome, WRITE_FAILURE.TEXT_REQUIRED);
-    });
-
-    /** The new entry changes what the page reads, so the page reads again once it lands. */
-    QUnit.test("re-reads the page once, after the entry lands", async assert => {
-      const harness = buildHeaderHarness();
-
-      const adding = new ProjectViewService(harness.model).addNarrativeEntry(
-        harness.page,
-        HEADER_INPUT.NARRATIVE_KIND,
-        HEADER_INPUT.NARRATIVE_TEXT,
-      );
-      const rereadsBeforeLanding = harness.readRereadCount();
-      harness.resolveInvoke();
-      await adding;
-
-      assert.strictEqual(rereadsBeforeLanding, 0);
-      assert.strictEqual(harness.readRereadCount(), 1);
+      assert.strictEqual(outcome, READ_FAILURE.MESSAGE);
     });
   });
 
-  QUnit.module("submitInitiativeCompletion", () => {
-    /** Completion is the current sprint's transition; aimed at the workspace or another sprint, it closes the wrong one. */
-    QUnit.test("invokes complete once on the page's current sprint", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+  QUnit.module("readSprintBuildTaskId", () => {
+    /** The Subtasks table lists the build stage's steps; any other Task, or another story's build, shows the wrong steps. */
+    QUnit.test("returns the story's own sprint-build Task", async assert => {
+      const store = buildServiceStore();
 
-      await new ProjectViewService(harness.model).submitInitiativeCompletion(
-        harness.page,
-        HEADER_INPUT.MERGE_COMMIT,
-        HEADER_INPUT.TAG,
+      const taskId = await new ProjectViewService(store.model).readSprintBuildTaskId(
+        STORY_ROW.NEXT_ACTION.ID,
       );
 
-      assert.deepEqual(readInvocations(harness), [[ACTION_PATH.COMPLETE, 1]]);
+      assert.strictEqual(taskId, SPRINT_BUILD_TASK.NEXT_ACTION_ID);
     });
 
-    /** The merge commit and the tag are the git facts completion records, and this form is their only writer. */
-    QUnit.test("sends the merge commit and the tag as its only parameters", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+    /** A story with stages but no build renders no Subtask table; another stage's Task would show steps that are not its build's. */
+    QUnit.test("returns null for a story whose stages hold no build", async assert => {
+      const store = buildServiceStore();
 
-      await new ProjectViewService(harness.model).submitInitiativeCompletion(
-        harness.page,
-        HEADER_INPUT.MERGE_COMMIT,
-        HEADER_INPUT.TAG,
+      const taskId = await new ProjectViewService(store.model).readSprintBuildTaskId(
+        STORY_ROW.NEWEST.ID,
       );
 
-      assert.deepEqual(readSentParameters(harness), {
-        mergeCommit: HEADER_INPUT.MERGE_COMMIT,
-        tag: HEADER_INPUT.TAG,
-      });
+      assert.strictEqual(taskId, null);
     });
 
-    /** A completion missing its git facts is refused and changes nothing; the dialog must see the refusal or it reads as done. */
-    QUnit.test("rejects with the server's refusal", async assert => {
-      const harness = buildHeaderHarness();
-      harness.rejectInvoke(WRITE_FAILURE.MERGE_COMMIT_REQUIRED);
+    /** A chainless story renders no Subtask table; another story's build would fill one with foreign steps. */
+    QUnit.test("returns null for a chainless story", async assert => {
+      const store = buildServiceStore();
 
-      const outcome = await new ProjectViewService(harness.model)
-        .submitInitiativeCompletion(harness.page, "", HEADER_INPUT.TAG)
-        .then(
-          () => "resolved",
-          (error: Error) => error.message,
-        );
-
-      assert.strictEqual(outcome, WRITE_FAILURE.MERGE_COMMIT_REQUIRED);
-    });
-
-    /** A completed sprint is no longer the current one, so the header reads again once the transition lands. */
-    QUnit.test("re-reads the page once, after completion lands", async assert => {
-      const harness = buildHeaderHarness();
-
-      const completing = new ProjectViewService(
-        harness.model,
-      ).submitInitiativeCompletion(
-        harness.page,
-        HEADER_INPUT.MERGE_COMMIT,
-        HEADER_INPUT.TAG,
+      const taskId = await new ProjectViewService(store.model).readSprintBuildTaskId(
+        STORY_ROW.CHAINLESS.ID,
       );
-      const rereadsBeforeLanding = harness.readRereadCount();
-      harness.resolveInvoke();
-      await completing;
 
-      assert.strictEqual(rereadsBeforeLanding, 0);
-      assert.strictEqual(harness.readRereadCount(), 1);
-      // The whole row: sprint, health and queue all move once a sprint closes.
-      assert.deepEqual(harness.readSideEffects(), [
-        [{ $NavigationPropertyPath: "" }],
-      ]);
+      assert.strictEqual(taskId, null);
     });
   });
 
-  QUnit.module("submitSprintPlan", () => {
-    /**
-     * Builds the plan a Plan Sprint save submits.
-     * @returns the plan, with fresh story rows
-     */
-    const buildPlan = () => ({
-      name: SPRINT_PLAN.NAME,
-      goal: SPRINT_PLAN.GOAL,
-      branch: SPRINT_PLAN.BRANCH,
-      stories: buildSprintStories(),
-    });
+  QUnit.module("readCurrentInitiative", () => {
+    /** Add Story and Complete are invoked on this context; any other Initiative takes the write. */
+    QUnit.test("binds the Initiative the page row names as current", async assert => {
+      const store = buildServiceStore();
+      const page = buildPageRow({ currentInitiativeID: PAGE_ROW.CURRENT_INITIATIVE_ID });
 
-    /** A sprint is written into the page's own workspace, never one the dialog picks, and through one write. */
-    QUnit.test("invokes planSprint once on the page's own workspace", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+      const initiative = await new ProjectViewService(store.model).readCurrentInitiative(page);
 
-      await new ProjectViewService(harness.model).submitSprintPlan(harness.page, buildPlan());
-
-      assert.deepEqual(readInvocations(harness), [[PLANNING_ACTION_PATH.PLAN_SPRINT, 1]]);
-    });
-
-    /** Positions are the server's to compute from the row order, and the actor is never the page's to name. */
-    QUnit.test("sends name, goal, branch and the rows in order as its only parameters", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
-
-      await new ProjectViewService(harness.model).submitSprintPlan(harness.page, buildPlan());
-
-      assert.deepEqual(readSentParameters(harness), {
-        name: SPRINT_PLAN.NAME,
-        goal: SPRINT_PLAN.GOAL,
-        branch: SPRINT_PLAN.BRANCH,
-        stories: buildSprintStories(),
-      });
-    });
-
-    /** A refused sprint creates nothing; the dialog can keep the rows and say why only if the refusal reaches it. */
-    QUnit.test("rejects with the server's refusal", async assert => {
-      const harness = buildHeaderHarness();
-      harness.rejectInvoke(PLANNING_FAILURE.STORY_DUPLICATE);
-
-      const outcome = await new ProjectViewService(harness.model)
-        .submitSprintPlan(harness.page, buildPlan())
-        .then(
-          () => "resolved",
-          (error: Error) => error.message,
-        );
-
-      assert.strictEqual(outcome, PLANNING_FAILURE.STORY_DUPLICATE);
-    });
-
-    /** The new sprint takes the highest position, so the header names it only once the page reads again after the write. */
-    QUnit.test("re-reads the page once, after the sprint lands", async assert => {
-      const harness = buildHeaderHarness();
-
-      const planning = new ProjectViewService(harness.model).submitSprintPlan(
-        harness.page,
-        buildPlan(),
+      assert.strictEqual(initiative.getPath(), PAGE_ROW.CURRENT_INITIATIVE_PATH);
+      assert.deepEqual(
+        store.reads.map(read => [read.kind, read.path]),
+        [["context", PAGE_ROW.CURRENT_INITIATIVE_PATH]],
       );
-      const rereadsBeforeLanding = harness.readRereadCount();
-      harness.resolveInvoke();
-      await planning;
-
-      assert.strictEqual(rereadsBeforeLanding, 0);
-      assert.strictEqual(harness.readRereadCount(), 1);
-    });
-
-    /** Only the save's warnings are open work left behind, and each is taken off the model so the next write does not show it again. */
-    QUnit.test("resolves with the warnings alone and clears them from the message model", async assert => {
-      const harness = buildHeaderHarness();
-      const warning = new Message({ message: PLANNING_MESSAGE.OPEN_WORK, type: MessageType.Warning });
-      const error = new Message({ message: PLANNING_MESSAGE.UNRELATED_ERROR, type: MessageType.Error });
-      CoreMessaging.addMessages([warning, error]);
-      harness.resolveInvoke();
-
-      try {
-        const warnings = await new ProjectViewService(harness.model).submitSprintPlan(
-          harness.page,
-          buildPlan(),
-        );
-        const left = (CoreMessaging.getMessageModel().getData() as Message[]).map(message =>
-          message.getMessage(),
-        );
-
-        assert.deepEqual(warnings, [PLANNING_MESSAGE.OPEN_WORK]);
-        assert.ok(left.includes(PLANNING_MESSAGE.UNRELATED_ERROR), "the unrelated error stays");
-        assert.notOk(left.includes(PLANNING_MESSAGE.OPEN_WORK), "the warning is cleared");
-      } finally {
-        CoreMessaging.removeMessages([warning, error]);
-      }
     });
   });
 
-  QUnit.module("addStory", () => {
-    /** The target is chosen explicitly; aimed at the current sprint or the workspace instead, the story lands on the wrong sprint. */
-    QUnit.test("invokes addStory once on the chosen sprint, not the current one", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+  QUnit.module("readNextActionStory", () => {
+    /** The chain opens on this story when the route names none; another property opens it nowhere. */
+    QUnit.test("returns the story the page row's next action names", async assert => {
+      const store = buildServiceStore();
+      const page = buildPageRow({ nextActionStory: PAGE_ROW.NEXT_ACTION_STORY });
 
-      await new ProjectViewService(harness.model).addStory(harness.page, PLANNING_ID.PRIOR_ACTIVE, {
-        ...ADDED_STORY,
-      });
+      const story = await new ProjectViewService(store.model).readNextActionStory(page);
 
-      assert.deepEqual(readInvocations(harness), [[PLANNING_ACTION_PATH.ADD_STORY, 1]]);
+      assert.strictEqual(story, PAGE_ROW.NEXT_ACTION_STORY);
     });
 
-    /** Add Story writes one story's four fields; its position is the server's, and the actor is never named. */
-    QUnit.test("sends the story's four fields as its only parameters", async assert => {
-      const harness = buildHeaderHarness();
-      harness.resolveInvoke();
+    /** With nothing left to do the chain falls back to the newest story, which it does only on null. */
+    QUnit.test("returns null when the workspace has nothing left to do", async assert => {
+      const store = buildServiceStore();
+      const page = buildPageRow({ nextActionStory: null });
 
-      await new ProjectViewService(harness.model).addStory(harness.page, PLANNING_ID.PRIOR_ACTIVE, {
-        ...ADDED_STORY,
-      });
+      const story = await new ProjectViewService(store.model).readNextActionStory(page);
 
-      assert.deepEqual(readSentParameters(harness), { ...ADDED_STORY });
+      assert.strictEqual(story, null);
     });
+  });
 
-    /** A story refused for a closed sprint writes nothing; the dialog must see the refusal or it reads as added. */
-    QUnit.test("rejects with the server's refusal", async assert => {
-      const harness = buildHeaderHarness();
-      harness.rejectInvoke(PLANNING_FAILURE.NOT_ACTIVE);
+  QUnit.module("refreshPage", () => {
+    /** The page re-reads only what the action changed; a dropped or swapped path leaves that part of the header stale. */
+    QUnit.test("asks the page row to re-read exactly the paths it is given", async assert => {
+      const store = buildServiceStore();
+      const { page, calls } = buildReReadPageRow();
 
-      const outcome = await new ProjectViewService(harness.model)
-        .addStory(harness.page, PLANNING_ID.COMPLETE, { ...ADDED_STORY })
-        .then(
-          () => "resolved",
-          (error: Error) => error.message,
-        );
+      await new ProjectViewService(store.model).refreshPage(page, INITIATIVE_REREAD.COMPLETE);
 
-      assert.strictEqual(outcome, PLANNING_FAILURE.NOT_ACTIVE);
-    });
-
-    /** The added story joins the sprint's queue and health, which the page shows only after reading again. */
-    QUnit.test("re-reads the page once, after the story lands", async assert => {
-      const harness = buildHeaderHarness();
-
-      const adding = new ProjectViewService(harness.model).addStory(
-        harness.page,
-        PLANNING_ID.PRIOR_ACTIVE,
-        { ...ADDED_STORY },
-      );
-      const rereadsBeforeLanding = harness.readRereadCount();
-      harness.resolveInvoke();
-      await adding;
-
-      assert.strictEqual(rereadsBeforeLanding, 0);
-      assert.strictEqual(harness.readRereadCount(), 1);
+      assert.deepEqual(calls, [[...INITIATIVE_REREAD.COMPLETE]]);
+      assert.deepEqual(store.reads, [], "no read of its own beside the re-read");
     });
   });
 });
