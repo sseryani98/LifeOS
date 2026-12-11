@@ -87,6 +87,16 @@ export const ROW_WITHOUT_SHIPS_UI = {
 /** The same row with Ships UI sent as an explicit null. */
 export const ROW_WITH_NULL_SHIPS_UI = { ...ROW_WITHOUT_SHIPS_UI, shipsUi: null } as const;
 
+/** Three rows as first typed, A then B then C. */
+export const TYPED_ORDER = {
+  A: { storyId: "ENH-021", fricewType: "Enhancement", description: "Row A", shipsUi: false },
+  B: { storyId: "ENH-022", fricewType: "Enhancement", description: "Row B", shipsUi: false },
+  C: { storyId: "ENH-023", fricewType: "Enhancement", description: "Row C", shipsUi: false },
+} as const;
+
+/** The same rows after C is moved above A, which is the order sent at save. */
+export const FINAL_ORDER = [TYPED_ORDER.C, TYPED_ORDER.A, TYPED_ORDER.B] as const;
+
 /** The positions every planned and added row must land on. */
 export const EXPECTED_POSITION = {
   /** The migrated maximum is W1-S3's 30. */

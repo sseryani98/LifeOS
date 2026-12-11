@@ -13,6 +13,7 @@ import { PayloadList } from "../shared/payloadList.js";
 
 import { CRITICALITY } from "./constants.js";
 import { MilestoneStatus } from "./milestoneStatus.js";
+import { DisplayValues } from "./displayValues.js";
 import { ProjectViewMapper } from "./projectViewMapper.js";
 import { ProjectViewService } from "./projectViewService.js";
 import { TrackerDataService } from "./trackerDataService.js";
@@ -82,7 +83,7 @@ export class TrackerService {
       const chain = byMilestone.get(row.ID) ?? [];
       row.status = MilestoneStatus.deriveFromChain(chain);
       row.statusText = names.get(row.status) ?? null;
-      row.statusCriticality = ProjectViewMapper.toCriticality(
+      row.statusCriticality = DisplayValues.toCriticality(
         CRITICALITY.MILESTONE_STATUS,
         row.status,
       );

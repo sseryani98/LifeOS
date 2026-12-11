@@ -18,7 +18,7 @@ extend service TrackerService with {
     projection on pt.Initiative {
       *,
       @Common.Label: '{i18n>Initiative.health}'
-      virtual null as health            : String(30)
+      virtual null as health : String(30)
     };
 
   // `status` is derived from the chain and is not a column, so it is filled on
@@ -60,12 +60,13 @@ extend service TrackerService with {
       @UI.Hidden
       @Core.Computed: false
       @Common.Label : '{i18n>Milestone.createdDone}'
-      virtual createdDone                         : Boolean
+      virtual createdDone                                              : Boolean
     };
 
   // Same tie as Workspaces, between a Task and the queue view built over it.
   @cds.redirection.target
   entity Tasks              as projection on pt.Task;
+
   entity Subtasks           as projection on pt.Subtask;
 
   entity Methodologies      as projection on pt.Methodology;
@@ -75,10 +76,10 @@ extend service TrackerService with {
     projection on pt.Defect {
       *,
       @Common.Label: '{i18n>Defect.numberText}'
-      virtual null as numberText          : String(12),
+      virtual null as numberText : String(12),
 
       @Common.Label: '{i18n>Defect.scope}'
-      virtual null as scope               : String(120)
+      virtual null as scope      : String(120)
     };
 
   entity Decisions          as
@@ -95,7 +96,7 @@ extend service TrackerService with {
     projection on pt.Activity {
       *,
       @Common.Label: '{i18n>Activity.actorKind}'
-      actor.kind.code as actorKind        : String(30)
+      actor.kind.code as actorKind : String(30)
     };
 
   entity TestRuns           as projection on pt.TestRun;
@@ -105,7 +106,10 @@ extend service TrackerService with {
   @readonly
   @cds.redirection.target: false
   entity NarrativeKinds     as projection on pt.ActivityKind
-                               where code in ('statusUpdate', 'checkpoint', 'lesson');
+                               where
+                                 code in (
+                                   'statusUpdate', 'checkpoint', 'lesson'
+                                 );
 
   // Tier and blocker are computed over the whole chain, not the open rows
   // alone, so the read handler fills them and returns the rows in that order.
@@ -114,14 +118,14 @@ extend service TrackerService with {
     projection on pt.TaskQueueItem {
       *,
       @Common.Label: '{i18n>TaskQueueItem.tier}'
-      virtual null as tier              : Integer,
+      virtual null as tier            : Integer,
 
       @Common.Label: '{i18n>TaskQueueItem.blockerStepCode}'
-      virtual null as blockerStepCode   : String(30),
+      virtual null as blockerStepCode : String(30),
 
       @Common.Label: '{i18n>TaskQueueItem.taskStatus}'
-      taskStatus                        : Association to pt.TaskStatus
-                                            on taskStatus.code = $self.statusCode
+      taskStatus                      : Association to pt.TaskStatus
+                                          on taskStatus.code = $self.statusCode
     };
 
   // The completer is read from the stage's latest completion event, never
@@ -150,106 +154,100 @@ extend service TrackerService with {
       recentCompletions,
 
       @Common.Label: '{i18n>ProjectView.stories}'
-      stories                                    : Association to many Milestones
-                                                     on stories.workspaceId = $self.ID,
+      stories                                            : Association to many Milestones
+                                                             on stories.workspaceId = $self.ID,
 
       @Common.Label: '{i18n>ProjectView.health}'
-      virtual null as health                     : String(30),
+      virtual null as health                             : String(30),
 
       @Common.Label: '{i18n>ProjectView.healthCriticality}'
-      virtual null as healthCriticality          : Integer,
+      virtual null as healthCriticality                  : Integer,
 
       @Common.Label: '{i18n>ProjectView.healthSummary}'
-      virtual null as healthSummary              : String(200),
+      virtual null as healthSummary                      : String(200),
 
       @Common.Label: '{i18n>ProjectView.healthReasons}'
-      virtual healthReasons                      : many HealthReasonItem,
+      virtual healthReasons                              : many HealthReasonItem,
 
       @Common.Label: '{i18n>ProjectView.healthReasonsText}'
-      virtual null as healthReasonsText          : LargeString,
+      virtual null as healthReasonsText                  : LargeString,
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeID}'
-      virtual null as currentInitiativeID        : UUID,
+      virtual null as currentInitiativeID                : UUID,
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeName}'
-      virtual null as currentInitiativeName      : String(60),
+      virtual null as currentInitiativeName              : String(60),
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeStatus}'
-      virtual null as currentInitiativeStatus    : String(30),
+      virtual null as currentInitiativeStatus            : String(30),
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeStatusCriticality}'
       virtual null as currentInitiativeStatusCriticality : Integer,
 
       @Common.Label: '{i18n>ProjectView.currentInitiativeIncompleteStories}'
-      virtual currentInitiativeIncompleteStories : many String(61),
+      virtual currentInitiativeIncompleteStories         : many String(61),
 
       @Common.Label: '{i18n>ProjectView.priorSprintOpenWork}'
-      virtual priorSprintOpenWork                : many PriorSprintOpenItem,
-
-      @Common.Label: '{i18n>ProjectView.priorSprintOpenWorkText}'
-      virtual null as priorSprintOpenWorkText    : LargeString,
+      virtual priorSprintOpenWork                        : many PriorSprintOpenItem,
 
       @Common.Label: '{i18n>ProjectView.currentFocusChangedAt}'
-      virtual null as currentFocusChangedAt      : DateTime,
+      virtual null as currentFocusChangedAt              : DateTime,
 
       @Common.Label: '{i18n>ProjectView.nextActionStory}'
-      virtual null as nextActionStory            : String(61),
+      virtual null as nextActionStory                    : String(61),
 
       @Common.Label: '{i18n>ProjectView.nextActionStepCode}'
-      virtual null as nextActionStepCode         : String(30),
+      virtual null as nextActionStepCode                 : String(30),
 
       @Common.Label: '{i18n>ProjectView.nextActionLabel}'
-      virtual null as nextActionLabel            : String(60),
+      virtual null as nextActionLabel                    : String(60),
 
       @Common.Label: '{i18n>ProjectView.nextActionDescription}'
-      virtual null as nextActionDescription      : String(200),
+      virtual null as nextActionDescription              : String(200),
 
       @Common.Label: '{i18n>ProjectView.nextActionKind}'
-      virtual null as nextActionKind             : String(30),
+      virtual null as nextActionKind                     : String(30),
 
       @Common.Label: '{i18n>ProjectView.nextActionKindCriticality}'
-      virtual null as nextActionKindCriticality  : Integer,
+      virtual null as nextActionKindCriticality          : Integer,
 
       @Common.Label: '{i18n>ProjectView.nextActionDriver}'
-      virtual null as nextActionDriver           : String(30),
+      virtual null as nextActionDriver                   : String(30),
 
       @Common.Label: '{i18n>ProjectView.nextActionRequiresHuman}'
-      virtual null as nextActionRequiresHuman    : Boolean,
+      virtual null as nextActionRequiresHuman            : Boolean,
 
       @Common.Label: '{i18n>ProjectView.nextActionStatus}'
-      virtual null as nextActionStatus           : String(30),
+      virtual null as nextActionStatus                   : String(30),
 
       @Common.Label: '{i18n>ProjectView.nextActionStatusText}'
-      virtual null as nextActionStatusText       : String(60),
+      virtual null as nextActionStatusText               : String(60),
 
       @Common.Label: '{i18n>ProjectView.nextActionStatusCriticality}'
-      virtual null as nextActionStatusCriticality : Integer,
+      virtual null as nextActionStatusCriticality        : Integer,
 
       @Common.Label: '{i18n>ProjectView.nextActionTier}'
-      virtual null as nextActionTier             : Integer,
+      virtual null as nextActionTier                     : Integer,
 
       @Common.Label: '{i18n>ProjectView.gateTotal}'
-      virtual null as gateTotal                  : Integer,
+      virtual null as gateTotal                          : Integer,
 
       @Common.Label: '{i18n>ProjectView.gatePassed}'
-      virtual null as gatePassed                 : Integer,
+      virtual null as gatePassed                         : Integer,
 
       @Common.Label: '{i18n>ProjectView.gateFailed}'
-      virtual null as gateFailed                 : Integer,
-
-      @Common.Label: '{i18n>ProjectView.gateCriticality}'
-      virtual null as gateCriticality            : Integer,
+      virtual null as gateFailed                         : Integer,
 
       @Common.Label: '{i18n>ProjectView.gateLinesPct}'
-      virtual null as gateLinesPct               : Decimal(5, 2),
+      virtual null as gateLinesPct                       : Decimal(5, 2),
 
       @Common.Label: '{i18n>ProjectView.gateBranchesPct}'
-      virtual null as gateBranchesPct            : Decimal(5, 2),
+      virtual null as gateBranchesPct                    : Decimal(5, 2),
 
       @Common.Label: '{i18n>ProjectView.gateExecutedAt}'
-      virtual null as gateExecutedAt             : DateTime,
+      virtual null as gateExecutedAt                     : DateTime,
 
       @Common.Label: '{i18n>ProjectView.gateInitiativeName}'
-      virtual null as gateInitiativeName         : String(60)
+      virtual null as gateInitiativeName                 : String(60)
     };
 }

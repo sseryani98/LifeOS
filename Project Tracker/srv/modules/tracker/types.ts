@@ -390,16 +390,11 @@ export interface SprintStoryInput {
 }
 
 /** The sprint facts and story rows Plan Sprint sends. */
-export interface SprintPlanInput extends SprintStoryInput {
+export interface SprintPlanInput {
   name?: string | null;
   goal?: string | null;
   branch?: string | null;
-}
-
-/** What Plan Sprint's dialog opens with: the next sprint's name and its branch. */
-export interface PlanSprintDefaults {
-  name: string;
-  branch: string;
+  stories?: SprintStoryInput[] | null;
 }
 
 /** One story of an Active sprint still holding a stage that is not Complete. */
@@ -449,7 +444,5 @@ export interface DecisionCellRow {
 /** The view's colours and composed text cells, derived from what the read filled. */
 export interface ProjectViewPresentation {
   healthCriticality: number | null;
-  gateCriticality: number | null;
   healthReasonsText: string | null;
-  priorSprintOpenWorkText: string | null;
 }

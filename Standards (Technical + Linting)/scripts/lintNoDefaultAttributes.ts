@@ -32,6 +32,7 @@ const CONTROL_DEFAULTS: Array<{ tag: string; attr: string; value: string }> = [
   { tag: "ObjectPageSubSection", attr: "titleUppercase", value: "false" },
   { tag: "Panel", attr: "expanded", value: "false" },
   { tag: "SimpleForm", attr: "editable", value: "false" },
+  { tag: "TextArea", attr: "rows", value: "2" },
 ];
 
 /** A start tag may span lines, and a quoted `{i18n>key}` binding holds a `>`. */
@@ -154,7 +155,7 @@ function main(): void {
     `\nFound ${violations.length} redundant default attribute(s). ` +
       `visible/enabled default to true on every control — omit them. ` +
       `Control-specific defaults (ObjectPageSubSection.titleUppercase, Panel.expanded, ` +
-      `SimpleForm.editable = false) are checked per element; true on those is required. ` +
+      `SimpleForm.editable = false, TextArea.rows = 2) are checked per element; true on those is required. ` +
       `Manifest horizontalAlign on a DataField:: column overrides FE's type-derived ` +
       `alignment — remove it; only custom (template) columns may set it.`,
   );

@@ -27,9 +27,6 @@ export const GATE_FORM_FIELDS = [
   "gateTotal",
 ] as const;
 
-/** The gate KPI tag's value and the criticality it colours with. */
-export const GATE_STATUS_SELECT = "gateFailed,gateCriticality";
-
 /** A field the gate form must hold, used to find that form among the view's. */
 export const GATE_FORM_ANCHOR = "gatePassed";
 

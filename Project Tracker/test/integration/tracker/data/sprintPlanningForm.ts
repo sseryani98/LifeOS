@@ -1,5 +1,8 @@
 import { STORE_TABLES } from "../../../shared/data/storeTables.js";
-import { NEXT_SPRINT } from "../../../shared/data/sprintPlanning.js";
+import {
+  NEXT_SPRINT,
+  NEXT_SPRINT_STORIES,
+} from "../../../shared/data/sprintPlanning.js";
 import { INITIATIVE_STATUS } from "../../../shared/data/workspaceHeader.js";
 
 import {
@@ -49,6 +52,12 @@ export const REUSED_NAME_SPRINT = {
   ...NEXT_SPRINT,
   name: REUSED_SPRINT_NAME,
 } as const;
+
+/** Two new rows sharing one story ID inside the same plan. */
+export const STORIES_REPEATING_AN_ID = [
+  NEXT_SPRINT_STORIES[0],
+  { ...NEXT_SPRINT_STORIES[1], storyId: NEXT_SPRINT_STORIES[0].storyId },
+] as const;
 
 /** A story row whose Ships UI was never answered, left out and sent as null. */
 export const MISSING_SHIPS_UI_ROWS = [
@@ -106,4 +115,10 @@ export const PLANNING_WRITE_TABLES = {
 export const FRESH_UNTOUCHED_ROW = {
   ...ROW_WITH_NULL_SHIPS_UI,
   fricewType: "",
+} as const;
+
+/** The plan's reads that bear on the lock: the workspace it locks, and the alias of the highest-position read it guards. */
+export const LOCK_READ = {
+  WORKSPACE_ENTITY: "TrackerService.Workspaces",
+  POSITION_ALIAS: "highest",
 } as const;

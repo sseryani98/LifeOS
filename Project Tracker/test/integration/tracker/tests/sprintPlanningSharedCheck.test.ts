@@ -6,12 +6,7 @@ import {
 } from "../../../shared/support/trackerHarness.js";
 import { seedInitiative } from "../../../shared/support/seedWorld.js";
 import { NEXT_SPRINT, ONE_STORY, SPRINT_PLANNING_KEY } from "../../../shared/data/sprintPlanning.js";
-import { DUPLICATE_STORY_ROW } from "../data/sprintPlanning.js";
-import {
-  EXPECTED_GAPPED_POSITION,
-  GAPPED_SPRINT,
-  MISSING_SHIPS_UI_ROWS,
-} from "../data/sprintPlanningForm.js";
+import { EXPECTED_GAPPED_POSITION, GAPPED_SPRINT } from "../data/sprintPlanningForm.js";
 import {
   PLAN_WITH_LIVE_STORY_ID,
   SPRINT_WRITE_PATH,
@@ -44,15 +39,15 @@ describe("the checks both sprint-planning callers share", () => {
 
   describe("a story whose Ships UI is unanswered", () => {
     /** Ships UI decides whether ux-test and smoke materialise; the form must not plan a story the annotation would leave undecided. */
-    it.each(MISSING_SHIPS_UI_ROWS)(
+    it.each(UNANSWERED_SHIPS_UI_PLANS)(
       `is refused as missing through ${SPRINT_WRITE_PATH.ACTION} when $label, writing nothing`,
-      async ({ row }) => {
+      async ({ stories }) => {
         const before = await readStoreFootprint();
 
         const rejection = await planSprintExpectingRejection(
           world.workspaceId,
           NEXT_SPRINT,
-          row,
+          stories,
         );
 
         expect(rejection.status).toBe(400);
@@ -79,21 +74,6 @@ describe("the checks both sprint-planning callers share", () => {
   });
 
   describe("a story identifier already live in the workspace", () => {
-    /** A second carrier of a live identifier makes every story reference ambiguous; the form must hit the same refusal the verb does. */
-    it(`is refused as a duplicate through ${SPRINT_WRITE_PATH.ACTION}, leaving no sprint behind`, async () => {
-      const before = await readStoreFootprint();
-
-      const rejection = await planSprintExpectingRejection(
-        world.workspaceId,
-        NEXT_SPRINT,
-        DUPLICATE_STORY_ROW,
-      );
-
-      expect(rejection.status).toBe(409);
-      expect(rejection.code).toBe(SPRINT_PLANNING_KEY.STORY_DUPLICATE);
-      expect(await readStoreFootprint()).toEqual(before);
-    });
-
     /** The agent path must keep answering the same key the form does, or the two callers drift apart on one rule. */
     it(`is refused as a duplicate through ${SPRINT_WRITE_PATH.VERB}, leaving the earlier rows unwritten`, async () => {
       const before = await readStoreFootprint();

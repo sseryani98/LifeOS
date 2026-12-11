@@ -24,6 +24,7 @@ import {
   NOT_STARTED,
   SPRINT_PLANNING_KIND,
   SPRINT_STATUS,
+  STORIES_WITH_TRAILING_DUPLICATE,
   STORY_ON_COMPLETE_SPRINT,
   THIRD_SPRINT,
   THIRD_SPRINT_STORIES,
@@ -33,9 +34,9 @@ import { PATHS } from "../data/writePayloads.js";
 import { WORLD } from "../../../shared/data/world.js";
 import { patchExpectingRejection } from "../support/odataHarness.js";
 import {
-  FIRST_STORY,
   NEXT_SPRINT,
   NEXT_SPRINT_STORIES,
+  ONE_STORY,
   SPRINT_PLANNING_KEY,
 } from "../../../shared/data/sprintPlanning.js";
 import {
@@ -44,6 +45,7 @@ import {
   GAPPED_SPRINT,
   GAPPED_STORY,
   GOALLESS_SPRINTS,
+  LOCK_READ,
   MISSING_BRANCH_SPRINTS,
   MISSING_SHIPS_UI_ROWS,
   PLANNING_WRITE_TABLES,
@@ -72,9 +74,9 @@ import {
   addStoryExpectingRejection,
   planSprint,
   planSprintExpectingRejection,
-  planSprintWithStories,
 } from "../support/sprintPlanningActions.js";
 import { readStoreFootprint } from "../support/storeFootprint.js";
+import { recordReadsDuring } from "../support/workspaceLock.js";
 import { UNKNOWN_TARGET_ID } from "../data/workspaceHeaderForm.js";
 
 describe("the sprint-planning dialog", () => {
@@ -95,7 +97,7 @@ describe("the sprint-planning dialog", () => {
       const outcome = await planSprint(
         world.workspaceId,
         NEXT_SPRINT,
-        FIRST_STORY,
+        NEXT_SPRINT_STORIES,
       );
       const planned = (await readSprintsOf(world.workspaceId)).filter(
         sprint => sprint.name === NEXT_SPRINT.name,
@@ -116,13 +118,9 @@ describe("the sprint-planning dialog", () => {
       });
     });
 
-    /** Positions are the build order the next action walks, so each story must land at ten times its place in entry order with every column it was typed with. */
-    it("creates the first story with the sprint and each later one through Add Story, in entry order at 10, 20 and 30", async () => {
-      await planSprintWithStories(
-        world.workspaceId,
-        NEXT_SPRINT,
-        NEXT_SPRINT_STORIES,
-      );
+    /** Positions are the build order the next action walks, so each row must land at its index times ten with every column it was typed with. */
+    it("creates one story per row beneath it, in entry order at 10, 20 and 30", async () => {
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
       const planned = (await readSprintsOf(world.workspaceId)).find(
         sprint => sprint.name === NEXT_SPRINT.name,
       );
@@ -141,11 +139,11 @@ describe("the sprint-planning dialog", () => {
       ).toEqual(NEXT_SPRINT_STORIES);
     });
 
-    /** The log records one human act per write, so a plan is one entry by Sandro, not one per row it creates. */
+    /** The log records one human act per write, so a three-story sprint is one entry by Sandro, not three. */
     it("logs exactly one sprint-planned entry as sandro", async () => {
       const logBefore = await readActivityLog(world.workspaceId);
 
-      await planSprint(world.workspaceId, NEXT_SPRINT, FIRST_STORY);
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
       const written = activitiesWrittenBetween(
         logBefore,
         await readActivityLog(world.workspaceId),
@@ -166,7 +164,7 @@ describe("the sprint-planning dialog", () => {
       const outcome = await planSprint(
         world.workspaceId,
         NEXT_SPRINT,
-        FIRST_STORY,
+        NEXT_SPRINT_STORIES,
       );
       const [written] = activitiesWrittenBetween(
         logBefore,
@@ -176,7 +174,7 @@ describe("the sprint-planning dialog", () => {
       expect(written.target).toBe(WORLD.WORKSPACE.slug);
       expect(JSON.parse(written.payload ?? "null")).toEqual({
         initiativeId: outcome.created.ID,
-        stories: [FIRST_STORY.storyId],
+        stories: NEXT_SPRINT_STORIES.map(row => row.storyId),
       });
     });
 
@@ -186,7 +184,7 @@ describe("the sprint-planning dialog", () => {
       const liveStoriesBefore = await readStoriesOfSprint(world.activeSprintId);
       const footprintBefore = await readStoreFootprint();
 
-      await planSprint(world.workspaceId, NEXT_SPRINT, FIRST_STORY);
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
       const changed = changedTablesBetween(
         footprintBefore,
         await readStoreFootprint(),
@@ -204,11 +202,7 @@ describe("the sprint-planning dialog", () => {
 
     /** Ships UI is the declared input that decides whether the UI stages exist, so each row's chain must follow its own flag. */
     it("gives a UI-shipping story the long chain and the others the short one, every row Not Started", async () => {
-      await planSprintWithStories(
-        world.workspaceId,
-        NEXT_SPRINT,
-        NEXT_SPRINT_STORIES,
-      );
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
       const withUi = await readChainStatusesOf(
         await readMilestoneIdOf(
           world.workspaceId,
@@ -246,7 +240,7 @@ describe("the sprint-planning dialog", () => {
         sprint => sprint.name === SPRINT.W1_S3,
       );
 
-      await planSprint(world.workspaceId, NEXT_SPRINT, FIRST_STORY);
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
       const header = currentInitiativeOf(
         await readWorkspaceHeader(world.workspaceId),
       );
@@ -266,7 +260,7 @@ describe("the sprint-planning dialog", () => {
     it("places the sprint ten above the highest existing position, not by counting sprints", async () => {
       await seedInitiative(world.workspaceId, GAPPED_SPRINT);
 
-      await planSprint(world.workspaceId, NEXT_SPRINT, FIRST_STORY);
+      await planSprint(world.workspaceId, NEXT_SPRINT, ONE_STORY);
       const planned = (await readSprintsOf(world.workspaceId)).find(
         sprint => sprint.name === NEXT_SPRINT.name,
       );
@@ -278,7 +272,7 @@ describe("the sprint-planning dialog", () => {
     it.each(GOALLESS_SPRINTS)(
       "plans a sprint whose goal is $label",
       async ({ facts }) => {
-        await planSprint(world.workspaceId, facts, FIRST_STORY);
+        await planSprint(world.workspaceId, facts, ONE_STORY);
         const planned = (await readSprintsOf(world.workspaceId)).find(
           sprint => sprint.name === NEXT_SPRINT.name,
         );
@@ -293,7 +287,7 @@ describe("the sprint-planning dialog", () => {
       await planSprint(
         world.workspaceId,
         { ...NEXT_SPRINT, branch: UNCONVENTIONAL_BRANCH },
-        FIRST_STORY,
+        ONE_STORY,
       );
       const planned = (await readSprintsOf(world.workspaceId)).find(
         sprint => sprint.name === NEXT_SPRINT.name,
@@ -304,11 +298,11 @@ describe("the sprint-planning dialog", () => {
   });
 
   describe("planning two sprints at once", () => {
-    /** Both plans read the same highest position; without a lock the later insert fails the unique position key as a raw 500. */
-    it("accepts both and gives each its own position", async () => {
+    /** Under SQLite the two plans run one after the other, so this proves distinct positions only, never the lock; the lock is the next spec's. */
+    it("accepts two plans sent together and gives each its own position", async () => {
       const outcomes = await Promise.all([
-        planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES[0]),
-        planSprint(world.workspaceId, THIRD_SPRINT, THIRD_SPRINT_STORIES[0]),
+        planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES),
+        planSprint(world.workspaceId, THIRD_SPRINT, THIRD_SPRINT_STORIES),
       ]);
 
       const positions = new Set(
@@ -319,6 +313,22 @@ describe("the sprint-planning dialog", () => {
         FORM_STATUS.OK,
       ]);
       expect(positions.size).toBe(2);
+    });
+
+    /** On Postgres two plans read the same highest position unless the workspace row is locked first; the later insert then fails as a raw 500. */
+    it("locks the workspace row before reading the highest sprint position", async () => {
+      const reads = await recordReadsDuring(() =>
+        planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES),
+      );
+
+      const lockAt = reads.findIndex(
+        read => read.locked && read.entity === LOCK_READ.WORKSPACE_ENTITY,
+      );
+      const positionAt = reads.findIndex(read =>
+        read.aliases.includes(LOCK_READ.POSITION_ALIAS),
+      );
+      expect(lockAt).toBeGreaterThanOrEqual(0);
+      expect(positionAt).toBeGreaterThan(lockAt);
     });
   });
 
@@ -337,7 +347,7 @@ describe("the sprint-planning dialog", () => {
       const outcome = await planSprint(
         world.workspaceId,
         NEXT_SPRINT,
-        FIRST_STORY,
+        ONE_STORY,
       );
       const warned = warningTextOf(outcome.warnings);
 
@@ -360,7 +370,7 @@ describe("the sprint-planning dialog", () => {
       const storiesBefore = await readStoriesOfSprint(world.activeSprintId);
       const chainBefore = await readChainStatusesOf(world.backlogMilestoneId);
 
-      await planSprint(world.workspaceId, NEXT_SPRINT, FIRST_STORY);
+      await planSprint(world.workspaceId, NEXT_SPRINT, ONE_STORY);
 
       expect(await readStoriesOfSprint(world.activeSprintId)).toEqual(
         storiesBefore,
@@ -378,7 +388,7 @@ describe("the sprint-planning dialog", () => {
       const outcome = await planSprint(
         world.workspaceId,
         NEXT_SPRINT,
-        FIRST_STORY,
+        ONE_STORY,
       );
 
       expect(notice).toEqual([]);
@@ -395,7 +405,7 @@ describe("the sprint-planning dialog", () => {
       const outcome = await planSprint(
         world.workspaceId,
         NEXT_SPRINT,
-        FIRST_STORY,
+        ONE_STORY,
       );
 
       expect(notice).toEqual(EXPECTED_PRIOR_OPEN_WORK);
@@ -407,17 +417,13 @@ describe("the sprint-planning dialog", () => {
 
     /** With two Active sprints the warning must group each sprint's open stories under it, in build order, or Sandro cannot tell which sprint holds what. */
     it("groups the open stories of two Active sprints by sprint, in position order", async () => {
-      await planSprintWithStories(
-        world.workspaceId,
-        NEXT_SPRINT,
-        NEXT_SPRINT_STORIES,
-      );
+      await planSprint(world.workspaceId, NEXT_SPRINT, NEXT_SPRINT_STORIES);
 
       const notice = await readPriorSprintOpenWork(world.workspaceId);
       const outcome = await planSprint(
         world.workspaceId,
         THIRD_SPRINT,
-        THIRD_SPRINT_STORIES[0],
+        THIRD_SPRINT_STORIES,
       );
 
       expect(notice).toEqual(EXPECTED_TWO_SPRINT_OPEN_WORK);
@@ -435,7 +441,7 @@ describe("the sprint-planning dialog", () => {
       const rejected = await planSprintExpectingRejection(
         UNKNOWN_TARGET_ID,
         NEXT_SPRINT,
-        FIRST_STORY,
+        ONE_STORY,
       );
 
       expect(rejected.status).toBe(FORM_STATUS.NOT_FOUND);
@@ -444,34 +450,30 @@ describe("the sprint-planning dialog", () => {
     });
 
     /** A sprint with no stories would become the header's current sprint while giving the next action nothing to pick. */
-    it("refuses a plan with no first story as mandatory and writes nothing", async () => {
+    it("refuses a plan with no story rows and writes nothing", async () => {
       const footprintBefore = await readStoreFootprint();
 
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         NEXT_SPRINT,
-        {},
+        [],
       );
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
-      expect(new Set(rejected.detailCodes)).toEqual(
-        new Set([SPRINT_PLANNING_KEY.MANDATORY]),
-      );
+      expect(rejected.code).toBe(SPRINT_PLANNING_KEY.NO_STORIES);
       expect(await readStoreFootprint()).toEqual(footprintBefore);
     });
 
-    /** The missing-story check runs before any write, so it must answer even when the sprint insert would itself have been refused. */
-    it("refuses a plan with no first story as mandatory before judging its name", async () => {
+    /** The empty-plan check runs before any write, so it must answer even when the sprint insert would itself have been refused. */
+    it("refuses an empty plan for having no stories before judging its name", async () => {
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         REUSED_NAME_SPRINT,
-        {},
+        [],
       );
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
-      expect(new Set(rejected.detailCodes)).toEqual(
-        new Set([SPRINT_PLANNING_KEY.MANDATORY]),
-      );
+      expect(rejected.code).toBe(SPRINT_PLANNING_KEY.NO_STORIES);
     });
 
     /** Story IDs are how verbs address stories across the whole workspace, so one already on another sprint must be refused with the verb's own key. */
@@ -481,7 +483,7 @@ describe("the sprint-planning dialog", () => {
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         NEXT_SPRINT,
-        DUPLICATE_STORY_ROW,
+        [DUPLICATE_STORY_ROW],
       );
 
       expect(rejected.status).toBe(FORM_STATUS.CONFLICT);
@@ -489,14 +491,14 @@ describe("the sprint-planning dialog", () => {
       expect(await readStoreFootprint()).toEqual(footprintBefore);
     });
 
-    /** The sprint is written before its first story, so a refused story must take it back or an empty Active sprint takes the header. */
-    it("commits no sprint, chain or log entry when its first story is refused", async () => {
+    /** A plan is atomic, so one bad row must leave no sprint, no earlier story, no chain and no record of the attempt. */
+    it("commits nothing at all when only the last of three rows is refused", async () => {
       const footprintBefore = await readStoreFootprint();
 
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         NEXT_SPRINT,
-        DUPLICATE_STORY_ROW,
+        STORIES_WITH_TRAILING_DUPLICATE,
       );
       const planned = (await readSprintsOf(world.workspaceId)).filter(
         sprint => sprint.name === NEXT_SPRINT.name,
@@ -515,7 +517,7 @@ describe("the sprint-planning dialog", () => {
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         NEXT_SPRINT,
-        BAD_TYPE_ROW,
+        [BAD_TYPE_ROW],
       );
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
@@ -532,7 +534,7 @@ describe("the sprint-planning dialog", () => {
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         NEXT_SPRINT,
-        FRESH_UNTOUCHED_ROW,
+        [FRESH_UNTOUCHED_ROW],
       );
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
@@ -546,7 +548,7 @@ describe("the sprint-planning dialog", () => {
       const rejected = await planSprintExpectingRejection(
         world.workspaceId,
         REUSED_NAME_SPRINT,
-        FIRST_STORY,
+        ONE_STORY,
       );
 
       expect(rejected.status).toBe(FORM_STATUS.CONFLICT);
@@ -563,7 +565,7 @@ describe("the sprint-planning dialog", () => {
         const rejected = await planSprintExpectingRejection(
           world.workspaceId,
           facts,
-          FIRST_STORY,
+          ONE_STORY,
         );
 
         expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);

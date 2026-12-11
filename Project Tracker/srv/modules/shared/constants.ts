@@ -22,13 +22,18 @@ export const ENTITIES = {
 /** Code-list values the handler and verb layers branch on. */
 export const CODES = {
   ACTIVITY_KINDS: {
+    CHECKPOINT: "checkpoint",
     DECISION_RECORDED: "decisionRecorded",
     DEFECT_LOGGED: "defectLogged",
     DEFECT_RESOLVED: "defectResolved",
+    FOCUS_CHANGE: "focusChange",
+    INITIATIVE_STATUS: "initiativeStatus",
+    LESSON: "lesson",
     SPRINT_PLANNED: "sprintPlanned",
     STAGE_COMPLETED: "stageCompleted",
     STAGE_REOPENED: "stageReopened",
     STAGE_STARTED: "stageStarted",
+    STATUS_UPDATE: "statusUpdate",
     STORY_ADDED: "storyAdded",
     SUBTASK_COMPLETED: "subtaskCompleted",
     TEST_RUN_RECORDED: "testRunRecorded",

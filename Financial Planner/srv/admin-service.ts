@@ -7,7 +7,7 @@ import { SimpleFINDataService } from "./modules/ingestion/simpleFinDataService.j
 import { SimpleFINFacade } from "./modules/ingestion/simpleFinFacade.js";
 import { SimpleFINService } from "./modules/ingestion/simpleFinService.js";
 
-/** AdminService — Reference data CRUD, system config, integrations, alerts. */
+/** Reference data CRUD, system config, integrations, alerts. */
 export default class AdminService extends cds.ApplicationService {
   /**
    * Wires SimpleFIN connection-management handlers and the daily scheduler.

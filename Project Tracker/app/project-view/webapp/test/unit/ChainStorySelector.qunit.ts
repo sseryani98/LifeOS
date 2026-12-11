@@ -6,30 +6,26 @@ import { buildStoryRows } from "../support/odataStoreFakes";
 
 /**
  * Builds the selector over one workspace's stories in the server's order.
- * @param nextActionStory the story the page row's next action names, or null
  * @returns the selector
  */
-const buildSelector = (
-  nextActionStory: string | null = STORY_ROW.NEXT_ACTION.story,
-): ChainStorySelector =>
-  new ChainStorySelector({ nextActionStory, stories: buildStoryRows() });
+const buildSelector = (): ChainStorySelector => new ChainStorySelector(buildStoryRows());
 
 QUnit.module("ChainStorySelector", () => {
   QUnit.module("resolveStory", () => {
     /** Opening anywhere else disagrees with the next-action card. */
     QUnit.test("defaults to the next action's story", assert => {
-      assert.strictEqual(buildSelector().resolveStory(), STORY_ROW.NEXT_ACTION.story);
+      assert.strictEqual(buildSelector().resolveStory(undefined, STORY_ROW.NEXT_ACTION.story), STORY_ROW.NEXT_ACTION.story);
     });
 
     /** No incomplete Task means no next action; the newest story is the last in the server's sprint-then-story order. */
     QUnit.test("falls back to the newest story when there is no next action", assert => {
-      assert.strictEqual(buildSelector(null).resolveStory(), STORY_ROW.NEWEST.story);
+      assert.strictEqual(buildSelector().resolveStory(undefined, null), STORY_ROW.NEWEST.story);
     });
 
     /** The reader's pick beats the default, chainless stories included. */
     QUnit.test("selects the requested story over the default", assert => {
       assert.strictEqual(
-        buildSelector().resolveStory(STORY_ROW.CHAINLESS.story),
+        buildSelector().resolveStory(STORY_ROW.CHAINLESS.story, STORY_ROW.NEXT_ACTION.story),
         STORY_ROW.CHAINLESS.story,
       );
     });
@@ -38,18 +34,18 @@ QUnit.module("ChainStorySelector", () => {
     QUnit.test("falls back to the default for a story this workspace does not hold", assert => {
       const selector = buildSelector();
 
-      assert.strictEqual(selector.resolveStory(STORY_ROW.UNKNOWN), STORY_ROW.NEXT_ACTION.story);
+      assert.strictEqual(selector.resolveStory(STORY_ROW.UNKNOWN, STORY_ROW.NEXT_ACTION.story), STORY_ROW.NEXT_ACTION.story);
       assert.strictEqual(
-        selector.resolveStory(STORY_ROW.OTHER_WORKSPACE),
+        selector.resolveStory(STORY_ROW.OTHER_WORKSPACE, STORY_ROW.NEXT_ACTION.story),
         STORY_ROW.NEXT_ACTION.story,
       );
     });
 
     /** A workspace with no story selects nothing rather than inventing one. */
     QUnit.test("resolves no story for a workspace with none", assert => {
-      const selector = new ChainStorySelector({ nextActionStory: null, stories: [] });
+      const selector = new ChainStorySelector([]);
 
-      assert.strictEqual(selector.resolveStory(), null);
+      assert.strictEqual(selector.resolveStory(undefined, null), null);
     });
   });
 

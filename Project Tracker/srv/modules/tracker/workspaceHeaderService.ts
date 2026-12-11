@@ -1,9 +1,9 @@
 import cds from "@sap/cds";
 
-import { REFERENCE } from "../shared/constants.js";
 import { MessagingUtility } from "../shared/messagingUtility.js";
 
 import { HEADER_FORM } from "./constants.js";
+import { DisplayValues } from "./displayValues.js";
 import { WorkspaceHeaderDataService } from "./workspaceHeaderDataService.js";
 import { WorkspaceHeaderMapper } from "./workspaceHeaderMapper.js";
 import { WorkspaceHeaderValidator } from "./workspaceHeaderValidator.js";
@@ -146,7 +146,7 @@ export class WorkspaceHeaderService {
     await this.data.insertActivity(
       WorkspaceHeaderMapper.toActivityRow(
         HEADER_FORM.KIND.INITIATIVE_STATUS,
-        `${slug}${REFERENCE.STORY_SEPARATOR}${name}`,
+        DisplayValues.toStoryReference({ workspaceSlug: slug, storyId: name }),
         workspaceId,
         { initiativeId, mergeCommit: facts.mergeCommit, tag: facts.tag },
       ),
@@ -200,10 +200,7 @@ export class WorkspaceHeaderService {
     const stages = await this.data.readOpenStages(initiativeId);
     return [
       ...new Set(
-        stages.map(
-          stage =>
-            `${stage.workspaceSlug}${REFERENCE.STORY_SEPARATOR}${stage.storyId}`,
-        ),
+        stages.map(stage => DisplayValues.toStoryReference(stage)),
       ),
     ].sort();
   }

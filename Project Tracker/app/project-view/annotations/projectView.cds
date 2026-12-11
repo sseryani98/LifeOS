@@ -5,14 +5,12 @@ annotate svc.ProjectView : ID with @UI.Hidden;
 annotate svc.ProjectView with {
   currentFocus                       @UI.MultiLineText;
   healthReasonsText                  @UI.MultiLineText;
-  priorSprintOpenWorkText            @UI.MultiLineText;
   healthCriticality                  @UI.Hidden;
   currentInitiativeStatusCriticality @UI.Hidden;
   nextActionKindCriticality          @UI.Hidden;
   nextActionStatusCriticality        @UI.Hidden;
   nextActionStatus                   @Common.Text: nextActionStatusText  @Common.TextArrangement: #TextOnly;
   nextActionStatusText               @UI.Hidden;
-  gateCriticality                    @UI.Hidden;
 };
 
 annotate svc.ProjectView with @UI.HeaderInfo: {
@@ -29,12 +27,6 @@ annotate svc.ProjectView with @UI.DataPoint #Health: {
 annotate svc.ProjectView with @UI.DataPoint #InitiativeStatus: {
   Value      : currentInitiativeStatus,
   Criticality: currentInitiativeStatusCriticality
-};
-
-// The KPI tag's number is the failed count; Error above zero, else Success.
-annotate svc.ProjectView with @UI.DataPoint #GateFailed: {
-  Value      : gateFailed,
-  Criticality: gateCriticality
 };
 
 // The failed count is the KPI tag's, so the form leaves it out.

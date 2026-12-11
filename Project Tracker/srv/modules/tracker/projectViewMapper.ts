@@ -1,7 +1,5 @@
-import { REFERENCE } from "../shared/constants.js";
-
 import { CRITICALITY, DISPLAY_TEXT } from "./constants.js";
-import { SprintPlanningMapper } from "./sprintPlanningMapper.js";
+import { DisplayValues } from "./displayValues.js";
 import type {
   HealthReasonLine,
   NextActionFields,
@@ -32,42 +30,18 @@ export class ProjectViewMapper {
   }
 
   /**
-   * Reads one code's colour from its domain's map.
-   * @param byCode The domain's criticality per code.
-   * @param code The code, null when there is nothing to colour.
-   * @returns The criticality, neutral for an unmapped code, null for no code.
-   */
-  static toCriticality(
-    byCode: Record<string, number>,
-    code: unknown,
-  ): number | null {
-    if (code === null || code === undefined) return null;
-    return byCode[String(code)] ?? CRITICALITY.NONE;
-  }
-
-  /**
    * Derives the view's colours and text cells from the values the read filled,
-   * so the page renders each from an annotation and formats nothing.
+   * so the page renders each from an annotation. The gate tag is the exception:
+   * its colour is the view's own rule over `gateFailed`.
    * @param row The project-view row, its sections and health already filled.
    * @returns The elements to set on the row.
    */
   static toPresentationFields(row: ProjectViewRow): ProjectViewPresentation {
-    const failed = row.gateFailed as number | null | undefined;
-    const openWork = row.priorSprintOpenWork as PriorSprintOpenItem[] | null | undefined;
     return {
-      healthCriticality: ProjectViewMapper.toCriticality(CRITICALITY.HEALTH, row.health),
-      gateCriticality:
-        typeof failed === "number"
-          ? failed > 0
-            ? CRITICALITY.GATE.FAILED
-            : CRITICALITY.GATE.PASSED
-          : null,
+      healthCriticality: DisplayValues.toCriticality(CRITICALITY.HEALTH, row.health),
       healthReasonsText: ProjectViewMapper._toReasonsText(
         row.healthReasons as HealthReasonLine[] | null | undefined,
       ),
-      priorSprintOpenWorkText: openWork?.length
-        ? SprintPlanningMapper.toOpenWorkSummary(openWork)
-        : null,
     };
   }
 
@@ -82,7 +56,7 @@ export class ProjectViewMapper {
   ): PriorSprintOpenItem[] {
     const items = new Map<string, PriorSprintOpenItem>();
     for (const stage of stages) {
-      const storyRef = ProjectViewMapper.toStoryReference(stage);
+      const storyRef = DisplayValues.toStoryReference(stage);
       items.set(storyRef, { initiativeName: stage.initiativeName, storyRef });
     }
     return [...items.values()];
@@ -99,7 +73,7 @@ export class ProjectViewMapper {
     tier: number,
   ): NextActionFields {
     return {
-      nextActionStory: ProjectViewMapper.toStoryReference(task),
+      nextActionStory: DisplayValues.toStoryReference(task),
       nextActionStepCode: task.step_code,
       nextActionLabel: task.stepName,
       nextActionDescription: task.stepDescription,
@@ -112,26 +86,6 @@ export class ProjectViewMapper {
       nextActionStatusCriticality: task.statusCriticality,
       nextActionTier: tier,
     };
-  }
-
-  /**
-   * Builds the target a stage's events are filed under.
-   * @param stage The stage.
-   * @returns The `{workspace}/{story}#{stage}` target.
-   */
-  static toStageTarget(stage: StageFactRow): string {
-    return `${ProjectViewMapper.toStoryReference(stage)}${REFERENCE.STAGE_SEPARATOR}${stage.step_code}`;
-  }
-
-  /**
-   * Builds the workspace-qualified reference of a stage's story.
-   * @param stage The stage.
-   * @returns The `{workspace}/{story}` reference.
-   */
-  static toStoryReference(
-    stage: Pick<StageFactRow, "workspaceSlug" | "storyId">,
-  ): string {
-    return `${stage.workspaceSlug}${REFERENCE.STORY_SEPARATOR}${stage.storyId}`;
   }
 
   /**

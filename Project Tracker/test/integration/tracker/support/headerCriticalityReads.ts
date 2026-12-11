@@ -1,5 +1,4 @@
 import {
-  GATE_STATUS_SELECT,
   HEADER_ENTITY,
   HEADER_STATUS_VALUE,
   HEALTH_REASONS_TEXT,
@@ -57,21 +56,6 @@ export const readHeaderStatuses = async (
     initiativeStatus: view[HEADER_STATUS_VALUE.INITIATIVE_STATUS],
     initiativeStatusCriticality: view[initiativePath],
   };
-};
-
-/**
- * Reads the gate KPI tag's two cells, the failed count and the colour it takes,
- * as the header's one context read selects them. Values are left as read.
- * @param workspaceId The workspace whose header is read.
- * @returns The failed count and the gate's criticality.
- */
-export const readGateStatus = async (
-  workspaceId: string,
-): Promise<{ gateFailed: unknown; gateCriticality: unknown }> => {
-  const view = await readEntity(
-    `${PATHS.PROJECT_VIEW}(${workspaceId})?$select=${GATE_STATUS_SELECT}`,
-  );
-  return { gateFailed: view.gateFailed, gateCriticality: view.gateCriticality };
 };
 
 /**

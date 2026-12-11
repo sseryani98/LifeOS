@@ -2,6 +2,11 @@
 
 import "./ProjectViewService.qunit";
 import "./ProjectView.qunit";
+import "./ProjectViewPlanning.qunit";
+import "./ProjectViewHeaderWrites.qunit";
+import "./SprintPlanning.qunit";
+import "./IncompleteWorkText.qunit";
 import "./formatter.qunit";
 import "./ChainStorySelector.qunit";
+import "./ChainFlow.qunit";
 import "./ChainRoute.qunit";

@@ -1,5 +1,3 @@
-import { ACCEPTED_FRICEW_TYPES } from "./sprintPlanning.js";
-
 /** Where the service is served; a value list's CollectionPath is read relative to it. */
 export const SERVICE_ROOT = "/service/trackerSvcs";
 
@@ -19,22 +17,11 @@ export const BOUND_TO = {
   WORKSPACES: "Workspaces",
 } as const;
 
-/**
- * Each page write's parameters in dialog order. A sprint is born with its first
- * story, so Plan Sprint carries that story's fields flat beside the sprint's.
- */
+/** Each page write's parameters in declared order, the binding parameter left out. */
 export const EXPECTED_PARAMETERS = {
   SAVE_FOCUS: ["currentFocus"],
   ADD_NARRATIVE_ENTRY: ["kind", "text"],
-  PLAN_SPRINT: [
-    "name",
-    "goal",
-    "branch",
-    "storyId",
-    "fricewType",
-    "description",
-    "shipsUi",
-  ],
+  PLAN_SPRINT: ["name", "goal", "branch", "stories"],
   ADD_STORY: ["storyId", "fricewType", "description", "shipsUi"],
   COMPLETE: ["mergeCommit", "tag"],
 } as const;
@@ -51,36 +38,7 @@ export const MULTI_LINE_PARAMETERS = [
     boundTo: BOUND_TO.PROJECT_VIEW,
     parameter: "text",
   },
-  {
-    action: PAGE_ACTION.PLAN_SPRINT,
-    boundTo: BOUND_TO.PROJECT_VIEW,
-    parameter: "goal",
-  },
-  {
-    action: PAGE_ACTION.PLAN_SPRINT,
-    boundTo: BOUND_TO.PROJECT_VIEW,
-    parameter: "description",
-  },
-  {
-    action: PAGE_ACTION.ADD_STORY,
-    boundTo: BOUND_TO.INITIATIVES,
-    parameter: "description",
-  },
 ] as const;
-
-/** The story fields both story-writing dialogs must block OK on while empty. */
-export const STORY_PARAMETERS = [
-  "storyId",
-  "fricewType",
-  "description",
-  "shipsUi",
-] as const;
-
-/** The sprint fields Plan Sprint writes into required Initiative columns. */
-export const SPRINT_REQUIRED_PARAMETERS = ["name", "branch"] as const;
-
-/** The two git facts whose absence Complete answers under its own keys. */
-export const GIT_FACT_PARAMETERS = ["mergeCommit", "tag"] as const;
 
 /** The value a mandatory parameter's field control carries in `$metadata`. */
 export const MANDATORY_FIELD_CONTROL = "Mandatory";
@@ -98,9 +56,6 @@ export const NARRATIVE_KIND_OPTIONS = [
   { code: "statusUpdate", name: "Status Update" },
 ] as const;
 
-/** The story types the type list offers, sorted by code as the reader returns them. */
-export const FRICEW_TYPE_OPTIONS = [...ACCEPTED_FRICEW_TYPES].sort();
-
 /**
  * What each ProjectView-bound write changes on the page, as side-effect paths.
  * Listed is the floor, not the whole: a write may refresh more than this.
@@ -114,59 +69,24 @@ export const EXPECTED_SIDE_EFFECTS = {
     properties: [],
     entities: ["in/activities"],
   },
-  PLAN_SPRINT: {
-    properties: [
-      "in/currentInitiativeID",
-      "in/currentInitiativeName",
-      "in/healthSummary",
-      "in/nextActionTier",
-    ],
-    entities: ["in/stories", "in/taskQueue", "in/activities"],
-  },
 } as const;
-
-/** Both story-writing dialogs, each with the entity it is bound to. */
-export const STORY_DIALOGS = [
-  [PAGE_ACTION.PLAN_SPRINT, BOUND_TO.PROJECT_VIEW],
-  [PAGE_ACTION.ADD_STORY, BOUND_TO.INITIATIVES],
-] as const;
 
 /** Each ProjectView-bound write with the side effects it must declare. */
 export const SIDE_EFFECT_CASES = [
   [PAGE_ACTION.SAVE_FOCUS, EXPECTED_SIDE_EFFECTS.SAVE_FOCUS],
   [PAGE_ACTION.ADD_NARRATIVE_ENTRY, EXPECTED_SIDE_EFFECTS.ADD_NARRATIVE_ENTRY],
-  [PAGE_ACTION.PLAN_SPRINT, EXPECTED_SIDE_EFFECTS.PLAN_SPRINT],
 ] as const;
 
-/** The pre-fill Plan Sprint opens with over the migrated world, whose current sprint is W1-S3. */
-export const MIGRATED_PLAN_DEFAULTS = {
-  name: "W1-S4",
-  branch: "sprint/W1-S4",
+/** The surface the custom dialogs retire from `$metadata`, by unqualified name. */
+export const RETIRED_SURFACE = {
+  DEFAULTS_FUNCTION: "planSprintDefaults",
+  DEFAULTS_TYPE: "PlanSprintDefaults",
+  OPEN_WORK_TEXT: "priorSprintOpenWorkText",
 } as const;
 
-/** A sprint whose number has one digit left, so its successor must carry over into two. */
-export const NINTH_SPRINT = {
-  name: "W1-S9",
-  goal: "Close the first wave",
-  branch: "sprint/W1-S9",
-} as const;
-
-/** The story the ninth sprint is born with; its ID is on no migrated sprint. */
-export const NINTH_SPRINT_STORY = {
-  storyId: "ENH-090",
-  fricewType: "Enhancement",
-  description: "Wave close-out",
-  shipsUi: false,
-} as const;
-
-/** The pre-fill for a workspace with no sprint yet: no name to propose, the branch only its prefix. */
-export const NO_SPRINT_PLAN_DEFAULTS = {
-  name: "",
-  branch: "sprint/",
-} as const;
-
-/** The pre-fill once the ninth sprint is current: the number incremented, not a character. */
-export const NINTH_SPRINT_SUCCESSOR_DEFAULTS = {
-  name: "W1-S10",
-  branch: "sprint/W1-S10",
+/** The row type Plan Sprint's `stories` carries, and the fields each row declares in order. */
+export const SPRINT_STORY_ROW = {
+  TYPE: "SprintStoryRow",
+  QUALIFIED_TYPE: "TrackerService.SprintStoryRow",
+  FIELDS: ["storyId", "fricewType", "description", "shipsUi"],
 } as const;

@@ -3,7 +3,7 @@ import type { MetadataOptions } from "sap/ui/core/Element";
 import type RenderManager from "sap/ui/core/RenderManager";
 
 /**
- * VizFrameCard — custom control wrapping sap.viz.ui5.controls.VizFrame.
+ * Custom control wrapping sap.viz.ui5.controls.VizFrame.
  * Renders a chart inside a card layout with title and subtitle.
  * Primary chart control for dashboards and analytics pages.
  *

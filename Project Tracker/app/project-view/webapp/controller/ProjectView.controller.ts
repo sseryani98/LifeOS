@@ -1,29 +1,33 @@
+import DialogManager from "com/lifeos/shared/DialogManager";
 import Messaging from "com/lifeos/shared/Messaging";
 import PageController from "sap/fe/core/PageController";
+import type { Button$PressEvent } from "sap/m/Button";
+import type { Input$LiveChangeEvent } from "sap/m/Input";
+import type { SegmentedButton$SelectionChangeEvent } from "sap/m/SegmentedButton";
+import type { Select$ChangeEvent } from "sap/m/Select";
+import type { DropInfo$DropEvent } from "sap/ui/core/dnd/DropInfo";
 import type UI5Element from "sap/ui/core/Element";
 import HashChanger from "sap/ui/core/routing/HashChanger";
 import JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
+import ChainFlow from "com/lifeos/projecttracker/projectview/model/ChainFlow";
 import ChainRoute from "com/lifeos/projecttracker/projectview/model/ChainRoute";
-import ChainStorySelector from "com/lifeos/projecttracker/projectview/model/ChainStorySelector";
+import CustomDialogFlow from "com/lifeos/projecttracker/projectview/model/CustomDialogFlow";
 import ProjectViewService from "com/lifeos/projecttracker/projectview/model/ProjectViewService";
 import {
   CHAIN,
-  INITIATIVE_SIDE_EFFECTS,
+  COMPLETION_DIALOG,
   PAGE_ACTION,
   PROJECT_VIEW,
+  SPRINT_PLANNING,
 } from "com/lifeos/projecttracker/projectview/model/constants";
-import type {
-  RowPressEvent,
-  SideEffectPath,
-  StoryRow,
-} from "com/lifeos/projecttracker/projectview/model/types";
+import type { RowPressEvent } from "com/lifeos/projecttracker/projectview/model/types";
 
 /**
- * Project view page controller: wiring only. The header binds to the one
- * workspace row; every table reads for itself; every write is a bound action
- * in FE's generated dialog.
+ * Project view page controller: binds the header to the workspace row and
+ * hands each press to its flow. The chain lives in ChainFlow, the custom
+ * dialogs in CustomDialogFlow, so QUnit can reach both.
  *
  * @namespace com.lifeos.projecttracker.projectview.controller
  */
@@ -31,8 +35,9 @@ export default class ProjectView extends PageController {
   private readonly state = new JSONModel({ busy: true, readFailed: false });
   private readonly chain = new JSONModel({ ...CHAIN.DEFAULTS });
   private readonly messaging = new Messaging(this);
-  private service?: ProjectViewService;
-  private route?: ChainRoute;
+  private readonly dialogs = new DialogManager(this);
+  private dialogFlow?: CustomDialogFlow;
+  private chainFlow?: ChainFlow;
 
   /**
    * Initialises the page state and starts the workspace read.
@@ -41,14 +46,17 @@ export default class ProjectView extends PageController {
     super.onInit();
     this.setModel(this.state, PROJECT_VIEW.UI_MODEL);
     this.setModel(this.chain, CHAIN.MODEL);
-    this.service = new ProjectViewService(
+    const service = new ProjectViewService(
       this.getAppComponent().getModel() as ODataModel,
     );
-    this.route = new ChainRoute(
-      this.getAppComponent().getRouter(),
-      HashChanger.getInstance(),
+    this.dialogFlow = new CustomDialogFlow(this, this.dialogs, this.messaging, service);
+    this.chainFlow = new ChainFlow(
+      this,
+      service,
+      new ChainRoute(this.getAppComponent().getRouter(), HashChanger.getInstance()),
+      this.chain,
     );
-    void this._bindWorkspace(this.service);
+    void this._bindWorkspace(service);
   }
 
   /**
@@ -59,23 +67,35 @@ export default class ProjectView extends PageController {
   }
 
   /**
-   * Adds a story to the current sprint.
+   * Opens the planning dialog in Add Story mode.
    */
   public onButtonAddStoryPress(): void {
-    void this._runInitiativeAction(
-      PAGE_ACTION.ADD_STORY,
-      INITIATIVE_SIDE_EFFECTS.ADD_STORY,
+    void this._readDialogFlow().openPlanning(SPRINT_PLANNING.MODE.STORY, this._readPage());
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.addStoryRow}.
+   * @param event the dialog button's press
+   */
+  public onButtonAddStoryRowPress(event: Button$PressEvent): void {
+    this._readDialogFlow().addStoryRow(
+      this.dialogs.readModel(event, SPRINT_PLANNING.MODEL),
     );
   }
 
   /**
-   * Completes the current sprint.
+   * Delegates to {@link CustomDialogFlow.closeDialogs}.
+   * @param _event the dialog button's press; either dialog's Cancel lands here
+   */
+  public onButtonCancelDialogPress(_event: Button$PressEvent): void {
+    this._readDialogFlow().closeDialogs();
+  }
+
+  /**
+   * Opens the completion dialog, which names the open work before any write.
    */
   public onButtonCompleteInitiativePress(): void {
-    void this._runInitiativeAction(
-      PAGE_ACTION.COMPLETE,
-      INITIATIVE_SIDE_EFFECTS.COMPLETE,
-    );
+    void this._readDialogFlow().openCompletion();
   }
 
   /**
@@ -86,10 +106,89 @@ export default class ProjectView extends PageController {
   }
 
   /**
-   * Plans a sprint, with its first story, into the page's workspace.
+   * Opens the planning dialog in Plan Sprint mode.
    */
   public onButtonPlanSprintPress(): void {
-    void this._runPageAction(PAGE_ACTION.PLAN_SPRINT);
+    void this._readDialogFlow().openPlanning(SPRINT_PLANNING.MODE.PLAN, this._readPage());
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.removeStoryRow}.
+   * @param event the row button's press
+   */
+  public onButtonRemoveStoryRowPress(event: Button$PressEvent): void {
+    this._readDialogFlow().removeStoryRow(
+      this.dialogs.readModel(event, SPRINT_PLANNING.MODEL),
+      event.getSource(),
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.submitCompletion}.
+   * @param event the dialog button's press
+   */
+  public onButtonSubmitCompletionPress(event: Button$PressEvent): void {
+    void this._readDialogFlow().submitCompletion(
+      this.dialogs.readModel(event, COMPLETION_DIALOG.MODEL),
+      this._readPage(),
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.submitPlanning}.
+   * @param event the dialog button's press
+   */
+  public onButtonSubmitSprintPlanningPress(event: Button$PressEvent): void {
+    void this._readDialogFlow().submitPlanning(
+      this.dialogs.readModel(event, SPRINT_PLANNING.MODEL),
+      this._readPage(),
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.moveStoryRow}.
+   * @param event the rows table's drop
+   */
+  public onDragDropInfoDrop(event: DropInfo$DropEvent): void {
+    this._readDialogFlow().moveStoryRow(
+      event.getParameter("draggedControl") as UI5Element,
+      event.getParameter("droppedControl") as UI5Element,
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.writeStoryId}.
+   * @param event the story ID input's live change
+   */
+  public onInputStoryIdLiveChange(event: Input$LiveChangeEvent): void {
+    this._readDialogFlow().writeStoryId(
+      event.getSource(),
+      event.getParameter("value") as string,
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.filterStoryRows}.
+   * @param event the mode button's selection change
+   */
+  public onSegmentedButtonModeSelectionChange(
+    event: SegmentedButton$SelectionChangeEvent,
+  ): void {
+    this._readDialogFlow().filterStoryRows(
+      event.getSource().getModel(SPRINT_PLANNING.MODEL) as JSONModel,
+      String(event.getParameter("item")?.getKey()),
+    );
+  }
+
+  /**
+   * Delegates to {@link CustomDialogFlow.applyFricewType}.
+   * @param event the type select's change
+   */
+  public onSelectFricewTypeChange(event: Select$ChangeEvent): void {
+    this._readDialogFlow().applyFricewType(
+      event.getSource(),
+      String(event.getParameter("selectedItem")?.getKey()),
+    );
   }
 
   /**
@@ -97,7 +196,7 @@ export default class ProjectView extends PageController {
    * @param event the table's row press
    */
   public onTableRecentCompletionsRowPress(event: RowPressEvent): void {
-    void this._runChainStep(this._selectStoryByReference(event));
+    this._selectPressedStory(event);
   }
 
   /**
@@ -106,12 +205,10 @@ export default class ProjectView extends PageController {
    */
   public onTableStoriesRowPress(event: RowPressEvent): void {
     const row = event.getParameter("bindingContext");
-    void this._runChainStep(
-      this._selectStory({
-        ID: row.getProperty("ID") as string,
-        story: row.getProperty("story") as string,
-      }),
-    );
+    void this._readChainFlow().selectStory({
+      ID: row.getProperty("ID") as string,
+      story: row.getProperty("story") as string,
+    });
   }
 
   /**
@@ -119,7 +216,7 @@ export default class ProjectView extends PageController {
    * @param event the queue table's row press
    */
   public onTableTaskQueueRowPress(event: RowPressEvent): void {
-    void this._runChainStep(this._selectStoryByReference(event));
+    this._selectPressedStory(event);
   }
 
   /**
@@ -133,7 +230,7 @@ export default class ProjectView extends PageController {
       const page = await service.readWorkspace();
       if (page) {
         // The chain binds before the page context, or every table on the page fails.
-        await this._runChainStep(this._showDefaultStory(service, page));
+        await this._readChainFlow().showDefaultStory(page);
         this.getView()?.setBindingContext(page);
       }
     } catch {
@@ -144,24 +241,19 @@ export default class ProjectView extends PageController {
   }
 
   /**
-   * Empties the chain, so no chain table reads against the page row.
-   * @param failed whether the chain's failure strip shows
+   * Hands back the chain's flow built at init.
+   * @returns the flow
    */
-  private _clearChain(failed: boolean): void {
-    this.chain.setData({ ...CHAIN.DEFAULTS, failed });
-    for (const id of [CHAIN.STORY_CONTAINER_ID, CHAIN.BUILD_TASK_CONTAINER_ID]) {
-      this._detachContainer(this.byId(id) as UI5Element);
-    }
+  private _readChainFlow(): ChainFlow {
+    return this.chainFlow as ChainFlow;
   }
 
   /**
-   * Cuts one chain container loose from the page.
-   * @param container the container to detach
+   * Hands back the custom dialogs' flow built at init.
+   * @returns the flow
    */
-  private _detachContainer(container: UI5Element): void {
-    // Unbinding first would let the chain read against the page row.
-    container.setBindingContext(null as unknown as Context);
-    container.unbindElement();
+  private _readDialogFlow(): CustomDialogFlow {
+    return this.dialogFlow as CustomDialogFlow;
   }
 
   /**
@@ -170,46 +262,6 @@ export default class ProjectView extends PageController {
    */
   private _readPage(): Context {
     return this.getView()?.getBindingContext() as Context;
-  }
-
-  /**
-   * A chain failure is the chain's own strip: the header read stands.
-   * @param work the chain step
-   * @returns resolves once the step landed or its failure is shown
-   */
-  private async _runChainStep(work: Promise<void>): Promise<void> {
-    try {
-      await work;
-    } catch {
-      this._clearChain(true);
-    }
-  }
-
-  /**
-   * Invokes an Initiative action on the current sprint, then re-reads what it
-   * changed on the page. A refusal or a cancel gets no message from the page; a
-   * failed read around it does, or the button does nothing silently.
-   * @param action the action's qualified name
-   * @param paths the page properties and tables the action changes
-   * @returns resolves once the action and the re-read settle
-   */
-  private async _runInitiativeAction(
-    action: string,
-    paths: readonly SideEffectPath[],
-  ): Promise<void> {
-    const service = this.service as ProjectViewService;
-    const page = this._readPage();
-    const initiative = await service
-      .readCurrentInitiative(page)
-      .catch(() => undefined);
-    if (!initiative) {
-      this.messaging.showError("currentInitiativeReadFailed");
-      return;
-    }
-    if (!(await this._submitAction(action, initiative))) return;
-    await service
-      .refreshPage(page, paths)
-      .catch(() => this.messaging.showError("pageRefreshFailed"));
   }
 
   /**
@@ -222,77 +274,14 @@ export default class ProjectView extends PageController {
   }
 
   /**
-   * Shows one story's chain and reflects it in the route.
-   * @param row the story's Milestone key and qualified reference
-   * @returns resolves once the chain is bound
-   */
-  private async _selectStory(row: StoryRow): Promise<void> {
-    this.route?.writeStory(row.story);
-    await this._showStory(row);
-  }
-
-  /**
-   * Shows the story a queue or completion row names, re-reading the stories
-   * so one added since the page opened is found too.
+   * Shows the chain of the story a queue or completion row names.
    * @param event the row press
-   * @returns resolves once the chain is bound, or at once for a story not found
    */
-  private async _selectStoryByReference(event: RowPressEvent): Promise<void> {
-    const storyRef = event
-      .getParameter("bindingContext")
-      .getProperty("story") as string;
-    const row = new ChainStorySelector({
-      nextActionStory: null,
-      stories: await (this.service as ProjectViewService).readStories(
-        this._readPage(),
-      ),
-    }).findStory(storyRef);
-    if (row) await this._selectStory(row);
-  }
-
-  /**
-   * Shows the route's story, else the default.
-   * @param service the data-access layer the reads run through
-   * @param page the page's project-view row
-   * @returns resolves once the chain is bound
-   */
-  private async _showDefaultStory(
-    service: ProjectViewService,
-    page: Context,
-  ): Promise<void> {
-    const selector = new ChainStorySelector({
-      nextActionStory: await service.readNextActionStory(page),
-      stories: await service.readStories(page),
-    });
-    await this._showStory(
-      selector.findStory(selector.resolveStory(this.route?.readStory())),
+  private _selectPressedStory(event: RowPressEvent): void {
+    void this._readChainFlow().selectStoryByReference(
+      event.getParameter("bindingContext").getProperty("story") as string,
+      this._readPage(),
     );
-  }
-
-  /**
-   * Binds the chain containers to a story's Milestone and its build Task; a
-   * story with no build Task shows no Subtasks.
-   * @param row the story, or undefined for a workspace with none
-   * @returns resolves once both containers are bound
-   */
-  private async _showStory(row: StoryRow | undefined): Promise<void> {
-    if (!row) {
-      this._clearChain(false);
-      return;
-    }
-    const build = this.byId(CHAIN.BUILD_TASK_CONTAINER_ID) as UI5Element;
-    (this.byId(CHAIN.STORY_CONTAINER_ID) as UI5Element).bindElement({
-      path: `${PROJECT_VIEW.MILESTONES_PATH}(${row.ID})`,
-    });
-    const buildTaskId = await (
-      this.service as ProjectViewService
-    ).readSprintBuildTaskId(row.ID);
-    this.chain.setData({ storyRef: row.story, buildTaskId, failed: false });
-    if (buildTaskId) {
-      build.bindElement({ path: `${PROJECT_VIEW.TASKS_PATH}(${buildTaskId})` });
-    } else {
-      this._detachContainer(build);
-    }
   }
 
   /**

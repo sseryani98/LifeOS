@@ -1,7 +1,5 @@
 import { trackerServer } from "../../../shared/support/trackerHarness.js";
-import { SERVICE_NAMESPACE } from "../data/projectViewMacros.js";
-import { BOUND_TO, PAGE_ACTION, SERVICE_ROOT } from "../data/pageActions.js";
-import { PATHS } from "../data/writePayloads.js";
+import { SERVICE_ROOT } from "../data/pageActions.js";
 
 import {
   actionParameterAnnotationsOf,
@@ -31,12 +29,6 @@ export interface ParameterValueList {
 export interface ValueListOption {
   code: string;
   name: string;
-}
-
-/** The pre-fill Plan Sprint's dialog opens with, and the function that computed it. */
-export interface PlanSprintDefaults {
-  functionName: string | null;
-  values: Record<string, unknown>;
 }
 
 /** A path as the CSDL writes it: a bare string, or a `{ $Path }`-style record. */
@@ -126,32 +118,14 @@ export const readValueListOptions = async (
 };
 
 /**
- * Opens Plan Sprint the way FE does: reads the defaults function its action
- * names, then calls that function on the project view the action is bound to.
- * With no function declared there is nothing to call, and no values come back.
- * @param workspaceId The workspace, which is also the view's key.
- * @returns The function named and the values it answered, `@odata` keys left out.
+ * Reads the codes a value list's collection serves, sorted for comparison.
+ * @param collectionPath The collection, as the value list names it.
+ * @returns The codes served.
  */
-export const readPlanSprintDefaults = async (
-  workspaceId: string,
-): Promise<PlanSprintDefaults> => {
-  const declared = boundActionAnnotationsOf(
-    PAGE_ACTION.PLAN_SPRINT,
-    BOUND_TO.PROJECT_VIEW,
-  )["@Common.DefaultValuesFunction"];
-  if (typeof declared !== "string") return { functionName: null, values: {} };
-  const qualified = declared.startsWith(`${SERVICE_NAMESPACE}.`)
-    ? declared
-    : `${SERVICE_NAMESPACE}.${declared}`;
-  const response = await trackerServer.GET(
-    `${PATHS.PROJECT_VIEW}(${workspaceId})/${qualified}()`,
-  );
-  const values = Object.fromEntries(
-    Object.entries(response.data as Record<string, unknown>).filter(
-      ([key]) => !key.startsWith("@"),
-    ),
-  );
-  return { functionName: declared, values };
+export const readValueListCodes = async (
+  collectionPath: string,
+): Promise<string[]> => {
+  return (await readValueListOptions(collectionPath)).map(option => option.code);
 };
 
 /**

@@ -17,7 +17,8 @@ projection and an MCP verb server, plus a one-time migration (`srv/modules/migra
 `npm run migrate-financial-planner`, D-251). Its first UI5 app, `app/project-view/`, was built by
 `SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
 and `SPEC-07` (`ee1de25`). `UI5-MACROS` (D-282) rebuilt the page with `sap.fe.macros` only: committed
-`2322d10`. `UI5-CARVEOUTS` (D-295, D-296, D-301) is built, uncommitted, awaiting review.
+`2322d10`. `UI5-CARVEOUTS` (D-295, D-296, D-301) is committed `27b728e`. `UI5-DIALOGS` (D-297 … D-300)
+restores the Sprint Planning and Complete Initiative custom dialogs: through the chain, uncommitted, awaiting review.
 
 What this means concretely:
 
@@ -111,7 +112,7 @@ srv/
   tracker-service.ts         Entry point; registers the facade
   _i18n/                     i18n.properties (labels) + messages.properties (runtime keys)
   modules/shared/            baseFacade, logger, messagingUtility, constants
-  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, registerCell{Service,DataService}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
+  modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, displayValues, registerCell{Service,DataService}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
   modules/migration/         Service / DataService / Validator / Mapper + the embedded Financial Planner snapshot (D-251)
 mcp/                         A SIBLING of srv/, not under it (D-44)
   server.ts                  Bootstrap, stdout guard, tool registration, transport. Excluded from coverage
@@ -120,7 +121,7 @@ scripts/
   installMcpServer.mjs       Writes the gitignored .mcp.json registration (D-224)
   startServer.mjs            `npm start`: runs `cds serve` with this module's .env over the inherited env
   migrateFinancialPlanner.ts The one-time CNV-002 → 003 → 004 load (D-251)
-app/project-view/            The one FPM page (SPEC-04, extended by SPEC-05, SPEC-06 and SPEC-07): annotations/, webapp/, ui5.yaml, ui5-test.yaml
+app/project-view/            The one FPM page (SPEC-04, extended by SPEC-05, SPEC-06 and SPEC-07; macros-only since UI5-MACROS, two custom dialogs per UI5-DIALOGS): annotations/, webapp/, ui5.yaml, ui5-test.yaml
 test/                        setEnv.ts (the lever) + {unit,integration,protocol,script,shared}/ — TST-001 §12
   integration/scenarios/     One spec per functional unit, named by its identifier. Stage 4's evidence (D-238)
 ```

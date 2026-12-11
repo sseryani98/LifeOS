@@ -10,7 +10,7 @@ import { TrackerService as TrackerLogic } from "./modules/tracker/trackerService
 import { WorkspaceHeaderService } from "./modules/tracker/workspaceHeaderService.js";
 import { WorkspaceHealthService } from "./modules/tracker/workspaceHealthService.js";
 
-/** TrackerService — the one CAP service behind the verbs and the project view. */
+/** The one CAP service behind the verbs and the project view. */
 export default class TrackerService extends cds.ApplicationService {
   /**
    * Registers every handler this service owns.

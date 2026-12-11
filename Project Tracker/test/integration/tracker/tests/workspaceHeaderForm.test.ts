@@ -33,7 +33,9 @@ import {
   WHOLE_CHAIN_COMPLETE,
 } from "../data/chainStates.js";
 import {
+  BOTH_FACTS_BLANK,
   CLEARING_FOCUS_VALUES,
+  COMPLETION_TARGET,
   EMPTY_NARRATIVE_TEXTS,
   NON_NARRATIVE_KINDS,
   REFUSED_COMPLETIONS,
@@ -266,6 +268,7 @@ describe("the workspace header form", () => {
 
       expect(refused.status).toBe(FORM_STATUS.BAD_REQUEST);
       expect(refused.code).toBe(FRM_KEY.MERGE_COMMIT_REQUIRED);
+    expect(refused.target).toBe(COMPLETION_TARGET.MERGE_COMMIT);
       expect(sprintAfterRefusal).toEqual(sprintBefore);
       expect(completed.status).toBe(200);
       expect(completed.value).toEqual([STORY_REFERENCE]);
@@ -298,7 +301,7 @@ describe("the workspace header form", () => {
     });
 
     /** Each git fact is mandatory on its own, and a refused completion must leave the sprint and the log untouched. */
-    it.each(REFUSED_COMPLETIONS)("refuses %j under %s and writes nothing", async (facts, key) => {
+    it.each(REFUSED_COMPLETIONS)("refuses %j under %s on %s and writes nothing", async (facts, key, target) => {
       const footprintBefore = await readStoreFootprint();
 
       const rejected = await completeInitiativeExpectingRejection(world.activeSprintId, facts);
@@ -306,7 +309,17 @@ describe("the workspace header form", () => {
 
       expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
       expect(rejected.code).toBe(key);
+      expect(rejected.target).toBe(target);
       expect(footprintAfter).toEqual(footprintBefore);
+    });
+
+    /** With both git facts blank the dialog must mark both fields, so each refusal carries its own key and field. */
+    it("refuses a completion with both facts blank once per field", async () => {
+      const rejected = await completeInitiativeExpectingRejection(world.activeSprintId, BOTH_FACTS_BLANK);
+
+      expect(rejected.status).toBe(FORM_STATUS.BAD_REQUEST);
+      expect(rejected.detailCodes).toEqual([FRM_KEY.MERGE_COMMIT_REQUIRED, FRM_KEY.TAG_REQUIRED]);
+      expect(rejected.detailTargets).toEqual([COMPLETION_TARGET.MERGE_COMMIT, COMPLETION_TARGET.TAG]);
     });
 
     /** Completing is a transition and a log entry, not an edit surface: no story, stage or workspace may move with it. */
@@ -367,6 +380,22 @@ describe("the workspace header form", () => {
       expect(rejected.status).toBe(FORM_STATUS.CONFLICT);
       expect(rejected.code).toBe(FRM_KEY.ALREADY_COMPLETE);
       expect(sprintAfter).toEqual(sprintBefore);
+      expect(footprintAfter).toEqual(footprintBefore);
+    });
+
+    /** A Complete sprint is refused whole, so blank facts must not turn the 409 into field errors aimed at inputs that cannot matter. */
+    it("refuses a Complete sprint with blank facts as the conflict alone", async () => {
+      const footprintBefore = await readStoreFootprint();
+
+      const rejected = await completeInitiativeExpectingRejection(
+        world.sprintIds[SPRINT.W1_S1],
+        BOTH_FACTS_BLANK,
+      );
+      const footprintAfter = await readStoreFootprint();
+
+      expect(rejected.status).toBe(FORM_STATUS.CONFLICT);
+      expect(rejected.code).toBe(FRM_KEY.ALREADY_COMPLETE);
+      expect(rejected.detailCodes).toEqual([FRM_KEY.ALREADY_COMPLETE]);
       expect(footprintAfter).toEqual(footprintBefore);
     });
   });

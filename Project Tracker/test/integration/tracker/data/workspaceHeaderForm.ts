@@ -31,12 +31,25 @@ export const NON_NARRATIVE_KINDS = [
   HEADER_ACTIVITY_KIND.INITIATIVE_STATUS,
 ] as const;
 
-/** Completions missing one git fact, each with the key it must be refused under. */
-export const REFUSED_COMPLETIONS: [CompletionInput, string][] = [
-  [PARTIAL_COMPLETION_FACTS.BLANK_MERGE_COMMIT, FRM_KEY.MERGE_COMMIT_REQUIRED],
-  [PARTIAL_COMPLETION_FACTS.WITHOUT_TAG, FRM_KEY.TAG_REQUIRED],
-  [PARTIAL_COMPLETION_FACTS.BLANK_TAG, FRM_KEY.TAG_REQUIRED],
+/** The completion dialog's field each refusal must name, so the page can mark the right input. */
+export const COMPLETION_TARGET = {
+  MERGE_COMMIT: "mergeCommit",
+  TAG: "tag",
+} as const;
+
+/** Completions missing one git fact, each with the key it must be refused under and the field it names. */
+export const REFUSED_COMPLETIONS: [CompletionInput, string, string][] = [
+  [
+    PARTIAL_COMPLETION_FACTS.BLANK_MERGE_COMMIT,
+    FRM_KEY.MERGE_COMMIT_REQUIRED,
+    COMPLETION_TARGET.MERGE_COMMIT,
+  ],
+  [PARTIAL_COMPLETION_FACTS.WITHOUT_TAG, FRM_KEY.TAG_REQUIRED, COMPLETION_TARGET.TAG],
+  [PARTIAL_COMPLETION_FACTS.BLANK_TAG, FRM_KEY.TAG_REQUIRED, COMPLETION_TARGET.TAG],
 ];
+
+/** A completion with both git facts blank, which must be refused for each field at once. */
+export const BOTH_FACTS_BLANK: CompletionInput = { mergeCommit: "   ", tag: "   " };
 
 /** A second open story planned into the Active sprint, so a completion has two to name. */
 export const SECOND_OPEN_STORY = {

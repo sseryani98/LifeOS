@@ -1,0 +1,72 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+>
+    <Dialog
+        id="idCompleteSprintDialog"
+        title="{i18n>completeInitiative}"
+    >
+        <content>
+            <VBox
+                id="idCompleteSprintVBox"
+                class="sapUiSmallMargin"
+            >
+                <MessageStrip
+                    id="idRefusalCompletionMessageStrip"
+                    text="{form>/refusal}"
+                    type="Error"
+                    showIcon="true"
+                    visible="{= !!${form>/refusal} }"
+                />
+                <MessageStrip
+                    id="idCurrentInitiativeIncompleteStoriesMessageStrip"
+                    core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
+                    text="{ path: 'currentInitiativeIncompleteStories', targetType: 'any', formatter: 'formatter.formatIncompleteWorkText.bind($control)' }"
+                    type="Warning"
+                    showIcon="true"
+                    visible="{= !!${path: 'currentInitiativeIncompleteStories', targetType: 'any'} &amp;&amp; ${path: 'currentInitiativeIncompleteStories', targetType: 'any'}.length > 0 }"
+                />
+                <Label
+                    id="idMergeCommitLabel"
+                    text="{i18n>mergeCommit}"
+                    labelFor="idMergeCommitInput"
+                    required="true"
+                />
+                <Input
+                    id="idMergeCommitInput"
+                    value="{form>/mergeCommit}"
+                    valueState="{= ${form>/fieldRefusals/mergeCommit} ? 'Error' : 'None' }"
+                    valueStateText="{form>/fieldRefusals/mergeCommit}"
+                />
+                <Label
+                    id="idTagLabel"
+                    text="{i18n>tag}"
+                    labelFor="idTagInput"
+                    required="true"
+                />
+                <Input
+                    id="idTagInput"
+                    value="{form>/tag}"
+                    valueState="{= ${form>/fieldRefusals/tag} ? 'Error' : 'None' }"
+                    valueStateText="{form>/fieldRefusals/tag}"
+                />
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                id="idCompleteSprintConfirmButton"
+                text="{i18n>completeInitiative}"
+                type="Emphasized"
+                busy="{form>/busy}"
+                press=".onButtonSubmitCompletionPress"
+            />
+        </beginButton>
+        <endButton>
+            <Button
+                id="idCancelCompletionButton"
+                text="{i18n>dialogCancel}"
+                press=".onButtonCancelDialogPress"
+            />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

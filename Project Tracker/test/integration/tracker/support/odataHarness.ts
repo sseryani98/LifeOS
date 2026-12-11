@@ -7,6 +7,7 @@ export interface RejectedWrite {
   message: string;
   target: string;
   detailCodes: string[];
+  detailTargets: string[];
 }
 
 /**
@@ -32,7 +33,7 @@ const _expectRejection = async (
               code?: string;
               message?: string;
               target?: string;
-              details?: { code?: string }[];
+              details?: { code?: string; target?: string }[];
             };
           };
         };
@@ -43,6 +44,9 @@ const _expectRejection = async (
       status: response?.status ?? 0,
       detailCodes: (refusal?.details ?? [refusal]).map(
         detail => detail?.code ?? "",
+      ),
+      detailTargets: (refusal?.details ?? [refusal]).map(
+        detail => detail?.target ?? "",
       ),
       code: response?.data?.error?.code ?? "",
       message: response?.data?.error?.message ?? "",

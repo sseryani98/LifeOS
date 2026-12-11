@@ -1,19 +1,29 @@
+import CoreMessaging from "sap/ui/core/Messaging";
+import type Message from "sap/ui/core/message/Message";
+import MessageType from "sap/ui/core/message/MessageType";
 import type Context from "sap/ui/model/odata/v4/Context";
+import type ODataContextBinding from "sap/ui/model/odata/v4/ODataContextBinding";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import {
+  DIALOG_ACTION,
+  INITIATIVE_SIDE_EFFECTS,
   PAGE_READ,
   PROJECT_VIEW,
+  SPRINT_PLANNING,
   STORY_READ,
 } from "com/lifeos/projecttracker/projectview/model/constants";
 import type {
+  PlanningSource,
   SideEffectPath,
+  SprintPlan,
+  SprintStory,
   StoryRow,
 } from "com/lifeos/projecttracker/projectview/model/types";
 
 /**
- * ProjectViewService — owns every OData V4 call the project view's controller
+ * Owns every OData V4 call the project view's controller
  * makes. The tables read for themselves; this class reads only what the
- * controller needs to bind them.
+ * controller needs to bind them, and makes the custom dialogs' writes.
  */
 export default class ProjectViewService {
   private readonly model: ODataModel;
@@ -76,21 +86,6 @@ export default class ProjectViewService {
   }
 
   /**
-   * Hands back the current Initiative's context, which its actions are
-   * invoked on.
-   * @param page the page's project-view row
-   * @returns the Initiative's context
-   */
-  public async readCurrentInitiative(page: Context): Promise<Context> {
-    const initiativeId = (await page.requestProperty(
-      PROJECT_VIEW.CURRENT_INITIATIVE_ID,
-    )) as string;
-    return this.model
-      .bindContext(`${PROJECT_VIEW.INITIATIVES_PATH}(${initiativeId})`)
-      .getBoundContext() as Context;
-  }
-
-  /**
    * Reads the story the page's next action names, the chain's default.
    * @param page the page's project-view row
    * @returns the story's qualified reference, or null when nothing is left to do
@@ -102,16 +97,123 @@ export default class ProjectViewService {
   }
 
   /**
-   * Re-reads what an Initiative action changed on the page; its own side
-   * effects can only name the Initiative.
+   * Adds one story to the sprint picked as target, then re-reads what it
+   * changed on the page. Its position and its author are the server's.
    * @param page the page's project-view row
-   * @param paths the page properties and tables the action changed
-   * @returns resolves once the re-read lands
+   * @param initiativeId the sprint the story is added to
+   * @param story the story's fields
+   * @returns the warnings the save carried
    */
-  public async refreshPage(
+  public async addStory(
     page: Context,
-    paths: readonly SideEffectPath[],
+    initiativeId: string,
+    story: SprintStory,
+  ): Promise<string[]> {
+    return this._runWrite(
+      page,
+      `${PROJECT_VIEW.INITIATIVES_PATH}(ID=${initiativeId})/${DIALOG_ACTION.ADD_STORY}`,
+      { ...story },
+      INITIATIVE_SIDE_EFFECTS.ADD_STORY,
+    );
+  }
+
+  /**
+   * Reads what the planning dialog pre-fills from, fresh on every open: the
+   * current sprint, every sprint with its story IDs, and the open work notice.
+   * @param page the page's project-view row
+   * @returns the planning snapshot
+   */
+  public async readPlanningSource(page: Context): Promise<PlanningSource> {
+    return (await this.model
+      .bindContext(page.getPath(), undefined, {
+        ...SPRINT_PLANNING.SOURCE_PARAMETERS,
+      })
+      .requestObject()) as PlanningSource;
+  }
+
+  /**
+   * Completes the page's current sprint with its git facts. The open work it
+   * warns about was named before the write, so its warning is dropped here.
+   * @param page the page's project-view row
+   * @param mergeCommit the merge commit
+   * @param tag the tag
+   * @returns resolves once the sprint is complete and the page re-read
+   */
+  public async submitInitiativeCompletion(
+    page: Context,
+    mergeCommit: string,
+    tag: string,
   ): Promise<void> {
-    await page.requestSideEffects([...paths]);
+    const initiativeId = (await page.requestProperty(
+      PROJECT_VIEW.CURRENT_INITIATIVE_ID,
+    )) as string;
+    await this._runWrite(
+      page,
+      `${PROJECT_VIEW.INITIATIVES_PATH}(ID=${initiativeId})/${DIALOG_ACTION.COMPLETE}`,
+      { mergeCommit, tag },
+      INITIATIVE_SIDE_EFFECTS.COMPLETE,
+    );
+  }
+
+  /**
+   * Plans a sprint into the page's own workspace, then re-reads what it
+   * changed on the page, which then names the new sprint as current.
+   * @param page the page's project-view row
+   * @param plan the sprint's name, goal and branch, and its rows in order
+   * @returns the warnings the save carried, such as open work left behind
+   */
+  public async submitSprintPlan(
+    page: Context,
+    plan: SprintPlan,
+  ): Promise<string[]> {
+    const workspaceId = (await page.requestProperty(PROJECT_VIEW.KEY)) as string;
+    return this._runWrite(
+      page,
+      `${PROJECT_VIEW.WORKSPACES_PATH}(ID=${workspaceId})/${DIALOG_ACTION.PLAN_SPRINT}`,
+      { ...plan },
+      INITIATIVE_SIDE_EFFECTS.PLAN_SPRINT,
+    );
+  }
+
+  /**
+   * Invokes one bound operation, takes the warnings it carried off the message
+   * model, so each is shown once by the caller and never by a later write,
+   * then re-reads what it changed on the page. A failed re-read rejects under
+   * its own key: the write stands, so it is no refusal.
+   * @param page the page's project-view row
+   * @param path the operation's deferred path
+   * @param parameters the operation's parameters, by name
+   * @param paths the page properties and tables the write changes
+   * @returns the warnings' texts
+   */
+  private async _runWrite(
+    page: Context,
+    path: string,
+    parameters: Record<string, unknown>,
+    paths: readonly SideEffectPath[],
+  ): Promise<string[]> {
+    const operation = this.model.bindContext(path) as ODataContextBinding;
+    for (const [name, value] of Object.entries(parameters)) {
+      operation.setParameter(name, value);
+    }
+    const earlier = new Set(this._readMessages());
+    await operation.invoke();
+    const warnings = this._readMessages().filter(
+      message =>
+        !earlier.has(message) && message.getType() === MessageType.Warning,
+    );
+    CoreMessaging.removeMessages(warnings);
+    await page.requestSideEffects([...paths]).catch(() => {
+      throw new Error(DIALOG_ACTION.KEYS.REFRESH_FAILED);
+    });
+    return warnings.map(message => message.getMessage());
+  }
+
+  /**
+   * Reads every message the UI5 message model holds.
+   * @returns the messages
+   */
+  private _readMessages(): Message[] {
+    return CoreMessaging.getMessageModel().getData() as Message[];
   }
 }

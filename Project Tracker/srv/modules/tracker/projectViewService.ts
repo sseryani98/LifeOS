@@ -1,6 +1,7 @@
 import { NEXT_ACTION, SECTION_COUNT } from "./constants.js";
 import { NextActionResolver } from "./nextActionResolver.js";
 import { ProjectViewDataService } from "./projectViewDataService.js";
+import { DisplayValues } from "./displayValues.js";
 import { ProjectViewMapper } from "./projectViewMapper.js";
 import type {
   CompletedItemList,
@@ -52,7 +53,7 @@ export class ProjectViewService {
     const stages = await this.data.readStagesByIds(rows.map(row => row.ID));
     const byId = new Map(stages.map(stage => [stage.ID, stage]));
     const targetOf = (row: CompletedItemRow): string =>
-      ProjectViewMapper.toStageTarget(byId.get(row.ID) as StageFactRow);
+      DisplayValues.toStageTarget(byId.get(row.ID) as StageFactRow);
     const events = await this.data.readCompletionEvents(rows.map(targetOf));
     const recency = new Map<string, number>();
     const completers = new Map<string, string>();

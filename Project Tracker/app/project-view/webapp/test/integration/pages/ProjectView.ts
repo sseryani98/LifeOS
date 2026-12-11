@@ -1,9 +1,19 @@
 // A table is reached by its macro id; its cells carry no id of ours, so they
-// are read by control type. An action dialog is found by the action's name.
+// are read by control type. An FE action dialog is found by the action's name;
+// the page's own dialogs by their fragment ids, a story row by its model path.
 
+import type CheckBox from "sap/m/CheckBox";
+import type Dialog from "sap/m/Dialog";
 import type GenericTag from "sap/m/GenericTag";
+import type Input from "sap/m/Input";
+import InstanceManager from "sap/m/InstanceManager";
+import type List from "sap/m/List";
 import type ListItemBase from "sap/m/ListItemBase";
 import type MessageStrip from "sap/m/MessageStrip";
+import type SegmentedButton from "sap/m/SegmentedButton";
+import type Select from "sap/m/Select";
+import type StandardListItem from "sap/m/StandardListItem";
+import type Table from "sap/m/Table";
 import type Title from "sap/m/Title";
 import type CardHeader from "sap/f/cards/Header";
 import type ManagedObject from "sap/ui/base/ManagedObject";
@@ -14,26 +24,40 @@ import HashChanger from "sap/ui/core/routing/HashChanger";
 import type MdcField from "sap/ui/mdc/Field";
 import type MdcTable from "sap/ui/mdc/Table";
 import type Context from "sap/ui/model/Context";
+import Filter from "sap/ui/model/Filter";
+import FilterOperator from "sap/ui/model/FilterOperator";
+import Sorter from "sap/ui/model/Sorter";
 import type ODataListBinding from "sap/ui/model/odata/v4/ODataListBinding";
+import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import Opa5 from "sap/ui/test/Opa5";
+import type { Action } from "sap/ui/test/Opa5";
+import Drag from "sap/ui/test/actions/Drag";
+import Drop from "sap/ui/test/actions/Drop";
 import EnterText from "sap/ui/test/actions/EnterText";
 import Press from "sap/ui/test/actions/Press";
 import Ancestor from "sap/ui/test/matchers/Ancestor";
+import BindingPath from "sap/ui/test/matchers/BindingPath";
 import type Matcher from "sap/ui/test/matchers/Matcher";
+import Properties from "sap/ui/test/matchers/Properties";
 
 import {
   ACTION_DIALOG,
   CHAIN,
+  DIALOGS,
   FOCUS,
   GATE,
   PAGE,
   TABLES,
 } from "../../data/page/constants";
 import { buildControlWait, buildControlsWait } from "../../support/opaWaitFor";
-import type { StoryFields, TableExpectation } from "../../support/types";
+import type {
+  PlanningRowFields,
+  StoredStory,
+  TableExpectation,
+} from "../../support/types";
 
 /** The page's binding context when the write tests began, to prove no reload. */
-const kept: { context?: Context | null } = {};
+const kept: { context?: Context | null; batches?: number } = {};
 
 /**
  * Reads a control's text, or none for a control that carries no text.
@@ -115,6 +139,62 @@ const readDisplayTexts = (control: ManagedObject): string[] =>
     .map(child => readText(child) ?? "");
 
 /**
+ * Reads the message box open over the page, if any.
+ * @returns the box, or undefined
+ */
+const findMessageBox = (): Dialog | undefined =>
+  (InstanceManager.getOpenDialogs() as Dialog[]).find(
+    dialog => dialog.getType() === "Message",
+  );
+
+/**
+ * Reads the texts of every toast on screen.
+ * @returns the toasts' texts
+ */
+const readToasts = (): string[] =>
+  Array.from(document.querySelectorAll(".sapMMessageToast")).map(
+    toast => toast.textContent ?? "",
+  );
+
+/**
+ * Counts the batch requests the page has sent since it loaded.
+ * @returns the count
+ */
+const countBatches = (): number =>
+  performance
+    .getEntriesByType("resource")
+    .filter(entry => entry.name.includes("$batch")).length;
+
+/**
+ * Builds a store read that re-runs each time the last one lands, so a poll
+ * sees a write that lands after it started.
+ * @param path the entity set read
+ * @param filters what the rows must match
+ * @param sorters the order they are read in
+ * @returns a reader handing back the latest rows, undefined before the first lands
+ */
+const buildStoreRead = (
+  path: string,
+  filters: Filter[],
+  sorters: Sorter[] = [],
+): ((control: UI5Element) => Context[] | undefined) => {
+  const state: { rows?: Context[]; pending?: boolean } = {};
+  return control => {
+    if (!state.pending) {
+      state.pending = true;
+      void (control.getModel() as ODataModel)
+        .bindList(path, undefined, sorters, filters)
+        .requestContexts()
+        .then(rows => {
+          state.rows = rows;
+          state.pending = false;
+        });
+    }
+    return state.rows;
+  };
+};
+
+/**
  * Waits for a table macro of the view, then runs next on the mdc table FE
  * built inside it.
  * @param opa the running page object
@@ -190,6 +270,191 @@ const checkPage = (opa: Opa5, holds: () => boolean, message: string): void => {
 };
 
 /**
+ * Presses a control of the view, a page button or one inside a page dialog.
+ * @param opa the running page object
+ * @param id the control's id in the view or its fragment
+ */
+const pressViewControl = (opa: Opa5, id: string): void => {
+  opa.waitFor({
+    id,
+    viewName: PAGE.VIEW_NAME,
+    actions: new Press(),
+    errorMessage: `"${id}" could not be pressed`,
+  });
+};
+
+/**
+ * Types into a control of the view, replacing what it held.
+ * @param opa the running page object
+ * @param id the control's id in the view or its fragment
+ * @param text what is typed
+ */
+const writeViewControl = (opa: Opa5, id: string, text: string): void => {
+  opa.waitFor({
+    id,
+    viewName: PAGE.VIEW_NAME,
+    actions: new EnterText({ text, clearTextFirst: true }),
+    errorMessage: `"${id}" never took the text`,
+  });
+};
+
+/**
+ * Waits until one of the page's own dialogs reads open or closed. A closed
+ * dialog keeps its instance, so it is found but no longer rendered.
+ * @param opa the running page object
+ * @param id the dialog's id in its fragment
+ * @param open whether the dialog must be open
+ */
+const checkCustomDialog = (opa: Opa5, id: string, open: boolean): void => {
+  const state = open ? "open" : "closed";
+  opa.waitFor(
+    buildControlWait(
+      {
+        id,
+        viewName: PAGE.VIEW_NAME,
+        visible: open,
+        matchers: [(control: UI5Element) => (control as Dialog).isOpen() === open],
+        errorMessage: `"${id}" never read ${state}`,
+      },
+      () => {
+        Opa5.assert.ok(true, `"${id}" is ${state}`);
+      },
+    ),
+  );
+};
+
+/**
+ * Builds the matchers for one control of a planning row: the row's model path
+ * and the id its template gives the control.
+ * @param index the row's index
+ * @param idPart the template id of the control inside the row
+ * @returns the matchers
+ */
+const buildRowMatchers = (index: number, idPart: string): Matcher[] => [
+  // BindingPath builds a matcher function at runtime; its typing omits that.
+  new BindingPath({
+    modelName: DIALOGS.PLANNING_MODEL,
+    path: `/rows/${index}`,
+  }) as unknown as Matcher,
+  ((control: UI5Element) => control.getId().includes(idPart)) as unknown as Matcher,
+];
+
+/**
+ * Runs an action on one control of a planning row.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param idPart the template id of the control inside the row
+ * @param action what to do to the control
+ * @param controlType the control's class
+ */
+const actOnRowControl = (
+  opa: Opa5,
+  index: number,
+  idPart: string,
+  action: Action,
+  controlType: string,
+): void => {
+  opa.waitFor({
+    controlType,
+    searchOpenDialogs: true,
+    matchers: buildRowMatchers(index, idPart),
+    actions: action,
+    errorMessage: `Row ${index}'s "${idPart}" could not be reached`,
+  });
+};
+
+/**
+ * Waits until one control of a planning row meets a condition, then asserts it.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param idPart the template id of the control inside the row
+ * @param holds the condition
+ * @param message what the condition states
+ */
+const checkRowControl = (
+  opa: Opa5,
+  index: number,
+  idPart: string,
+  holds: (control: UI5Element) => boolean,
+  message: string,
+): void => {
+  opa.waitFor(
+    buildControlsWait(
+      {
+        searchOpenDialogs: true,
+        matchers: [...buildRowMatchers(index, idPart), holds as unknown as Matcher],
+        errorMessage: `Never true: ${message}`,
+      },
+      controls => {
+        Opa5.assert.ok(holds(controls[0]), message);
+      },
+    ),
+  );
+};
+
+/**
+ * Picks a type in one planning row's type picker, by its code.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param type the type's code
+ */
+const pickRowType = (opa: Opa5, index: number, type: string): void => {
+  opa.waitFor(
+    buildControlsWait(
+      {
+        controlType: "sap.m.Select",
+        searchOpenDialogs: true,
+        matchers: buildRowMatchers(index, DIALOGS.TYPE_SELECT_ID),
+        actions: new Press(),
+        errorMessage: `Row ${index}'s type picker could not be opened`,
+      },
+      selects => {
+        opa.waitFor({
+          controlType: "sap.ui.core.Item",
+          searchOpenDialogs: true,
+          // Both build matcher functions at runtime; their typing omits that.
+          matchers: [
+            new Ancestor(selects[0]) as unknown as Matcher,
+            new Properties({ key: type }) as unknown as Matcher,
+          ],
+          actions: new Press(),
+          errorMessage: `The type "${type}" could not be picked on row ${index}`,
+        });
+      },
+    ),
+  );
+};
+
+/**
+ * Clicks one planning row's Ships UI box until the row holds the given value.
+ * An unset box takes a click to tick and another to clear.
+ * @param opa the running page object
+ * @param index the row's index
+ * @param shipsUi the value the row must end on
+ */
+const setRowShipsUi = (opa: Opa5, index: number, shipsUi: boolean): void => {
+  opa.waitFor(
+    buildControlsWait(
+      {
+        controlType: "sap.m.CheckBox",
+        searchOpenDialogs: true,
+        matchers: buildRowMatchers(index, DIALOGS.SHIPS_UI_ID),
+        errorMessage: `Row ${index}'s Ships UI box could not be reached`,
+      },
+      boxes => {
+        const held = boxes[0]
+          .getBindingContext(DIALOGS.PLANNING_MODEL)
+          ?.getProperty("shipsUi") as boolean | null;
+        const clicks = held === shipsUi ? 0 : held === null && !shipsUi ? 2 : 1;
+        for (let click = 0; click < clicks; click++) {
+          actOnRowControl(opa, index, DIALOGS.SHIPS_UI_ID, new Press(), "sap.m.CheckBox");
+        }
+      },
+    ),
+  );
+};
+
+/**
  * Finds a parameter field of the open action dialog, then runs next on it.
  * @param opa the running page object
  * @param field the parameter's name
@@ -229,6 +494,18 @@ const isValueListRow =
       `${action}::${field}::FieldValueHelp`,
     );
 
+/**
+ * Reads whether an FE action dialog is open.
+ * @param action the action's qualified name
+ * @returns true while it is open
+ */
+const isActionDialogOpen = (action: string): boolean =>
+  !!(
+    UI5Element.getElementById(`fe::APD_::${action}`) as
+      | { isOpen: () => boolean }
+      | undefined
+  )?.isOpen();
+
 Opa5.createPageObjects({
   onTheProjectViewPage: {
     actions: {
@@ -245,6 +522,13 @@ Opa5.createPageObjects({
               kept.context = control.getBindingContext();
             },
           ),
+        );
+      },
+      countRequests(this: Opa5): void {
+        this.waitFor(
+          buildControlsWait({ errorMessage: "The requests could not be counted" }, () => {
+            kept.batches = countBatches();
+          }),
         );
       },
       selectTableRow(this: Opa5, table: TableExpectation, text: string): void {
@@ -265,12 +549,7 @@ Opa5.createPageObjects({
         });
       },
       openActionDialog(this: Opa5, buttonId: string, action: string): void {
-        this.waitFor({
-          id: buttonId,
-          viewName: PAGE.VIEW_NAME,
-          actions: new Press(),
-          errorMessage: `"${buttonId}" could not be pressed`,
-        });
+        pressViewControl(this, buttonId);
         this.waitFor({
           id: `fe::APD_::${action}`,
           searchOpenDialogs: true,
@@ -294,23 +573,21 @@ Opa5.createPageObjects({
         });
       },
       closeMessageDialog(this: Opa5): void {
-        const isMessageDialog = (control: UI5Element): boolean =>
-          (control as unknown as { getType: () => string }).getType() === "Message";
         this.waitFor(
           buildControlsWait(
             {
               controlType: "sap.m.Dialog",
               searchOpenDialogs: true,
-              matchers: [isMessageDialog],
-              errorMessage: "No message dialog followed the write",
+              matchers: [() => !!findMessageBox()],
+              errorMessage: "No message box followed the write",
             },
-            dialogs => {
+            () => {
               this.waitFor({
                 controlType: "sap.m.Button",
                 searchOpenDialogs: true,
-                matchers: new Ancestor(dialogs[0]) as unknown as Matcher,
+                matchers: new Ancestor(findMessageBox() as Dialog) as unknown as Matcher,
                 actions: new Press(),
-                errorMessage: "The message dialog could not be closed",
+                errorMessage: "The message box could not be closed",
               });
             },
           ),
@@ -344,15 +621,76 @@ Opa5.createPageObjects({
           errorMessage: `The dialog's "${field}" field never took the text`,
         });
       },
-      writeStory(this: Opa5, story: StoryFields): void {
-        for (const [field, text] of Object.entries(story)) {
-          this.waitFor({
-            id: `APD_::${field}-inner`,
-            searchOpenDialogs: true,
-            actions: new EnterText({ text, clearTextFirst: true }),
-            errorMessage: `The dialog's "${field}" field never took the text`,
-          });
-        }
+      openPlanningDialog(this: Opa5, buttonId: string): void {
+        pressViewControl(this, buttonId);
+        checkCustomDialog(this, DIALOGS.PLANNING_ID, true);
+      },
+      addStoryRow(this: Opa5): void {
+        pressViewControl(this, DIALOGS.ADD_ROW_ID);
+      },
+      writeSprint(this: Opa5, name: string, branch: string): void {
+        writeViewControl(this, DIALOGS.NAME_ID, name);
+        writeViewControl(this, DIALOGS.BRANCH_ID, branch);
+      },
+      writeStoryId(this: Opa5, index: number, storyId: string): void {
+        actOnRowControl(
+          this,
+          index,
+          DIALOGS.STORY_ID_INPUT_ID,
+          new EnterText({ text: storyId, clearTextFirst: true }),
+          "sap.m.Input",
+        );
+      },
+      clearStoryId(this: Opa5, index: number): void {
+        actOnRowControl(
+          this,
+          index,
+          DIALOGS.STORY_ID_INPUT_ID,
+          new EnterText({ text: "", clearTextFirst: true }),
+          "sap.m.Input",
+        );
+      },
+      writeStoryRow(this: Opa5, index: number, row: PlanningRowFields): void {
+        actOnRowControl(
+          this,
+          index,
+          DIALOGS.STORY_ID_INPUT_ID,
+          new EnterText({ text: row.storyId, clearTextFirst: true }),
+          "sap.m.Input",
+        );
+        pickRowType(this, index, row.fricewType);
+        actOnRowControl(
+          this,
+          index,
+          DIALOGS.DESCRIPTION_ID,
+          new EnterText({ text: row.description, clearTextFirst: true }),
+          "sap.m.TextArea",
+        );
+        if (row.shipsUi !== null) setRowShipsUi(this, index, row.shipsUi);
+      },
+      moveStoryRow(this: Opa5, fromIndex: number, toIndex: number): void {
+        actOnRowControl(this, fromIndex, DIALOGS.ROW_ITEM_ID, new Drag(), "sap.m.ColumnListItem");
+        actOnRowControl(this, toIndex, DIALOGS.ROW_ITEM_ID, new Drop(), "sap.m.ColumnListItem");
+      },
+      submitPlanning(this: Opa5): void {
+        pressViewControl(this, DIALOGS.SAVE_ID);
+      },
+      cancelPlanning(this: Opa5): void {
+        pressViewControl(this, DIALOGS.CANCEL_ID);
+      },
+      openCompletionDialog(this: Opa5): void {
+        pressViewControl(this, DIALOGS.COMPLETE_BUTTON_ID);
+        checkCustomDialog(this, DIALOGS.COMPLETION_ID, true);
+      },
+      writeCompletion(this: Opa5, mergeCommit: string, tag: string): void {
+        writeViewControl(this, DIALOGS.MERGE_COMMIT_ID, mergeCommit);
+        writeViewControl(this, DIALOGS.TAG_ID, tag);
+      },
+      confirmCompletion(this: Opa5): void {
+        pressViewControl(this, DIALOGS.CONFIRM_ID);
+      },
+      cancelCompletion(this: Opa5): void {
+        pressViewControl(this, DIALOGS.CANCEL_COMPLETION_ID);
       },
     },
     assertions: {
@@ -494,6 +832,31 @@ Opa5.createPageObjects({
           showsText,
         );
       },
+      checkStoriesInOrder(
+        this: Opa5,
+        stories: readonly string[],
+        sprint: string,
+      ): void {
+        const readStories = (inner: MdcTable): string[] =>
+          readRowTexts(inner)
+            .filter(row => row.includes(sprint))
+            .map(row => row.find(text => stories.includes(text)) ?? "")
+            .filter(text => text !== "");
+        const holdsOrder = (inner: MdcTable): boolean =>
+          JSON.stringify(readStories(inner)) === JSON.stringify(stories);
+        findTable(
+          this,
+          TABLES.STORIES,
+          inner => {
+            Opa5.assert.deepEqual(
+              readStories(inner),
+              stories,
+              `The stories list ${stories.join(", ")} under ${sprint}, in that order`,
+            );
+          },
+          holdsOrder,
+        );
+      },
       checkStatusCells(
         this: Opa5,
         table: TableExpectation,
@@ -618,27 +981,16 @@ Opa5.createPageObjects({
         );
       },
       checkDialogOpen(this: Opa5, action: string): void {
-        checkPage(
-          this,
-          () =>
-            !!(
-              UI5Element.getElementById(`fe::APD_::${action}`) as
-                | { isOpen: () => boolean }
-                | undefined
-            )?.isOpen(),
-          `The ${action} dialog stays open`,
-        );
+        checkPage(this, () => isActionDialogOpen(action), `The ${action} dialog stays open`);
       },
       checkDialogClosed(this: Opa5, action: string): void {
+        checkPage(this, () => !isActionDialogOpen(action), `The ${action} dialog closed`);
+      },
+      checkNoActionDialogs(this: Opa5, actions: readonly string[]): void {
         checkPage(
           this,
-          () =>
-            !(
-              UI5Element.getElementById(`fe::APD_::${action}`) as
-                | { isOpen: () => boolean }
-                | undefined
-            )?.isOpen(),
-          `The ${action} dialog closed`,
+          () => actions.every(action => !UI5Element.getElementById(`fe::APD_::${action}`)),
+          `FE generated no dialog for ${actions.join(", ")}`,
         );
       },
       checkParameterValue(this: Opa5, field: string, value: string | null): void {
@@ -746,24 +1098,258 @@ Opa5.createPageObjects({
         checkViewControl(
           this,
           PAGE.SPRINT_NAME_ID,
-          control => readText(control) === name,
-          `The header names the sprint ${name}`,
+          control => (readText(control) ?? "") === name,
+          `The header names the sprint "${name}"`,
         );
       },
-      checkPriorSprintNotice(
+      checkNoPageNotice(this: Opa5): void {
+        const isPageNotice = (control: UI5Element): boolean => {
+          const strip = control as MessageStrip;
+          return (
+            strip.getVisible() &&
+            strip.getType() === "Warning" &&
+            !strip.getId().includes(DIALOGS.NOTICE_ID)
+          );
+        };
+        this.waitFor(
+          buildControlsWait(
+            {
+              controlType: "sap.m.MessageStrip",
+              viewName: PAGE.VIEW_NAME,
+              visible: false,
+              errorMessage: "The page rendered no message strip at all",
+            },
+            strips => {
+              Opa5.assert.deepEqual(
+                strips.filter(isPageNotice).map(strip => strip.getId()),
+                [],
+                "The page itself shows no open-work notice",
+              );
+              Opa5.assert.notOk(
+                strips.some(strip => strip.getId().endsWith(DIALOGS.RETIRED_PAGE_STRIP_ID)),
+                "The retired page strip is gone",
+              );
+            },
+          ),
+        );
+      },
+      checkPlanningDialog(
         this: Opa5,
-        named: readonly string[],
-        unnamed: readonly string[],
+        mode: string,
+        name: string,
+        branch: string,
       ): void {
-        const readNotice = (control: UI5Element): string =>
-          (control as Control).getVisible() ? (control as MessageStrip).getText() : "";
         checkViewControl(
           this,
-          PAGE.PRIOR_SPRINT_STRIP_ID,
+          DIALOGS.MODE_ID,
+          control => (control as SegmentedButton).getSelectedKey() === mode,
+          `The dialog opens in ${mode} mode`,
+        );
+        checkViewControl(
+          this,
+          DIALOGS.NAME_ID,
+          control => (control as Input).getValue() === name,
+          `The dialog proposes the name "${name}"`,
+        );
+        checkViewControl(
+          this,
+          DIALOGS.BRANCH_ID,
+          control => (control as Input).getValue() === branch,
+          `The dialog proposes the branch "${branch}"`,
+        );
+      },
+      checkPlanningRows(this: Opa5, count: number): void {
+        checkViewControl(
+          this,
+          DIALOGS.ROWS_ID,
+          control => (control as Table).getItems().length === count,
+          `The dialog holds ${count} story row(s)`,
+        );
+      },
+      checkPlanningTarget(this: Opa5, mode: string, sprint: string): void {
+        checkViewControl(
+          this,
+          DIALOGS.MODE_ID,
+          control => (control as SegmentedButton).getSelectedKey() === mode,
+          `The dialog opens in ${mode} mode`,
+        );
+        checkViewControl(
+          this,
+          DIALOGS.TARGET_ID,
           control =>
-            named.every(text => readNotice(control).includes(text)) &&
-            !unnamed.some(text => readNotice(control).includes(text)),
-          `The open-work notice names ${named.join(", ")} and not ${unnamed.join(", ")}`,
+            (control as Select).getVisible() &&
+            (control as Select).getSelectedItem()?.getText() === sprint,
+          `The target defaults to ${sprint}`,
+        );
+      },
+      checkPlanningNotice(this: Opa5, story: string, sprint: string): void {
+        checkViewControl(
+          this,
+          DIALOGS.NOTICE_ID,
+          control => (control as MessageStrip).getVisible(),
+          "The dialog shows the open-work notice",
+        );
+        checkViewControl(
+          this,
+          DIALOGS.NOTICE_LIST_ID,
+          control =>
+            (control as List)
+              .getItems()
+              .some(
+                item =>
+                  (item as StandardListItem).getTitle() === story &&
+                  (item as StandardListItem).getDescription() === sprint,
+              ),
+          `The notice lists ${story} on ${sprint}`,
+        );
+      },
+      checkShipsUiTicked(this: Opa5, index: number): void {
+        checkRowControl(
+          this,
+          index,
+          DIALOGS.SHIPS_UI_ID,
+          control => (control as CheckBox).getSelected(),
+          `Row ${index}'s Ships UI is ticked by its type`,
+        );
+      },
+      checkShipsUiUnset(this: Opa5, index: number): void {
+        checkRowControl(
+          this,
+          index,
+          DIALOGS.SHIPS_UI_ID,
+          control =>
+            (control as CheckBox).getValueState() === "Warning" &&
+            (control as CheckBox).getTooltip_AsString() === DIALOGS.SHIPS_UI_UNSET,
+          `Row ${index}'s unanswered Ships UI carries a Warning state and names the choice`,
+        );
+      },
+      checkStoryIdTaken(this: Opa5, index: number): void {
+        checkRowControl(
+          this,
+          index,
+          DIALOGS.STORY_ID_INPUT_ID,
+          control =>
+            (control as Input).getValueState() === "Error" &&
+            (control as Input).getValueStateText() === DIALOGS.STORY_ID_TAKEN,
+          `Row ${index}'s story ID reads as taken`,
+        );
+      },
+      checkPlanningRefused(this: Opa5, texts: readonly string[]): void {
+        checkViewControl(
+          this,
+          DIALOGS.REFUSAL_ID,
+          control =>
+            (control as MessageStrip).getVisible() &&
+            texts.every(text => (control as MessageStrip).getText().includes(text)),
+          `The dialog names ${texts.join(", ")} inline`,
+        );
+      },
+      checkPlanningOpen(this: Opa5, open: boolean): void {
+        checkCustomDialog(this, DIALOGS.PLANNING_ID, open);
+      },
+      checkCompletionOpen(this: Opa5, open: boolean): void {
+        checkCustomDialog(this, DIALOGS.COMPLETION_ID, open);
+      },
+      checkMergeCommitRefused(this: Opa5, text: string): void {
+        checkViewControl(
+          this,
+          DIALOGS.MERGE_COMMIT_ID,
+          control =>
+            (control as Input).getValueState() === "Error" &&
+            (control as Input).getValueStateText().includes(text),
+          `The merge commit input carries the refusal "${text}"`,
+        );
+        checkViewControl(
+          this,
+          DIALOGS.TAG_ID,
+          control => (control as Input).getValueState() === "None",
+          "The tag input is not marked",
+        );
+        checkViewControl(
+          this,
+          DIALOGS.COMPLETION_REFUSAL_ID,
+          control => !(control as MessageStrip).getVisible(),
+          "The refusal is not repeated in the dialog's strip",
+        );
+      },
+      checkCompletionWarning(this: Opa5, stories: readonly string[]): void {
+        checkViewControl(
+          this,
+          DIALOGS.INCOMPLETE_STRIP_ID,
+          control =>
+            (control as MessageStrip).getVisible() &&
+            (control as MessageStrip).getType() === "Warning" &&
+            stories.every(story => (control as MessageStrip).getText().includes(story)),
+          `The completion dialog warns of ${stories.join(", ")}`,
+        );
+      },
+      checkNoRequestSent(this: Opa5): void {
+        checkPage(
+          this,
+          () => kept.batches !== undefined && countBatches() === kept.batches,
+          "Nothing was sent",
+        );
+      },
+      checkNoMessageBox(this: Opa5): void {
+        checkPage(this, () => !findMessageBox(), "No message box opened");
+      },
+      checkWarningBox(this: Opa5, texts: readonly string[]): void {
+        const readsWarning = (): boolean => {
+          const box = findMessageBox();
+          const shown = (box?.findAggregatedObjects(true) ?? [])
+            .map(child => readText(child) ?? "")
+            .join(" ");
+          return box?.getTitle() === DIALOGS.WARNING_TITLE && texts.every(text => shown.includes(text));
+        };
+        checkPage(this, readsWarning, `A Warning box names ${texts.join(", ")}`);
+      },
+      checkToast(this: Opa5, text: string): void {
+        checkPage(
+          this,
+          () => readToasts().some(toast => toast.includes(text)),
+          `A toast reads "${text}"`,
+        );
+      },
+      checkMessageNotKept(this: Opa5, text: string): void {
+        const isHeld = (): boolean =>
+          (Messaging.getMessageModel().getData() as { message: string }[]).some(message =>
+            message.message.includes(text),
+          );
+        checkPage(this, () => !isHeld(), `No message reading "${text}" is kept`);
+      },
+      checkActivityCount(this: Opa5, kind: string, count: number): void {
+        const read = buildStoreRead(PAGE.ACTIVITIES_PATH, [
+          new Filter("kind_code", FilterOperator.EQ, kind),
+        ]);
+        checkViewControl(
+          this,
+          PAGE.LAYOUT_ID,
+          control => read(control)?.length === count,
+          `The store holds exactly ${count} ${kind} activity`,
+        );
+      },
+      checkStoriesStored(
+        this: Opa5,
+        sprint: string,
+        stories: readonly StoredStory[],
+      ): void {
+        const read = buildStoreRead(
+          PAGE.MILESTONES_PATH,
+          [new Filter("initiative/name", FilterOperator.EQ, sprint)],
+          [new Sorter("position")],
+        );
+        const readStored = (control: UI5Element): string =>
+          JSON.stringify(
+            (read(control) ?? []).map(row => ({
+              storyId: row.getProperty("storyId") as string,
+              position: row.getProperty("position") as number,
+            })),
+          );
+        checkViewControl(
+          this,
+          PAGE.LAYOUT_ID,
+          control => readStored(control) === JSON.stringify(stories),
+          `${sprint} stores ${stories.map(story => `${story.storyId}@${story.position}`).join(", ")}`,
         );
       },
     },

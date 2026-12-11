@@ -5,15 +5,13 @@ import type cds from "@sap/cds";
 import { MessagingUtility } from "../shared/messagingUtility.js";
 
 import { HEADER_FORM, SPRINT_PLANNING } from "./constants.js";
-import { ProjectViewMapper } from "./projectViewMapper.js";
+import { DisplayValues } from "./displayValues.js";
 import type { ProjectViewService } from "./projectViewService.js";
 import { SprintPlanningDataService } from "./sprintPlanningDataService.js";
 import { SprintPlanningMapper } from "./sprintPlanningMapper.js";
 import { SprintPlanningValidator } from "./sprintPlanningValidator.js";
-import { WorkspaceHeaderDataService } from "./workspaceHeaderDataService.js";
 import { WorkspaceHeaderMapper } from "./workspaceHeaderMapper.js";
 import type {
-  PlanSprintDefaults,
   PriorSprintOpenItem,
   SprintPlanInput,
   SprintStoryInput,
@@ -30,12 +28,9 @@ export class SprintPlanningService {
   private readonly data: SprintPlanningDataService;
   private readonly validator: SprintPlanningValidator;
   private readonly sections: ProjectViewService;
-  private readonly header: WorkspaceHeaderDataService;
 
   /**
    * Wires the layer with its data access, its validator and the notice's source.
-   * The current sprint is read through the header's own query, so the proposed
-   * successor is always to the sprint the header shows.
    * @param srv The service every sprint and story insert dispatches through.
    * @param sections The project-view layer the prior-sprint notice comes from.
    */
@@ -43,7 +38,17 @@ export class SprintPlanningService {
     this.data = new SprintPlanningDataService(srv);
     this.validator = new SprintPlanningValidator();
     this.sections = sections;
-    this.header = new WorkspaceHeaderDataService();
+  }
+
+  /**
+   * Refuses a sprint plan carrying no story rows, before anything is written.
+   * @param req The Plan Sprint request.
+   */
+  checkSprintStories(req: cds.Request): void {
+    this.validator.validateSprintStories(
+      req,
+      (req.data as SprintPlanInput).stories,
+    );
   }
 
   /**
@@ -65,28 +70,16 @@ export class SprintPlanningService {
   }
 
   /**
-   * Proposes the next sprint: the current one's name with its last number
-   * incremented, and a branch named after it.
-   * @param req The defaults request, bound to the project view.
-   * @returns The name and branch the dialog opens with.
-   */
-  async buildSprintDefaults(req: cds.Request): Promise<PlanSprintDefaults> {
-    const current = await this.header.readCurrentInitiative(
-      this._readTargetKey(req),
-    );
-    return SprintPlanningMapper.toSprintDefaults(current?.name);
-  }
-
-  /**
-   * Plans a sprint: one Active sprint above every existing one, born with its
-   * first story, and one log row. Open work on an earlier Active sprint warns
-   * and never refuses.
+   * Plans a sprint: one Active sprint above every existing one, one story per
+   * row at its index in the order sent, and one log row. Open work on an
+   * earlier Active sprint warns and never refuses.
    * @param req The Plan Sprint request, already validated.
    * @returns The created sprint.
    */
   async submitSprintPlan(req: cds.Request): Promise<Record<string, unknown>> {
     const workspaceId = this._readTargetKey(req);
     const plan = req.data as SprintPlanInput;
+    const stories = plan.stories as SprintStoryInput[];
     await this.data.readLockedWorkspace(workspaceId);
     const openWork = await this.sections.listPriorSprintOpenWork(workspaceId);
     const initiativeId = randomUUID();
@@ -99,20 +92,22 @@ export class SprintPlanningService {
           SPRINT_PLANNING.POSITION_GAP,
       ),
     );
-    await this.data.insertMilestone(
-      SprintPlanningMapper.toMilestoneRow(
-        randomUUID(),
-        plan,
-        initiativeId,
-        SPRINT_PLANNING.FIRST_STORY_POSITION,
-      ),
-    );
+    for (const [index, story] of stories.entries()) {
+      await this.data.insertMilestone(
+        SprintPlanningMapper.toMilestoneRow(
+          randomUUID(),
+          story,
+          initiativeId,
+          (index + 1) * SPRINT_PLANNING.POSITION_GAP,
+        ),
+      );
+    }
     await this.data.insertActivity(
       WorkspaceHeaderMapper.toActivityRow(
         SPRINT_PLANNING.KIND.SPRINT_PLANNED,
         await this.data.readWorkspaceSlug(workspaceId),
         workspaceId,
-        { initiativeId, stories: [plan.storyId] },
+        { initiativeId, stories: stories.map(story => story.storyId) },
       ),
     );
     if (openWork.length > 0) {
@@ -144,7 +139,7 @@ export class SprintPlanningService {
     await this.data.insertActivity(
       WorkspaceHeaderMapper.toActivityRow(
         SPRINT_PLANNING.KIND.STORY_ADDED,
-        ProjectViewMapper.toStoryReference({
+        DisplayValues.toStoryReference({
           workspaceSlug: target.slug,
           storyId: String(story.storyId),
         }),

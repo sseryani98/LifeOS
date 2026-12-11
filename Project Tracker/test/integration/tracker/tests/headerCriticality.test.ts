@@ -19,13 +19,8 @@ import {
 } from "../data/headerCriticality.js";
 import { CRITICALITY } from "../data/projectViewMacros.js";
 import { ANNOTATION_TERM } from "../data/registerTables.js";
+import { logStoryDefect } from "../support/arrangeHealthSignals.js";
 import {
-  FAILING_RUN_METRICS,
-  PASSING_RUN_METRICS,
-} from "../data/workspaceHealth.js";
-import { logStoryDefect, recordBareRun } from "../support/arrangeHealthSignals.js";
-import {
-  readGateStatus,
   readHeaderStatuses,
   readHealthReasonsText,
   reasonLinesOf,
@@ -114,48 +109,6 @@ describe("the header's statuses, reasons and gate, rendered from annotations", (
       expect(statuses).toMatchObject({
         health: HEALTH.HEALTHY,
         healthCriticality: CRITICALITY.SUCCESS,
-      });
-    });
-
-    /** With no run the gate has nothing to report; a colour here would paint an absent gate green or red. */
-    it("leaves the gate uncoloured when the workspace holds no run", async () => {
-      expect(await readGateStatus(world.workspaceId)).toEqual({
-        gateFailed: null,
-        gateCriticality: null,
-      });
-    });
-  });
-
-  describe("with a failing gate run", () => {
-    let world: DayOneWorld;
-
-    beforeAll(async () => {
-      world = await seedDayOneWorld();
-      await recordBareRun(service, FAILING_RUN_METRICS);
-    });
-
-    /** A run with failures is the gate's one bad state, so its tag must read as an error, not as a pass. */
-    it("colours the gate Error", async () => {
-      expect(await readGateStatus(world.workspaceId)).toEqual({
-        gateFailed: FAILING_RUN_METRICS.failed,
-        gateCriticality: CRITICALITY.ERROR,
-      });
-    });
-  });
-
-  describe("with a clean gate run", () => {
-    let world: DayOneWorld;
-
-    beforeAll(async () => {
-      world = await seedDayOneWorld();
-      await recordBareRun(service, PASSING_RUN_METRICS);
-    });
-
-    /** Zero failures is a pass; treating zero as a failure would paint every clean gate red. */
-    it("colours the gate Success", async () => {
-      expect(await readGateStatus(world.workspaceId)).toEqual({
-        gateFailed: 0,
-        gateCriticality: CRITICALITY.SUCCESS,
       });
     });
   });

@@ -13,7 +13,7 @@ import { TransactionFacade } from "./modules/transaction/transactionFacade.js";
 import { TransactionService as TransactionEngine } from "./modules/transaction/transactionService.js";
 import { TransactionSplitService } from "./modules/transaction/transactionSplitService.js";
 
-/** TransactionService — Transaction ingestion, categorization, splitting, listing. */
+/** Transaction ingestion, categorization, splitting, listing. */
 export default class TransactionService extends cds.ApplicationService {
   /**
    * Wires the CSV import parse/save actions and the split / categorization

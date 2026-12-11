@@ -7,7 +7,10 @@ export const MIGRATION = {
   AREA_NAME: "Personal Software",
   ENGAGEMENT_NAME: "Life OS",
   WORKSPACE: { SLUG: "financial-planner", NAME: "Financial Planner" },
-  ACTIVITY_KIND: { MIGRATION: "migration", CHECKPOINT: "checkpoint" },
+  ACTIVITY_KIND: {
+    MIGRATION: "migration",
+    CHECKPOINT: CODES.ACTIVITY_KINDS.CHECKPOINT,
+  },
   // The board's own status for a finished story; anything else is created in Backlog.
   BOARD_DONE: "Done",
   // The log's defect IDs are this prefix plus a zero-padded number.

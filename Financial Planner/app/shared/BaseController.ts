@@ -7,7 +7,7 @@ import type Router from "sap/ui/core/routing/Router";
 import type Model from "sap/ui/model/Model";
 
 /**
- * BaseController — shared base for all freestyle app controllers.
+ * Shared base for all freestyle app controllers.
  * Provides common helpers for routing, model access, and navigation.
  *
  * @namespace com.financialplanner.shared

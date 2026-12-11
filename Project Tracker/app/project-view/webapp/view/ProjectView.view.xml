@@ -63,13 +63,6 @@
                 showIcon="true"
                 visible="{ui>/readFailed}"
             />
-            <MessageStrip
-                id="idPriorSprintOpenWorkTextMessageStrip"
-                text="{priorSprintOpenWorkText}"
-                type="Warning"
-                showIcon="true"
-                visible="{= !!${path: 'priorSprintOpenWorkText', targetType: 'any'} }"
-            />
             <FlexBox
                 id="idWorkspaceHeaderFlexBox"
                 wrap="Wrap"
@@ -169,13 +162,14 @@
                     />
                     <VBox
                         id="idGateVBox"
+                        core:require="{ formatter: 'com/lifeos/projecttracker/projectview/model/formatter' }"
                         visible="{= !!${path: 'gateExecutedAt', targetType: 'any'} }"
                     >
                         <macros:KPITag
                             id="idFailedKPITag"
                             text="{i18n>gateTileUnit}"
                             number="{gateFailed}"
-                            status="{= ${path: 'gateFailed', targetType: 'any'} > 0 ? 'Error' : 'Success' }"
+                            status="{ path: 'gateFailed', targetType: 'any', formatter: 'formatter.toGateStatus' }"
                             showIcon="true"
                         />
                         <macros:Form

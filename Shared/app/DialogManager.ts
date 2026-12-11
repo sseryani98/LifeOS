@@ -5,7 +5,7 @@ import type UI5Event from "sap/ui/base/Event";
 import type { DialogHost } from "com/lifeos/shared/types";
 
 /**
- * DialogManager — the Life OS lazy-fragment dialog helper, for a freestyle
+ * The Life OS lazy-fragment dialog helper, for a freestyle
  * Controller or a Fiori Elements ExtensionAPI (see DialogHost). Fragments load
  * once and are cached, so callers never touch Fragment, view scoping or the tree.
  */

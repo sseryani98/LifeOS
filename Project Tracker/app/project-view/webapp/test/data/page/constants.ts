@@ -1,6 +1,6 @@
 // What the contract journey expects the macros-only page to render over the
 // journey seed in data/journey/, and the ids it reaches the page by. FE
-// generates every dialog id from the action's qualified name.
+// generates its two dialogs' ids from the action's qualified name.
 
 /** How the journey reaches the page, and the page-level controls it reads. */
 export const PAGE = {
@@ -10,11 +10,12 @@ export const PAGE = {
   TITLE_ID: "idNameTitle",
   LAYOUT_ID: "idProjectViewObjectPageLayout",
   READ_FAILED_STRIP_ID: "idCouldNotReadTheProjectViewMessageStrip",
-  PRIOR_SPRINT_STRIP_ID: "idPriorSprintOpenWorkTextMessageStrip",
   SPRINT_NAME_ID: "idCurrentInitiativeNameText",
   NEXT_ACTION_HEADER_ID: "idNextActionLabelHeader",
   NEXT_ACTION_TIER: "Resume started work",
   STORY_HASH_PREFIX: "?story=",
+  MILESTONES_PATH: "/Milestones",
+  ACTIVITIES_PATH: "/Activities",
   // FE loads the page's libraries on the first start, which outlasts a step's wait.
   START_TIMEOUT_SECONDS: 120,
 } as const;
@@ -193,20 +194,20 @@ export const CHAIN = {
   CHAINLESS_STORY: "journey-board/STORY-3",
 } as const;
 
-/** The dialogs FE generates for each bound action, and their parameter fields. */
+/** The dialogs FE still generates: the two page-row actions, and their parameters. */
 export const ACTION_DIALOG = {
   SAVE_FOCUS: "TrackerService.saveFocus",
   ADD_NARRATIVE_ENTRY: "TrackerService.addNarrativeEntry",
-  PLAN_SPRINT: "TrackerService.planSprint",
-  ADD_STORY: "TrackerService.addStory",
-  COMPLETE: "TrackerService.complete",
   EDIT_FOCUS_BUTTON_ID: "idEditFocusButton",
   ADD_NARRATIVE_ENTRY_BUTTON_ID: "idAddNarrativeEntryButton",
-  PLAN_SPRINT_BUTTON_ID: "idPlanSprintButton",
-  ADD_STORY_BUTTON_ID: "idAddStoryButton",
-  COMPLETE_BUTTON_ID: "idCompleteSprintButton",
   /** FE's own message for an empty mandatory parameter. */
   MANDATORY_MESSAGE: "Enter a value for",
+  /** The writes that open the page's own dialogs, which FE must never generate one for. */
+  RETIRED: [
+    "TrackerService.planSprint",
+    "TrackerService.addStory",
+    "TrackerService.complete",
+  ],
 } as const;
 
 /** The narrative dialog's kind list: the three narrative kinds, by name. */
@@ -229,65 +230,164 @@ export const FOCUS = {
   ACTIVITY_KIND: "Focus Change",
 } as const;
 
-/**
- * Plan Sprint over the seed's W1-S1: the defaults it proposes, the mandatory
- * story fields, and the sprint the journey plans with its first story.
- */
-export const PLANNING = {
-  DEFAULT_NAME: "W1-S2",
-  DEFAULT_BRANCH: "sprint/W1-S2",
-  NAME_FIELD: "name",
-  BRANCH_FIELD: "branch",
-  OPTIONAL_FIELDS: ["name", "goal", "branch"],
-  STORY_FIELDS: ["storyId", "fricewType", "description", "shipsUi"],
-  TYPE_FIELD: "fricewType",
-  TYPES: ["Conversion", "Enhancement", "Form", "Interface", "Report", "Workflow"],
-  FIRST_STORY: {
-    storyId: "ENH-004",
-    fricewType: "Enhancement",
-    description: "Recurring split suggestions",
-    shipsUi: "No",
-  },
-  FIRST_STORY_REF: "journey-board/ENH-004",
-  /** The chain header over the planned story; its stage count is the library's. */
-  FIRST_STORY_CHAIN: [
-    "journey-board/ENH-004",
-    "Enhancement",
-    "Recurring split suggestions",
-    "No",
-    null,
-  ],
-  ADDED_STORY: {
-    storyId: "RPT-005",
-    fricewType: "Report",
-    description: "Monthly cash-flow report",
-    shipsUi: "Yes",
-  },
-  ADDED_STORY_REF: "journey-board/RPT-005",
-  ADDED_STORY_CHAIN: [
-    "journey-board/RPT-005",
-    "Report",
-    "Monthly cash-flow report",
-    "Yes",
-    null,
-  ],
-  SHIPS_UI_FIELD: "shipsUi",
-  /**
-   * The queue's open stages once each story lands: the seed's two, then the
-   * library's Enhancement chain (eight) and Report chain (nine, with UX Test).
-   * The queue grows past its first page, so a count, not a row, proves the re-read.
-   */
-  QUEUE_AFTER_PLAN: 10,
-  QUEUE_AFTER_ADD: 19,
-  STORIES_AFTER_PLAN: 4,
-  STORIES_AFTER_ADD: 5,
-  PRIOR_SPRINT: "W1-S1",
-  PLANNED_SPRINT: "W1-S2",
+/** The page's own dialogs and the controls the journey drives them by. */
+export const DIALOGS = {
+  PLAN_SPRINT_BUTTON_ID: "idPlanSprintButton",
+  ADD_STORY_BUTTON_ID: "idAddStoryButton",
+  COMPLETE_BUTTON_ID: "idCompleteSprintButton",
+  PLANNING_ID: "idSprintPlanningDialog",
+  COMPLETION_ID: "idCompleteSprintDialog",
+  PLANNING_MODEL: "planning",
+  MODE_ID: "idModeSegmentedButton",
+  NAME_ID: "idNameInput",
+  BRANCH_ID: "idBranchInput",
+  TARGET_ID: "idTargetsSelect",
+  ROWS_ID: "idRowsTable",
+  ADD_ROW_ID: "idAddRowButton",
+  NOTICE_ID: "idOpenWorkRemainsOnAnActiveSprintMessageStrip",
+  NOTICE_LIST_ID: "idOpenWorkList",
+  REFUSAL_ID: "idRefusalPlanningMessageStrip",
+  SAVE_ID: "idSaveSprintPlanningButton",
+  CANCEL_ID: "idCancelSprintPlanningButton",
+  ROW_ITEM_ID: "idStoryRowColumnListItem",
+  STORY_ID_INPUT_ID: "idStoryIdInput",
+  TYPE_SELECT_ID: "idFricewTypesSelect",
+  DESCRIPTION_ID: "idDescriptionTextArea",
+  SHIPS_UI_ID: "idShipsUiCheckBox",
+  INCOMPLETE_STRIP_ID: "idCurrentInitiativeIncompleteStoriesMessageStrip",
+  MERGE_COMMIT_ID: "idMergeCommitInput",
+  TAG_ID: "idTagInput",
+  CONFIRM_ID: "idCompleteSprintConfirmButton",
+  CANCEL_COMPLETION_ID: "idCancelCompletionButton",
+  COMPLETION_REFUSAL_ID: "idRefusalCompletionMessageStrip",
+  /** The page strip the dialog's notice replaced, which must not come back. */
+  RETIRED_PAGE_STRIP_ID: "idPriorSprintOpenWorkTextMessageStrip",
+  STORY_ID_TAKEN: "This story ID is already used in the workspace",
+  SHIPS_UI_UNSET: "Ships UI: not answered yet, tick or clear it",
+  /** A warning box carries no value state of its own; its title names it. */
+  WARNING_TITLE: "Warning",
 } as const;
 
-/** Completing the planned sprint hands the header back to the seed's one. */
-export const COMPLETION = {
+/** The seed's one sprint and the open work it holds, as the dialogs name them. */
+export const SEED_SPRINT = {
+  NAME: "W1-S1",
+  OPEN_STORY: "journey-board/STORY-2",
+  TAKEN_STORY_ID: "STORY-1",
+  LAST_STORY: "journey-board/STORY-3",
+} as const;
+
+/**
+ * Plan Sprint over the seed: the defaults it proposes, the three rows it
+ * saves, and what the page shows once they land.
+ */
+export const PLAN = {
+  MODE: "plan",
+  NAME: "W1-S2",
+  BRANCH: "sprint/W1-S2",
+  ROWS: [
+    { storyId: "STORY-4", fricewType: "Form", description: "A form story", shipsUi: null },
+    {
+      storyId: "STORY-5",
+      fricewType: "Enhancement",
+      description: "An enhancement story",
+      shipsUi: false,
+    },
+    {
+      storyId: "STORY-6",
+      fricewType: "Interface",
+      description: "An interface story",
+      shipsUi: false,
+    },
+  ],
+  STORIES: ["journey-board/STORY-4", "journey-board/STORY-5", "journey-board/STORY-6"],
+  /** The row a Form type ticks as shipping UI with no click. */
+  SELF_TICKED_ROW: 0,
+  ACTIVITY_KIND: "sprintPlanned",
+  STORIES_AFTER: 7,
+  ACTIVITIES_AFTER: 6,
+} as const;
+
+/** Add Story onto the seed's sprint, and what the page shows once it lands. */
+export const ADD = {
+  MODE: "story",
+  ROW: {
+    storyId: "STORY-7",
+    fricewType: "Report",
+    description: "A report story",
+    shipsUi: null,
+  },
+  STORY: "journey-board/STORY-7",
+  TOAST: "Saved to sprint W1-S1",
+  ACTIVITY_KIND: "storyAdded",
+  STORIES_AFTER: 4,
+  ACTIVITIES_AFTER: 5,
+} as const;
+
+/** A plan whose third row is dragged to the top before Save, and the order stored. */
+export const REORDER = {
+  NAME: "W1-S3",
+  ROWS: [
+    {
+      storyId: "STORY-8",
+      fricewType: "Enhancement",
+      description: "Typed first",
+      shipsUi: false,
+    },
+    {
+      storyId: "STORY-9",
+      fricewType: "Interface",
+      description: "Typed second",
+      shipsUi: false,
+    },
+    {
+      storyId: "STORY-10",
+      fricewType: "Workflow",
+      description: "Typed third",
+      shipsUi: false,
+    },
+  ],
+  FROM_ROW: 2,
+  TO_ROW: 0,
+  STORED: [
+    { storyId: "STORY-10", position: 10 },
+    { storyId: "STORY-8", position: 20 },
+    { storyId: "STORY-9", position: 30 },
+  ],
+} as const;
+
+/** The planning dialog's refusal when a row is saved with its fields unanswered. */
+export const REFUSED = {
+  ROW_MISSING: ["Row 1:", "Story ID", "Description"],
+} as const;
+
+/**
+ * Completion: the git facts typed, the toast a clean close shows, and the
+ * sprint planned once no sprint is Active, which nothing pre-fills.
+ */
+export const COMPLETE = {
   MERGE_COMMIT: "0a1b2c3",
   TAG: "v1.2",
-  FIELDS: ["mergeCommit", "tag"],
+  /** Blank to the server, which trims it, though the input holds a character. */
+  BLANK_MERGE_COMMIT: " ",
+  MERGE_COMMIT_REFUSED: "requires its merge commit",
+  TOAST: "Saved",
+  STATUS: "Active",
+  /** The warning the write returns, which the page must never show. */
+  INCOMPLETE_WORK: "completed with open work",
+  NO_SPRINT_NAME: "",
+  NO_SPRINT_BRANCH: "sprint/",
+  NEXT_NAME: "W2-S1",
+  NEXT_BRANCH: "sprint/W2-S1",
+  NEXT_ROW: {
+    storyId: "STORY-11",
+    fricewType: "Enhancement",
+    description: "Planned with no sprint Active",
+    shipsUi: false,
+  },
+  NEXT_TOAST: "Saved to sprint W2-S1",
+  /** The later sprints closed first, each handing the header to the one before. */
+  HAND_BACK: [
+    { mergeCommit: "1b2c3d4", tag: "v1.3", current: "W1-S2" },
+    { mergeCommit: "2c3d4e5", tag: "v1.4", current: "W1-S1" },
+  ],
 } as const;

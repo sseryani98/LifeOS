@@ -1,10 +1,8 @@
 /// <reference types="qunit" />
 import {
   CHAIN_ROUTE,
-  INITIATIVE_REREAD,
   MILESTONE_PATH,
   PAGE_ACTION,
-  PAGE_ACTION_FAILURE,
   PAGE_ROW,
   PAGE_STATE,
   READ_FAILURE,
@@ -215,19 +213,7 @@ QUnit.module("ProjectView controller", hooks => {
   });
 
   QUnit.module("page writes", () => {
-    /** The sprint is planned into the page's own workspace through FE's generated dialog. */
-    QUnit.test("invokes planSprint on the page row through the FE edit flow", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonPlanSprintPress();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.actions, [
-        { name: PAGE_ACTION.PLAN_SPRINT, contexts: [PAGE_ROW.PATH] },
-      ]);
-    });
-
-    /** The focus dialog pre-fills from the page row, so it must be invoked on that row. */
+    /** The focus dialog stays FE's generated one and pre-fills from the page row, so it must be invoked on that row. */
     QUnit.test("invokes saveFocus on the page row when Edit focus is pressed", async assert => {
       const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
 
@@ -239,7 +225,7 @@ QUnit.module("ProjectView controller", hooks => {
       ]);
     });
 
-    /** A narrative entry is the workspace's history, written against the page row. */
+    /** A narrative entry stays FE's generated dialog, written against the page row. */
     QUnit.test("invokes addNarrativeEntry on the page row", async assert => {
       const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
 
@@ -251,136 +237,39 @@ QUnit.module("ProjectView controller", hooks => {
       ]);
     });
 
-    /** A story is added to the current sprint; invoked anywhere else it lands on the wrong one. */
-    QUnit.test("invokes addStory on the current Initiative", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonAddStoryPress();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.actions, [
-        { name: PAGE_ACTION.ADD_STORY, contexts: [PAGE_ROW.CURRENT_INITIATIVE_PATH] },
-      ]);
-    });
-
-    /** Completion is the current sprint's transition; aimed elsewhere it closes the wrong sprint. */
-    QUnit.test("invokes complete on the current Initiative", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonCompleteInitiativePress();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.actions, [
-        { name: PAGE_ACTION.COMPLETE, contexts: [PAGE_ROW.CURRENT_INITIATIVE_PATH] },
-      ]);
-    });
-
-    /** The header shows the next sprint only if the page re-reads after the transition lands. */
-    QUnit.test("re-reads the page once after completion lands, and not before", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonCompleteInitiativePress();
-      await flushPendingWork();
-      const reReadsBeforeLanding = harness.sideEffectCalls.length;
-      harness.resolveActions();
-      await flushPendingWork();
-
-      assert.strictEqual(reReadsBeforeLanding, 0);
-      assert.strictEqual(harness.sideEffectCalls.length, 1);
-      assert.strictEqual(harness.countRefreshes(), 0, "no whole-page refresh stands in for it");
-    });
-
-    /** Completion moves the sprint and the health; a path dropped here leaves that part of the header stale after the write. */
-    QUnit.test("re-reads the sprint, the health, the stories and the activities after completion", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonCompleteInitiativePress();
-      harness.resolveActions();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.sideEffectCalls, [[...INITIATIVE_REREAD.COMPLETE]]);
-    });
-
-    /** A new story can become the next action; a path dropped here leaves the card naming the old one. */
-    QUnit.test("re-reads the next action, the stories, the queue and the activities after Add Story", async assert => {
-      const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
-
-      harness.controller.onButtonAddStoryPress();
-      harness.resolveActions();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.sideEffectCalls, [[...INITIATIVE_REREAD.ADD_STORY]]);
-      assert.strictEqual(harness.countRefreshes(), 0);
-    });
-
     /** The page-row actions declare their side effects, so a hand refresh is a second read of everything. */
     QUnit.test("refreshes nothing by hand after a page-row action lands", async assert => {
       const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
 
-      harness.controller.onButtonPlanSprintPress();
       harness.controller.onButtonEditFocusPress();
       harness.controller.onButtonAddNarrativeEntryPress();
       harness.resolveActions();
       await flushPendingWork();
 
-      assert.strictEqual(harness.actions.length, 3, "all three actions were invoked");
+      assert.strictEqual(harness.actions.length, 2, "both actions were invoked");
       assert.strictEqual(harness.countRefreshes(), 0);
       assert.deepEqual(harness.sideEffectCalls, []);
     });
 
     /** A refusal already shows in the action dialog; a second message from the page would repeat it, and a cancel is no error. */
-    QUnit.test("shows no message of its own when an action is refused or cancelled", async assert => {
+    QUnit.test("shows no message of its own when a page-row action is refused or cancelled", async assert => {
       const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
 
-      harness.controller.onButtonPlanSprintPress();
       harness.controller.onButtonEditFocusPress();
       harness.controller.onButtonAddNarrativeEntryPress();
-      harness.controller.onButtonAddStoryPress();
-      harness.controller.onButtonCompleteInitiativePress();
       harness.rejectActions(PAGE_ACTION.REFUSAL);
       await flushPendingWork();
 
-      assert.strictEqual(harness.actions.length, 5, "all five actions were invoked");
+      assert.strictEqual(harness.actions.length, 2, "both actions were invoked");
       assert.deepEqual(harness.messages, []);
     });
 
-    /** With the sprint unread no dialog opens, so without the page's own error the button does nothing. */
-    QUnit.test("shows an error and invokes nothing when the current sprint cannot be read", async assert => {
-      const harness = await openPage({
-        hash: CHAIN_ROUTE.BARE_HASH,
-        initiativeFailure: READ_FAILURE.MESSAGE,
-      });
-
-      harness.controller.onButtonAddStoryPress();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.actions, []);
-      assert.deepEqual(harness.messages, [PAGE_ACTION_FAILURE.INITIATIVE_READ]);
-    });
-
-    /** The action has landed by then, so a silent failed re-read leaves a stale header that looks current. */
-    QUnit.test("shows an error when the page cannot be re-read after an Initiative action lands", async assert => {
-      const harness = await openPage({
-        hash: CHAIN_ROUTE.BARE_HASH,
-        refreshFailure: READ_FAILURE.MESSAGE,
-      });
-
-      harness.controller.onButtonCompleteInitiativePress();
-      harness.resolveActions();
-      await flushPendingWork();
-
-      assert.deepEqual(harness.messages, [PAGE_ACTION_FAILURE.REFRESH]);
-    });
-
-    /** Every write's dialog is FE's, generated from the action's parameters; a hand-built one drifts from them. */
-    QUnit.test("opens no dialog of its own for any write", async assert => {
+    /** The focus and narrative writes keep their generated dialogs; a hand-built copy drifts from the action it posts. */
+    QUnit.test("opens no dialog of its own for the focus or a narrative entry", async assert => {
       const harness = await openPage({ hash: CHAIN_ROUTE.BARE_HASH });
 
-      harness.controller.onButtonPlanSprintPress();
       harness.controller.onButtonEditFocusPress();
       harness.controller.onButtonAddNarrativeEntryPress();
-      harness.controller.onButtonAddStoryPress();
-      harness.controller.onButtonCompleteInitiativePress();
       await flushPendingWork();
 
       assert.deepEqual(harness.dialogsOpened, []);

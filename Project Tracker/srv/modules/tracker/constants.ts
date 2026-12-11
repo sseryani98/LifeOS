@@ -90,13 +90,13 @@ export const HEADER_FORM = {
   ACTOR: "sandro",
   NOT_FOUND_STATUS: 404,
   NARRATIVE_KINDS: [
-    "statusUpdate",
-    "checkpoint",
-    "lesson",
+    CODES.ACTIVITY_KINDS.STATUS_UPDATE,
+    CODES.ACTIVITY_KINDS.CHECKPOINT,
+    CODES.ACTIVITY_KINDS.LESSON,
   ] as readonly string[],
   KIND: {
-    FOCUS_CHANGE: "focusChange",
-    INITIATIVE_STATUS: "initiativeStatus",
+    FOCUS_CHANGE: CODES.ACTIVITY_KINDS.FOCUS_CHANGE,
+    INITIATIVE_STATUS: CODES.ACTIVITY_KINDS.INITIATIVE_STATUS,
   },
   KEYS: {
     MERGE_COMMIT_REQUIRED: "frm.initiative.mergeCommitRequired",
@@ -133,16 +133,14 @@ export const SPRINT_PLANNING = {
     STORY_ADDED: CODES.ACTIVITY_KINDS.STORY_ADDED,
   },
   KEYS: {
+    NO_STORIES: "frm.sprint.noStories",
     PRIOR_INITIATIVE_OPEN: "frm.sprint.priorInitiativeOpen",
     INITIATIVE_NOT_ACTIVE: "frm.story.initiativeNotActive",
   },
   ACTIONS: {
     PLAN_SPRINT: "planSprint",
     ADD_STORY: "addStory",
-    PLAN_SPRINT_DEFAULTS: "planSprintDefaults",
   },
-  BRANCH_PREFIX: "sprint/",
-  FIRST_STORY_POSITION: 10,
   LIST_SEPARATOR: ", ",
 } as const;
 
@@ -156,7 +154,6 @@ export const CRITICALITY = {
   NONE: 0,
   HEALTH: { Healthy: 3, NeedsAttention: 2, Struggling: 1 } as Record<string, number>,
   MILESTONE_STATUS: { done: 3, inProgress: 5 } as Record<string, number>,
-  GATE: { FAILED: 1, PASSED: 3 },
 } as const;
 
 /** How the registers' and header's text cells are composed on read. */

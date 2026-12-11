@@ -1,7 +1,8 @@
-import { CODES, REFERENCE } from "../shared/constants.js";
+import { CODES } from "../shared/constants.js";
 import { MessagingUtility } from "../shared/messagingUtility.js";
 
 import { HEALTH } from "./constants.js";
+import { DisplayValues } from "./displayValues.js";
 import type {
   HealthDefectFact,
   HealthFacts,
@@ -109,17 +110,16 @@ export class HealthEngine {
     now: Date,
   ): HealthNode {
     const tasks = facts.tasks.filter(task => task.milestone_ID === story.ID);
-    const reference = `${facts.slug}${REFERENCE.STORY_SEPARATOR}${story.storyId}`;
     const signals = [
       ...HealthEngine._buildDefectSignals(
         openDefects.filter(defect => defect.milestone_ID === story.ID),
       ),
       ...HealthEngine._buildGateSignals(facts, tasks),
-      ...HealthEngine._buildStallSignals(facts, tasks, reference, now),
+      ...HealthEngine._buildStallSignals(facts, tasks, story.storyId, now),
     ];
     return HealthEngine._buildNode(
       HEALTH.TARGET_KIND.MILESTONE,
-      reference,
+      DisplayValues.toStoryReference({ ...story, workspaceSlug: facts.slug }),
       signals,
       [],
     );
@@ -194,21 +194,22 @@ export class HealthEngine {
    * the threshold. A stage with no activity at all carries no evidence of age.
    * @param facts The workspace's rows.
    * @param tasks The story's stages.
-   * @param reference The story's qualified reference.
+   * @param storyId The story's identifier.
    * @param now The instant stalls are judged at.
    * @returns One signal per stalled stage.
    */
   private static _buildStallSignals(
     facts: HealthFacts,
     tasks: HealthTaskFact[],
-    reference: string,
+    storyId: string,
     now: Date,
   ): HealthSignal[] {
     const signals: HealthSignal[] = [];
     for (const task of tasks) {
       if (task.status_code !== CODES.TASK_STATUS.IN_PROGRESS) continue;
       if (!HEALTH.BLOCKING_KINDS.includes(task.stepKind)) continue;
-      const target = `${reference}${REFERENCE.STAGE_SEPARATOR}${task.step_code}`;
+      const stage = { ...task, workspaceSlug: facts.slug, storyId };
+      const target = DisplayValues.toStageTarget(stage);
       const stamps = facts.activities
         .filter(activity => activity.target === target)
         .map(activity => Date.parse(activity.occurredAt));

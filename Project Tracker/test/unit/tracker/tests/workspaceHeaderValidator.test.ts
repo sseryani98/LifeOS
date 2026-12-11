@@ -131,5 +131,20 @@ describe("the header form's input rules", () => {
         { status: FORM_STATUS.CONFLICT, key: FRM_KEY.ALREADY_COMPLETE },
       ]);
     });
+
+    /** A Complete sprint is refused whole; judging its blank facts too would answer field errors for inputs that cannot matter. */
+    it("refuses an already Complete sprint as the conflict alone, whatever facts it carries", () => {
+      const double = buildFormRequestDouble(NO_COMPLETION_FACTS);
+
+      validator.validateCompletion(
+        double.request,
+        CURRENT_STATUS.COMPLETE,
+        NO_COMPLETION_FACTS,
+      );
+
+      expect(double.refusals).toEqual([
+        { status: FORM_STATUS.CONFLICT, key: FRM_KEY.ALREADY_COMPLETE },
+      ]);
+    });
   });
 });

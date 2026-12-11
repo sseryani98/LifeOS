@@ -14,11 +14,20 @@ export interface SortKey {
   descending: boolean;
 }
 
+/** One parameter's declared type, qualified, and whether it carries a list. */
+export interface ParameterType {
+  type: string;
+  collection: boolean;
+}
+
 /** One overload of an action, as the service's CSDL lists it. */
 interface ActionOverload {
   $IsBound?: boolean;
-  $Parameter?: { $Name: string; $Type?: string }[];
+  $Parameter?: { $Name: string; $Type?: string; $Collection?: boolean }[];
 }
+
+/** The type a CSDL parameter or property names when it leaves `$Type` out. */
+const DEFAULT_TYPE = "Edm.String";
 
 /** The service's own schema in the CSDL: its members, then its annotations. */
 type ServiceSchema = Record<string, unknown> & {
@@ -128,6 +137,65 @@ export const boundActionParametersOf = (
   return bound
     ? (bound.$Parameter ?? []).slice(1).map(parameter => parameter.$Name)
     : null;
+};
+
+/**
+ * Reads the declared type of one parameter of a bound action.
+ * @param action The action name, unqualified.
+ * @param boundTo The entity it is bound to, unqualified.
+ * @param parameter The parameter name.
+ * @returns The qualified type and whether it is a list, or null when no such overload or parameter exists.
+ */
+export const boundActionParameterTypeOf = (
+  action: string,
+  boundTo: string,
+  parameter: string,
+): ParameterType | null => {
+  const overloads = (_compileServiceSchema()[action] ?? []) as ActionOverload[];
+  const declared = overloads
+    .find(
+      overload =>
+        overload.$IsBound === true &&
+        overload.$Parameter?.[0]?.$Type === `${SERVICE_NAMESPACE}.${boundTo}`,
+    )
+    ?.$Parameter?.slice(1)
+    .find(entry => entry.$Name === parameter);
+  return declared
+    ? {
+        type: declared.$Type ?? DEFAULT_TYPE,
+        collection: declared.$Collection === true,
+      }
+    : null;
+};
+
+/**
+ * Lists the kinds `$metadata` declares under one name in the service: an
+ * action or function once per overload, a type or entity set once.
+ * @param name The member name, unqualified (`planSprintDefaults`, `PlanSprintDefaults`).
+ * @returns Each declaration's `$Kind`, empty when the name is not declared.
+ */
+export const serviceMemberKindsOf = (name: string): string[] => {
+  const member = _compileServiceSchema()[name] as
+    | { $Kind?: string }
+    | { $Kind?: string }[]
+    | undefined;
+  if (member === undefined) return [];
+  return (Array.isArray(member) ? member : [member]).map(
+    declaration => declaration.$Kind ?? "",
+  );
+};
+
+/**
+ * Lists the properties an entity or complex type declares, navigations included.
+ * @param typeName The type name, unqualified (`ProjectView`, `SprintStoryRow`).
+ * @returns The property names in declared order, or null when no such type exists.
+ */
+export const typePropertiesOf = (typeName: string): string[] | null => {
+  const declared = _compileServiceSchema()[typeName] as
+    | Record<string, unknown>
+    | undefined;
+  if (declared === undefined || Array.isArray(declared)) return null;
+  return Object.keys(declared).filter(key => !key.startsWith("$"));
 };
 
 /**

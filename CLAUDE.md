@@ -17,7 +17,7 @@ test strategy are decided once here and inherited by every module.
 | Investment Assistant  | —                    | Planned                                          |
 | Wellness              | —                    | Planned — habits, journalling                    |
 
-The list is open-ended. Two modules exist, and the second has `S-00` and `SPEC-01` … `SPEC-06` committed — so
+The list is open-ended. Two modules exist, and the second has `S-00`, `SPEC-01` … `SPEC-07`, `UI5-MACROS` and `UI5-CARVEOUTS` committed — so
 the conventions below are proven on one module and have only just _survived contact_
 with a second. Where Project Tracker has already falsified something, it is corrected in
 place below rather than carved out in the module.

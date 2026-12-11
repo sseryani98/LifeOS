@@ -4,13 +4,18 @@ import opaTest from "sap/ui/test/opaQunit";
 
 import {
   ACTION_DIALOG,
+  ADD,
   CHAIN,
-  COMPLETION,
+  COMPLETE,
+  DIALOGS,
   FOCUS,
   HEADER_STATUS,
   NARRATIVE,
   PAGE,
-  PLANNING,
+  PLAN,
+  REFUSED,
+  REORDER,
+  SEED_SPRINT,
   SIBLING_TABLES,
   STATUS_CELLS,
   TABLES,
@@ -162,7 +167,7 @@ opaTest(
   },
 );
 
-QUnit.module("Project View — action dialogs");
+QUnit.module("Project View — dialogs");
 
 /** The entry text has no key of its own, so only the mandatory parameter stops an empty write; the kind list is a filtered projection of the code list. */
 opaTest(
@@ -195,39 +200,83 @@ opaTest(
   },
 );
 
-/** A sprint is born with its first story, so OK must hold until every story field is answered, and Ships UI is a choice the dialog never makes. */
+/** The notice moved into the dialog, so the page must not carry a second copy, and the dialog must read it fresh on open. */
 opaTest(
-  "proposes the next sprint's name and branch and blocks a sprint with no first story",
+  "keeps the open-work notice off the page and shows it in the planning dialog",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
-    when.onTheProjectViewPage.openActionDialog(
-      ACTION_DIALOG.PLAN_SPRINT_BUTTON_ID,
-      ACTION_DIALOG.PLAN_SPRINT,
-    );
+    then.onTheProjectViewPage.checkNoPageNotice();
 
-    then.onTheProjectViewPage.checkParameterValue(PLANNING.NAME_FIELD, PLANNING.DEFAULT_NAME);
-    then.onTheProjectViewPage.checkParameterValue(PLANNING.BRANCH_FIELD, PLANNING.DEFAULT_BRANCH);
-    then.onTheProjectViewPage.checkParameterValue(PLANNING.SHIPS_UI_FIELD, null);
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
 
-    when.onTheProjectViewPage.confirmActionDialog(ACTION_DIALOG.PLAN_SPRINT);
+    then.onTheProjectViewPage.checkPlanningNotice(SEED_SPRINT.OPEN_STORY, SEED_SPRINT.NAME);
 
-    then.onTheProjectViewPage.checkDialogOpen(ACTION_DIALOG.PLAN_SPRINT);
-    then.onTheProjectViewPage.checkParametersBlocked(
-      PLANNING.STORY_FIELDS,
-      PLANNING.OPTIONAL_FIELDS,
-    );
+    when.onTheProjectViewPage.cancelPlanning();
 
-    when.onTheProjectViewPage.openValueList(PLANNING.TYPE_FIELD);
+    then.onTheProjectViewPage.checkPlanningOpen(false);
+  },
+);
 
-    then.onTheProjectViewPage.checkValueList(
-      ACTION_DIALOG.PLAN_SPRINT,
-      PLANNING.TYPE_FIELD,
-      PLANNING.TYPES,
-    );
+/** A clash is flagged as typed, and an incomplete row is named inline with nothing sent, so no box hides the dialog the user must fix. */
+opaTest(
+  "flags a taken story ID as typed and refuses an incomplete row inline",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
 
-    when.onTheProjectViewPage.cancelActionDialog(ACTION_DIALOG.PLAN_SPRINT);
+    then.onTheProjectViewPage.checkShipsUiUnset(0);
 
-    then.onTheProjectViewPage.checkDialogClosed(ACTION_DIALOG.PLAN_SPRINT);
-    then.onTheProjectViewPage.checkTableRowCount(TABLES.STORIES, TABLES.STORIES.rows);
+    when.onTheProjectViewPage.writeStoryId(0, SEED_SPRINT.TAKEN_STORY_ID);
+
+    then.onTheProjectViewPage.checkStoryIdTaken(0);
+
+    when.onTheProjectViewPage.clearStoryId(0);
+    when.onTheProjectViewPage.countRequests();
+    when.onTheProjectViewPage.submitPlanning();
+
+    then.onTheProjectViewPage.checkPlanningRefused(REFUSED.ROW_MISSING);
+    then.onTheProjectViewPage.checkPlanningOpen(true);
+    then.onTheProjectViewPage.checkNoRequestSent();
+    then.onTheProjectViewPage.checkNoMessageBox();
+
+    when.onTheProjectViewPage.cancelPlanning();
+
+    then.onTheProjectViewPage.checkPlanningOpen(false);
+  },
+);
+
+/** The server's refusal must mark the input to fix, in its own words; read in any other shape it lands unmarked, and the sprint must stay Active. */
+opaTest(
+  "marks the merge commit input with the server's refusal and keeps the sprint Active",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+    when.onTheProjectViewPage.writeCompletion(COMPLETE.BLANK_MERGE_COMMIT, COMPLETE.TAG);
+    when.onTheProjectViewPage.confirmCompletion();
+
+    then.onTheProjectViewPage.checkMergeCommitRefused(COMPLETE.MERGE_COMMIT_REFUSED);
+    then.onTheProjectViewPage.checkCompletionOpen(true);
+    then.onTheProjectViewPage.checkNoMessageBox();
+
+    when.onTheProjectViewPage.cancelCompletion();
+
+    then.onTheProjectViewPage.checkCompletionOpen(false);
+    then.onTheProjectViewPage.checkSprintName(SEED_SPRINT.NAME);
+  },
+);
+
+/** The open work is named before anything is written, and Cancel must leave the sprint Active or the seed's sprint closes unasked. */
+opaTest(
+  "warns of the open story before completing and cancels with the sprint unchanged",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning([SEED_SPRINT.OPEN_STORY]);
+
+    when.onTheProjectViewPage.cancelCompletion();
+
+    then.onTheProjectViewPage.checkCompletionOpen(false);
+    then.onTheProjectViewPage.checkSprintName(SEED_SPRINT.NAME);
+    then.onTheProjectViewPage.checkFieldStatus(HEADER_STATUS.SPRINT.id, [
+      HEADER_STATUS.SPRINT.cell,
+    ]);
   },
 );
 
@@ -295,89 +344,145 @@ opaTest(
   },
 );
 
-/** Planning changes the header, the stories, the queue and the open-work notice at once; each must re-read, and the first story's explicit No must be stored as typed. */
+/** Story mode writes one row onto the picked sprint; the stories and the log must re-read in place, and no generated dialog may stand in for it. */
 opaTest(
-  "plans a sprint with its first story and shows it everywhere it lands",
+  "adds a story to the current sprint and lists it after the sprint's last",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
-    when.onTheProjectViewPage.openActionDialog(
-      ACTION_DIALOG.PLAN_SPRINT_BUTTON_ID,
-      ACTION_DIALOG.PLAN_SPRINT,
-    );
-    when.onTheProjectViewPage.writeStory(PLANNING.FIRST_STORY);
-    when.onTheProjectViewPage.confirmActionDialog(ACTION_DIALOG.PLAN_SPRINT);
-    when.onTheProjectViewPage.closeMessageDialog();
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.ADD_STORY_BUTTON_ID);
 
-    then.onTheProjectViewPage.checkSprintName(PLANNING.PLANNED_SPRINT);
-    then.onTheProjectViewPage.checkTableShowsText(TABLES.STORIES, PLANNING.FIRST_STORY_REF);
-    then.onTheProjectViewPage.checkTableShowsText(TABLES.QUEUE, PLANNING.FIRST_STORY_REF);
-    then.onTheProjectViewPage.checkTableRowCount(TABLES.QUEUE, PLANNING.QUEUE_AFTER_PLAN);
-    then.onTheProjectViewPage.checkTableRowCount(TABLES.STORIES, PLANNING.STORIES_AFTER_PLAN);
-    then.onTheProjectViewPage.checkPriorSprintNotice(
-      [PLANNING.PRIOR_SPRINT, PLANNING.FIRST_STORY_REF],
-      [],
+    then.onTheProjectViewPage.checkPlanningTarget(ADD.MODE, SEED_SPRINT.NAME);
+    then.onTheProjectViewPage.checkPlanningRows(1);
+
+    when.onTheProjectViewPage.writeStoryRow(0, ADD.ROW);
+
+    then.onTheProjectViewPage.checkShipsUiTicked(0);
+
+    when.onTheProjectViewPage.submitPlanning();
+
+    then.onTheProjectViewPage.checkPlanningOpen(false);
+    then.onTheProjectViewPage.checkToast(ADD.TOAST);
+    then.onTheProjectViewPage.checkNoActionDialogs(ACTION_DIALOG.RETIRED);
+    then.onTheProjectViewPage.checkStoriesInOrder(
+      [SEED_SPRINT.LAST_STORY, ADD.STORY],
+      SEED_SPRINT.NAME,
     );
+    then.onTheProjectViewPage.checkTableRowCount(TABLES.STORIES, ADD.STORIES_AFTER);
+    then.onTheProjectViewPage.checkActivityCount(ADD.ACTIVITY_KIND, 1);
+    then.onTheProjectViewPage.checkTableRowCount(TABLES.ACTIVITIES, ADD.ACTIVITIES_AFTER);
     then.onTheProjectViewPage.checkPageKept();
-
-    when.onTheProjectViewPage.selectTableRow(TABLES.STORIES, PLANNING.FIRST_STORY_REF);
-
-    then.onTheProjectViewPage.checkChainHeader(
-      PLANNING.FIRST_STORY_CHAIN,
-      CHAIN.HEADER_LABELS,
-    );
   },
 );
 
-/** Add Story writes to the current sprint and the page must re-read its stories and queue by hand, or both show stale. */
+/** Planning over open work warns but succeeds; the header, the stories in row order and the one log row must all re-read without a reload. */
 opaTest(
-  "adds a story to the current sprint and shows it",
+  "plans a sprint of three stories and warns of the sprint still open",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
-    when.onTheProjectViewPage.openActionDialog(
-      ACTION_DIALOG.ADD_STORY_BUTTON_ID,
-      ACTION_DIALOG.ADD_STORY,
-    );
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
 
-    then.onTheProjectViewPage.checkParameterValue(PLANNING.SHIPS_UI_FIELD, null);
+    then.onTheProjectViewPage.checkPlanningDialog(PLAN.MODE, PLAN.NAME, PLAN.BRANCH);
 
-    when.onTheProjectViewPage.writeStory(PLANNING.ADDED_STORY);
-    when.onTheProjectViewPage.confirmActionDialog(ACTION_DIALOG.ADD_STORY);
+    when.onTheProjectViewPage.addStoryRow();
+    when.onTheProjectViewPage.addStoryRow();
 
-    then.onTheProjectViewPage.checkDialogClosed(ACTION_DIALOG.ADD_STORY);
-    then.onTheProjectViewPage.checkTableShowsText(TABLES.STORIES, PLANNING.ADDED_STORY_REF);
-    then.onTheProjectViewPage.checkTableRowCount(TABLES.QUEUE, PLANNING.QUEUE_AFTER_ADD);
-    then.onTheProjectViewPage.checkTableRowCount(TABLES.STORIES, PLANNING.STORIES_AFTER_ADD);
+    then.onTheProjectViewPage.checkPlanningRows(PLAN.ROWS.length);
+
+    PLAN.ROWS.forEach((row, index) => {
+      when.onTheProjectViewPage.writeStoryRow(index, row);
+    });
+
+    then.onTheProjectViewPage.checkShipsUiTicked(PLAN.SELF_TICKED_ROW);
+
+    when.onTheProjectViewPage.submitPlanning();
+
+    then.onTheProjectViewPage.checkPlanningOpen(false);
+    then.onTheProjectViewPage.checkWarningBox([
+      SEED_SPRINT.NAME,
+      SEED_SPRINT.OPEN_STORY,
+      PLAN.NAME,
+    ]);
+
+    when.onTheProjectViewPage.closeMessageDialog();
+
+    then.onTheProjectViewPage.checkSprintName(PLAN.NAME);
+    then.onTheProjectViewPage.checkStoriesInOrder(PLAN.STORIES, PLAN.NAME);
+    then.onTheProjectViewPage.checkTableRowCount(TABLES.STORIES, PLAN.STORIES_AFTER);
+    then.onTheProjectViewPage.checkActivityCount(PLAN.ACTIVITY_KIND, 1);
+    then.onTheProjectViewPage.checkTableRowCount(TABLES.ACTIVITIES, PLAN.ACTIVITIES_AFTER);
+    then.onTheProjectViewPage.checkNoActionDialogs(ACTION_DIALOG.RETIRED);
     then.onTheProjectViewPage.checkPageKept();
-
-    when.onTheProjectViewPage.selectTableRow(TABLES.STORIES, PLANNING.ADDED_STORY_REF);
-
-    then.onTheProjectViewPage.checkChainHeader(
-      PLANNING.ADDED_STORY_CHAIN,
-      CHAIN.HEADER_LABELS,
-    );
   },
 );
 
-/** Completing the current sprint makes the earlier Active one current again; the header and notice must re-read or they still name a closed sprint. */
+/** Positions follow the rows' order at Save, so a row dragged to the top is stored first; the drop handler and the save carry it. */
 opaTest(
-  "completes the current sprint and hands the header back to the earlier one",
+  "stores a planned sprint's stories in the order the rows were dragged to",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
-    when.onTheProjectViewPage.openActionDialog(
-      ACTION_DIALOG.COMPLETE_BUTTON_ID,
-      ACTION_DIALOG.COMPLETE,
-    );
-    when.onTheProjectViewPage.writeParameter(
-      COMPLETION.FIELDS[0],
-      COMPLETION.MERGE_COMMIT,
-    );
-    when.onTheProjectViewPage.writeParameter(COMPLETION.FIELDS[1], COMPLETION.TAG);
-    when.onTheProjectViewPage.confirmActionDialog(ACTION_DIALOG.COMPLETE);
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
+    when.onTheProjectViewPage.addStoryRow();
+    when.onTheProjectViewPage.addStoryRow();
+    REORDER.ROWS.forEach((row, index) => {
+      when.onTheProjectViewPage.writeStoryRow(index, row);
+    });
+    when.onTheProjectViewPage.moveStoryRow(REORDER.FROM_ROW, REORDER.TO_ROW);
+    when.onTheProjectViewPage.submitPlanning();
     when.onTheProjectViewPage.closeMessageDialog();
 
-    then.onTheProjectViewPage.checkSprintName(PLANNING.PRIOR_SPRINT);
-    then.onTheProjectViewPage.checkPriorSprintNotice(
-      [PLANNING.PRIOR_SPRINT],
-      [PLANNING.PLANNED_SPRINT],
-    );
+    then.onTheProjectViewPage.checkSprintName(REORDER.NAME);
+    then.onTheProjectViewPage.checkStoriesStored(REORDER.NAME, REORDER.STORED);
+  },
+);
+
+/** The header shows the latest Active sprint, so completing it must hand the header back to the one before, closed on a toast and no box. */
+opaTest(
+  "completes the later sprints and hands the header back to the earlier one",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    for (const step of COMPLETE.HAND_BACK) {
+      when.onTheProjectViewPage.openCompletionDialog();
+      when.onTheProjectViewPage.writeCompletion(step.mergeCommit, step.tag);
+      when.onTheProjectViewPage.confirmCompletion();
+
+      then.onTheProjectViewPage.checkCompletionOpen(false);
+      then.onTheProjectViewPage.checkSprintName(step.current);
+      then.onTheProjectViewPage.checkNoMessageBox();
+    }
+  },
+);
+
+/** Completing over open work closes on a toast, and its warning is dropped from the messages so no later save shows it again. */
+opaTest(
+  "completes the sprint with open work and never shows its warning again",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning([SEED_SPRINT.OPEN_STORY]);
+
+    when.onTheProjectViewPage.writeCompletion(COMPLETE.MERGE_COMMIT, COMPLETE.TAG);
+    when.onTheProjectViewPage.confirmCompletion();
+
+    then.onTheProjectViewPage.checkCompletionOpen(false);
+    then.onTheProjectViewPage.checkToast(COMPLETE.TOAST);
+    then.onTheProjectViewPage.checkNoMessageBox();
+    then.onTheProjectViewPage.checkSprintName(COMPLETE.NO_SPRINT_NAME);
+    then.onTheProjectViewPage.checkMessageNotKept(COMPLETE.INCOMPLETE_WORK);
     then.onTheProjectViewPage.checkPageKept();
+
+    when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
+
+    then.onTheProjectViewPage.checkPlanningDialog(
+      PLAN.MODE,
+      COMPLETE.NO_SPRINT_NAME,
+      COMPLETE.NO_SPRINT_BRANCH,
+    );
+
+    when.onTheProjectViewPage.writeSprint(COMPLETE.NEXT_NAME, COMPLETE.NEXT_BRANCH);
+    when.onTheProjectViewPage.writeStoryRow(0, COMPLETE.NEXT_ROW);
+    when.onTheProjectViewPage.submitPlanning();
+
+    then.onTheProjectViewPage.checkPlanningOpen(false);
+    then.onTheProjectViewPage.checkToast(COMPLETE.NEXT_TOAST);
+    then.onTheProjectViewPage.checkNoMessageBox();
+    then.onTheProjectViewPage.checkMessageNotKept(COMPLETE.INCOMPLETE_WORK);
+    then.onTheProjectViewPage.checkSprintName(COMPLETE.NEXT_NAME);
 
     then.iTeardownMyUIComponent();
   },

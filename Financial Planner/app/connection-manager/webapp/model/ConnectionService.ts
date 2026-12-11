@@ -3,7 +3,7 @@ import type Context from "sap/ui/model/odata/v4/Context";
 import { ODATA_OPERATION } from "com/financialplanner/connectionmanager/model/constants";
 
 /**
- * ConnectionService — owns every OData V4 call for the Connection Manager app.
+ * Owns every OData V4 call for the Connection Manager app.
  */
 export default class ConnectionService {
   private readonly _model: ODataModel;

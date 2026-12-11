@@ -1,5 +1,7 @@
 /// <reference types="qunit" />
-import { DISPLAY_CODE } from "../data/constants";
+import formatter from "com/lifeos/projecttracker/projectview/model/formatter";
+
+import { DISPLAY_CODE, GATE_FAILURES } from "../data/constants";
 import { buildFormatterHost } from "../support/projectViewFakes";
 
 QUnit.module("formatter", () => {
@@ -31,6 +33,23 @@ QUnit.module("formatter", () => {
         host.formatTierText(DISPLAY_CODE.TIER_UNKNOWN),
         "tierOptionalOnly",
       );
+    });
+  });
+
+  QUnit.module("gate", () => {
+    /** Reading zero failures as a failure would paint every clean gate red. */
+    QUnit.test("colours a gate with no failed test Success", assert => {
+      assert.strictEqual(formatter.toGateStatus(GATE_FAILURES.NONE), "Success");
+    });
+
+    /** A single failed test is a broken gate; showing it green hides the break. */
+    QUnit.test("colours a gate with a failed test Error", assert => {
+      assert.strictEqual(formatter.toGateStatus(GATE_FAILURES.ONE), "Error");
+    });
+
+    /** A count the read has not delivered yet is no failure, so it must not flash red. */
+    QUnit.test("colours a gate whose count is missing Success", assert => {
+      assert.strictEqual(formatter.toGateStatus(null), "Success");
     });
   });
 });

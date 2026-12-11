@@ -3,7 +3,7 @@ import type { MetadataOptions } from "sap/ui/core/Element";
 import type RenderManager from "sap/ui/core/RenderManager";
 
 /**
- * ApexChartCard — custom control wrapping the ApexCharts library.
+ * Custom control wrapping the ApexCharts library.
  * Fallback chart control for chart types not supported by VizFrame.
  * Used for specialized visualizations on dashboards.
  *

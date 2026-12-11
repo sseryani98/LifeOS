@@ -1,7 +1,7 @@
-import { REFERENCE } from "../shared/constants.js";
 import { MessagingUtility } from "../shared/messagingUtility.js";
 
 import { DISPLAY_TEXT } from "./constants.js";
+import { DisplayValues } from "./displayValues.js";
 import { RegisterCellDataService } from "./registerCellDataService.js";
 import type {
   DecisionCellRow,
@@ -95,7 +95,10 @@ export class RegisterCellService {
    */
   private _formatScope(link: RegisterLinkRow): string {
     if (link.storyId) {
-      return `${link.workspaceSlug}${REFERENCE.STORY_SEPARATOR}${link.storyId}`;
+      return DisplayValues.toStoryReference({
+        workspaceSlug: link.workspaceSlug,
+        storyId: link.storyId,
+      });
     }
     return link.initiativeName ?? link.workspaceSlug;
   }

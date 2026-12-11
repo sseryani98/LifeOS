@@ -4,7 +4,7 @@ import I18n from "com/lifeos/shared/I18n";
 import type { I18nModelSource, MessagingHost } from "com/lifeos/shared/types";
 
 /**
- * Messaging — the Life OS user-messaging helper. Takes its host as-is: a
+ * The Life OS user-messaging helper. Takes its host as-is: a
  * Controller resolves i18n through its view, an FE ExtensionAPI directly.
  */
 export default class Messaging {
@@ -20,9 +20,10 @@ export default class Messaging {
   /**
    * Shows a transient toast for the given i18n key.
    * @param key the i18n message key
+   * @param args values for the text's placeholders, such as what was saved
    */
-  public showToast(key: string): void {
-    MessageToast.show(this._resolveText(key));
+  public showToast(key: string, args?: string[]): void {
+    MessageToast.show(this._resolveText(key, args));
   }
 
   /**

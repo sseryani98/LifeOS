@@ -52,6 +52,37 @@ const VALUE_END_TOKENS = new Set<typescript.SyntaxKind>([
 ]);
 
 /**
+ * Keywords that may sit between a JSDoc block and the name it documents. A
+ * summary opening on that name restates the signature instead of saying why.
+ */
+const DECLARATION_PREFIXES = new Set<typescript.SyntaxKind>([
+  typescript.SyntaxKind.ExportKeyword,
+  typescript.SyntaxKind.DefaultKeyword,
+  typescript.SyntaxKind.DeclareKeyword,
+  typescript.SyntaxKind.AbstractKeyword,
+  typescript.SyntaxKind.ClassKeyword,
+  typescript.SyntaxKind.InterfaceKeyword,
+  typescript.SyntaxKind.TypeKeyword,
+  typescript.SyntaxKind.EnumKeyword,
+  typescript.SyntaxKind.ConstKeyword,
+  typescript.SyntaxKind.LetKeyword,
+  typescript.SyntaxKind.VarKeyword,
+  typescript.SyntaxKind.FunctionKeyword,
+  typescript.SyntaxKind.AsyncKeyword,
+  typescript.SyntaxKind.PublicKeyword,
+  typescript.SyntaxKind.PrivateKeyword,
+  typescript.SyntaxKind.ProtectedKeyword,
+  typescript.SyntaxKind.StaticKeyword,
+  typescript.SyntaxKind.ReadonlyKeyword,
+  typescript.SyntaxKind.GetKeyword,
+  typescript.SyntaxKind.SetKeyword,
+  typescript.SyntaxKind.OverrideKeyword,
+]);
+
+/** The first word of a JSDoc description, backticks and quotes stripped. */
+const FIRST_WORD_PATTERN = /^\/\*\*[\s*]*[`'"]?([A-Za-z_$][\w$]*)/;
+
+/**
  * Maximum prose lines per comment block. Only the description counts — tag
  * lines (@param, @returns) and everything after the first tag are exempt, as
  * are blank lines and delimiters. An inline comment sits in the code path, so
@@ -63,6 +94,7 @@ type CommentKind = keyof typeof MAX_PROSE_LINES;
 
 interface CommentBlock {
   hasDivider: boolean;
+  namesItself?: string;
   startLine: number;
   proseLines: number;
   kind: CommentKind;
@@ -160,6 +192,7 @@ function extractComments(text: string): CommentBlock[] {
   const templateDepths: number[] = [];
   let braceDepth = 0;
   let previousToken: typescript.SyntaxKind = typescript.SyntaxKind.Unknown;
+  let pendingJsdoc: { block: CommentBlock; firstWord: string } | null = null;
   let token = scanner.scan();
   while (token !== typescript.SyntaxKind.EndOfFileToken) {
     const tokenText = scanner.getTokenText();
@@ -181,18 +214,29 @@ function extractComments(text: string): CommentBlock[] {
     } else if (token === typescript.SyntaxKind.MultiLineCommentTrivia) {
       flushRun();
       const body = tokenText.replace(/^\/\*\*?|\*\/$/g, "").replace(/^\s*\*(?=\s|$)/gm, "");
-      blocks.push({
+      const block: CommentBlock = {
         hasDivider: DIVIDER_PATTERN.test(body),
         startLine,
         proseLines: countBlockProse(tokenText),
         kind: tokenText.startsWith("/**") ? "jsdoc" : "inline",
-      });
+      };
+      blocks.push(block);
+      const firstWord = block.kind === "jsdoc" ? FIRST_WORD_PATTERN.exec(tokenText)?.[1] : undefined;
+      pendingJsdoc = firstWord ? { block, firstWord } : null;
     } else if (
       token !== typescript.SyntaxKind.WhitespaceTrivia &&
       token !== typescript.SyntaxKind.NewLineTrivia
     ) {
       flushRun();
       previousToken = token;
+      if (pendingJsdoc && !DECLARATION_PREFIXES.has(token)) {
+        // An all-caps constant group (HTTP, CSV) names a real noun the prose needs.
+        const isConstantGroup = tokenText === tokenText.toUpperCase();
+        if (token === typescript.SyntaxKind.Identifier && tokenText === pendingJsdoc.firstWord && !isConstantGroup) {
+          pendingJsdoc.block.namesItself = tokenText;
+        }
+        pendingJsdoc = null;
+      }
     }
     token = scanner.scan();
     // A bare scanner has no parser context: without these rescans, text after a
@@ -236,6 +280,9 @@ function main(): void {
           message: `${block.proseLines} prose lines (${block.kind} cap ${MAX_PROSE_LINES[block.kind]})`,
         });
       }
+      if (block.namesItself) {
+        violations.push({ ...location, message: `JSDoc opens with its own name "${block.namesItself}", start with what it does` });
+      }
       if (block.hasDivider) violations.push({ ...location, message: "divider comment, delete it" });
     }
   }
@@ -247,7 +294,8 @@ function main(): void {
     violations.map(violation => `${violation.filePath}:${violation.line}  :  ${violation.message}`),
     `\nFound ${violations.length} comment violation(s). Trim over-long blocks to the ` +
       `cap and state why, not what; @param/@returns lines are exempt. Delete divider ` +
-      `comments: order the code instead of labelling sections.`,
+      `comments: order the code instead of labelling sections. A JSDoc never opens ` +
+      `with the name it documents.`,
   );
 }
 

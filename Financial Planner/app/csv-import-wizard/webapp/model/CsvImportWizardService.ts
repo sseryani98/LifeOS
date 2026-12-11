@@ -11,7 +11,7 @@ import type {
 import { ODATA_PATH } from "com/financialplanner/csvimportwizard/model/constants";
 
 /**
- * CsvImportWizardService — owns every OData V4 call for the CSV Import Wizard:
+ * Owns every OData V4 call for the CSV Import Wizard:
  * parsing uploaded files, loading matched transactions for the duplicate view,
  * on-the-fly reference creation, and persisting the reviewed batch.
  */

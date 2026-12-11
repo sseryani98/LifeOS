@@ -6,7 +6,7 @@ import type UIComponent from "sap/ui/core/UIComponent";
 import type Router from "sap/ui/core/routing/Router";
 
 /**
- * BasePageController — shared base for Flexible Programming Model page
+ * Shared base for Flexible Programming Model page
  * controllers. Mirrors BaseController's routing and i18n helpers for
  * controllers that must extend the Fiori Elements PageController rather than
  * the freestyle sap/ui/core/mvc/Controller. Model helpers come from
