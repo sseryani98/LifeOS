@@ -45,6 +45,24 @@ Measured 2026-12-09 on PT `app/project-view/` (macros-only FPM page, UI5 1.136.1
   `…::Field-edit-inner-inner` DOM `.value`. **A `SideEffects` whose sources share a field group fires only when focus
   leaves the group**: Tab from % into the amount (same group) re-read nothing; OPA `EnterText({pressEnterKey: true})`
   did fire it. Proven red by renaming the `$metadata` term `Common.SideEffects` → `Common.SideEffectsOff`.
+- **Probe the page's FE runtime contract in the browser before trusting its unit fakes** (FP csv-import-wizard
+  FRM-003, 2026-12-11; unit suite green, page dead): macros Table `selectionMode="Single"` renders **None** when no
+  table action needs a selection (`ForceSingle` keeps it); its `selectionChange` parameter is **`selectedContext`**
+  (array), not `selectedContexts`; in an FPM controller's `onInit` both `view.getModel()` and
+  `getOwnerComponent().getModel()` are undefined (`getAppComponent().getModel()` works). Read
+  `inner.getMode()`, `attachEvent("selectionChange", e => Object.keys(e.getParameters()))` and the service's
+  `_model` on the live page first; each was a 60 s OPA timeout otherwise. TableAPI
+  `setPresentationVariant` dropping any entry rejects "Not Found" in the FP shell (an unchanged round trip works).
+- **A narrow OPA frame hides macros-table cells:** the Test Starter iframe was 1276 px; the New table put 6 of 10
+  columns in `hiddenInPopin` (no DOM, so OPA never matches them, with or without `viewName`) and Show Details sat in
+  the toolbar overflow. Start with `iStartMyAppInAFrame({ source, autoWait, timeout, width: 2400, height: 1200 })`
+  (a `data/` constant — weight ≥5). An editor in a row: no `viewName`, `Ancestor(row)` + binding-path matcher.
+- **Log `$batch` PATCH bodies and responses in the scratch runner** (`page.on("request")` / `"response"`): FP FRM-003's
+  row edits went out as `PATCH ImportSessions(..)/newRows(..)` and the server refused them 409, while the CAP tier's
+  `PATCH ImportStagingRows(..)` passes — the error dialog then blocked every later test as "table did not render".
+- **After an inline row action, assert the row itself, not only the counts:** FRM-003's `clear` side effects
+  (`in/session`, `in/session/newRows`) re-read the session's counts but left the cleared row editable until a reload
+  (server had `isCleared` true) — a counts-only check would have passed.
 - **Naming-convention verbs for page objects:** `keep`, `press`, `pick` fail; `save`, `select`, `open`, `confirm`,
   `cancel`, `write`, `check`, `close` pass. `iStartMyUIComponent({componentConfig, hash, timeout})` is weight ≥5 for
   `lint:test-data` — build it in `support/` (`journeyStart.ts`).

@@ -60,3 +60,4 @@
 
 - No DB needed: the linters root at `process.cwd()`, so build throwaway trees under scratchpad and run `cd <tree> && node_modules/.bin/tsx "<abs>/lintX.ts"`. Hooks: pipe JSON to stdin. Installer: pass a scratch settings path.
 - This bash tool collapses `\` even in quoted heredocs/printf: write JSON containing backslashes (Windows-path probes) from a `.cjs` using `String.fromCharCode(92)`, else you get a false "invalid JSON" / silent-hook result.
+- [CSV import driving](modules/financial-planner/csv_import_driving.md) — FRM-003 wizard: OData FUTs via fetch, SQL card seed, UTC createdat, 2560px viewport, stable ids, failing-save trigger

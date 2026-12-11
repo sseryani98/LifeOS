@@ -61,5 +61,12 @@ Measured 2026-11-04 on FP `connection-manager/webapp/test/integration/` (first O
 - **Macros-only FE pages — reading what FE builds** (PT project-view 2026-12-09, UI5 1.136.16): see
   [fe_macros_journey.md](fe_macros_journey.md) — macro → mdc table → `_content` rows, action-dialog ids, value lists,
   mandatory block, row counts past the growing threshold.
+- **`searchOpenDialogs: true` searches open dialogs only** — a page button behind it times out ("cannot be pressed");
+  keep `runPageButton`/`runDialogButton` apart. An invisible control inside an open dialog is not found even with
+  `visible: false`: read it off the found dialog (`findAggregatedObjects`). An object-literal `success:`/`matchers:`
+  arrow trips `naming-convention` — wrap a lone matcher in `[...]`, attach `success` in a helper.
+- **Debug a red journey inside its frame** (FP 2026-12-11): the scratch runner polls `#qunit-tests > li` every 3 s,
+  prints each finished test, stops on the first fail (`FAILFAST`), then `page.frames().find(f => f.url().includes(
+  "index.html")).evaluate(script)` dumps open dialogs, popin state, bindings. Found an error dialog blocking the page.
 - **Port 4104 is shared by parallel authors:** a concurrent `test:ui5` hits EADDRINUSE and the runner reuses the
   other run's server, so another tree's in-progress spec can red your run. Read the per-suite table, not the exit code.
