@@ -84,7 +84,9 @@ contract list, not from the coverage table.
   re-creates this pattern every TDD-red story, so expect it on every post-build review. **SPEC-05 (2026-11-08):**
   `healthEngineModule.ts` + `workspaceHeaderValidatorModule.ts`. The red-phase surface can also leave a
   test-only public method in srv (`HealthEngine.evaluate`, a copy of the `evaluateWithSummary` prod calls). Grep each
-  loader's `*Surface` method names for production callers.
+  loader's `*Surface` method names for production callers. **UI5-CARVEOUTS (2026-12-10):** cast variant, no require —
+  `sprintPlanningValidatorModule.ts` `validateSprintStoriesOf` calls through `as unknown as {…}` while its sibling spec
+  calls `validateAddStoryTarget` directly; grep `as unknown as {` in `test/unit/*/support/*Module.ts`.
 - **Fragment-only consumers (SPEC-05, 2026-11-08):** `ProjectViewHeaderWrites.qunit.ts` stubs
   `DialogManager.prototype.openWithModel`, so no test renders `NarrativeEntryDialog`/`CompleteInitiativeDialog` — press
   names, `form>/…` paths, `HEADER_FORM.DIALOG_IDS` vs fragment ids and the strip bound to the
@@ -165,3 +167,16 @@ sort against the entity's read handler before accepting it.
   virtual name in `srv/tracker/entities.cds` against test/ AND the journey (2026-12-09).
   Also expect story-close Jest specs that pin markdown prose (`test/script/tests/bannedControlsChain.test.ts`) and
   `require(join(...))` "file stays deleted" probes (`verbRegisterParity.ts registerComparatorsLeft`).
+
+- **Custom-dialog refusal highlighting is a two-sided contract** (UI5-DIALOGS, 2026-12-10, all closed): srv
+  `req.error({target})` → `CustomDialogFlow._readRefusal` → fragment `valueState` bound to `form>/refusalTarget`.
+  Pinning each side is not enough: grep the journey for `efus` to find one that drives a *server* refusal (QUnit
+  `buildServerRefusal` hand-builds the V4 shape), and grep `buildServerRefusal` per dialog spec, not per mapper.
+  A single-string `refusalTarget` vs a multi-detail V4 error drops all but one field — check any single-slot refusal
+  model against the server's `detailTargets`. Also check each fake's failure knob (`requestSideEffects`) before
+  trusting a "write stands, re-read failed" branch. Read PLAN.md §7 OPEN items before raising a refresh-list gap.
+
+- **UI5-CARVEOUTS (2026-12-10): read `git diff test/` for deleted `it(` blocks, not only added ones.** Retiring the
+  `gateCriticality` virtual deleted headerCriticality's three gate-colour tests; the logic moved to an XML expression
+  (`gateFailed > 0`) the journey drives only failing, so the clean-run `0 → Success` branch is pinned by nothing.
+  Data aliases (`PLAN_WITH_LIVE_STORY_ID = STORIES_WITH_TRAILING_DUPLICATE`) also hide byte-identical sibling specs.

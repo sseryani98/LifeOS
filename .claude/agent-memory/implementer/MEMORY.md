@@ -11,6 +11,7 @@
 - Several missing `@mandatory` action params answer top-level `MULTIPLE_ERRORS` (details each `ASSERT_MANDATORY`); only one missing answers `ASSERT_MANDATORY` (`@sap/cds/lib/req/request.js:107`). A test sending `{}` and reading `error.code` cannot pass — dispute it (UI5-MACROS `sprintPlanning.test.ts`).
 - Detect a client `$orderby` in a `before READ`: CAP's `sorting.js` runs first and adds the key tie-break with `implicit: true`; any entry without it is the reader's sort (PT `projectViewService._classifySectionRead`). To cap by one rule but order by the reader's: rank a copy, then `rows.filter(r => top.includes(r))` — the store already sorted the whole (page-detached) set (PT recently completed).
 - A `where`-filtered projection over a code list (PT `NarrativeKinds`) steals the redirection of every association to that list; mark it `@cds.redirection.target: false`. An `Association to many X on X.fk = $self.ID` in a projection's select list compiles, and `Milestones` stayed insertable with joined path columns (`initiative.workspace.slug || …`).
+- A lock test (`Promise.all` of two writes) cannot fail under the SQLite profile (pool of 1, serial tx). Make it falsifiable: a `cds.db.before("READ")` recorder captures `req.query.SELECT.forUpdate` and read order (PT `test/integration/tracker/support/workspaceLock.ts`).
 - Probe a running server without Postgres: `PORT=4199 CDS_ENV=journey CDS_TYPESCRIPT=true node --import tsx ../node_modules/@sap/cds/bin/serve.js` from the module; `cds.test()` in a plain node script never starts ("server was not started").
 
 ## Lint and coverage traps
@@ -48,16 +49,29 @@
 - A code shown through FE renders raw (`inProgress`) unless `@Common.Text` points at text. Over a virtual code no association can join, so fill a text virtual sibling from the code list (PT `Milestones.statusText`); a view column takes `assoc : Association to pt.X on assoc.code = $self.col` in the projection.
 - `getEditFlow().invokeAction(name, {contexts})` without `label` titles FE's parameter dialog "Action Parameter". Field labels come from `annotate svc.E with actions { a @Common.Label: '…' (p @Common.Label: '…') }`. Restart the server to see annotation edits.
 - Detaching a container from an inherited context: `setBindingContext(null)` first, then `unbindElement()`. An own `null` context blocks propagation; the reverse order briefly inherits the page row.
+- Two dialog fragments loaded into one view share its ID prefix: the same `id` in both makes the second `loadFragment` reject (duplicate ID), and a `void` open swallows it, so that dialog never opens. `lint:control-ids` misses it; `grep -ho 'id="[^"]*"' view/*.xml | sort | uniq -d` (PT refusal strips).
+- A refused OData V4 action whose Validator raised several `req.error`s rejects with "Multiple errors occurred" and no target; the field-naming text and `target` sit in `error.error.details[]` (PT `SprintPlanningForm.readRefusal`).
+- A formatter on a `macros:*` attribute resolves through a `core:require` on its parent `sap.m` container (PT `idGateVBox` → `formatter.toGateStatus` on `macros:KPITag status`, journey-verified 1.136.16).
+- Mutation proofs over the UI5 leg: one `test:ui5` run can carry several mutations if each breaks a different test; back up, mutate by script, restore and `filecmp` byte-identical. A failing journey cascades every later one (dialog left open), so read only the first failure.
+- `JSONModel.setData(x, true)` deep-merges: resetting a nested map with `{}` keeps the old keys, and a shallow `{...CONST.DEFAULTS}` with a nested object lets the merge mutate the constant. Reset by naming every key fresh (PT `CustomDialogFlow._buildNoRefusal`).
 - `sap.fe.macros.Table` has no `noDataText` and no `threshold` (1.136 has `scrollThreshold`); an unknown attribute is silently ignored, so grep `sap/fe/macros/table/TableAPI-dbg.js` on the CDN first. `personalization="false"` + `variantManagement="None"` removes the sort/settings toolbar.
+
+## Repair-mode triage
+
+- Before touching code, compare the failure's `actual` to the BR. FP FRM-010: the journey's actual column order matched BR-43, but the frozen `test/data/constants.ts` `CONNECTIONS_COLUMNS` still pinned the pre-rework order → dispute, no code change.
+- An OPA journey red after a story retires a surface: check `git status` on `webapp/test/integration/` + `test/data/page/`. Unmodified since the last commit = stale journey (ui5-test-author's, D-264) → dispute. One failed OPA test leaves its dialog open, so every later test fails too (PT UI5-DIALOGS: 1 cause, 7/18 red). A failure before `iTeardownMyAppFrame` also keeps the old frame (later "1440px" checks measure 1276px) and its draft (no Edit button) — FP FRM-001: 4 retired + 2 cascade. List failures by name from `report-ui5/job.js` (`report.failed`).
+- A lane-B (`C:/Projects/lifeos-fp`) gate report can carry Jest failures with `npm error path C:\Projects\Life OS\Project Tracker`: that is the other lane's tree, not your story.
 
 ## Shell traps
 
 - Module files mix CRLF and LF (`file *.ts`); a Node string-replace edit script silently no-ops on CRLF files. Use the Edit tool for multi-line edits.
-- `python3 - <<'EOF'` edit scripts work (2026-12-09), but a `"\\n"` in the payload still lands as a real newline in the TS source; fix such literals with the Edit tool after.
+- `python3 - <<'EOF'` edit scripts work (2026-12-09), but a `"\\n"` in the payload still lands as a real newline in the TS source; fix such literals with the Edit tool after. Text-mode `open(p,'w')` also rewrites an LF file as CRLF (whole-file diff, prettier fails); pass `newline=''` or `sed -i 's/\r$//'` after.
 - `python`/`python3` both run here (rechecked 2026-12-10; the Store-stub hang is gone). A `cat > file` with no heredoc body waits on stdin; write files with the Write tool, and multi-line JS edits as a script file rather than `node -e` with nested quotes.
+- `psql`/`createdb` without `-w` hang on a password prompt (2-min Bash timeout); pass `-w` + `timeout 20`. The ambient `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD` works as `PGPASSWORD`; the lane-B worktree has no `.env`. Check `pg_database` before a TECH_STACK §8 dropdb — `financial_planner` may not exist.
 - Stop a background probe server by port: `powershell -NoProfile -Command '…Get-NetTCPConnection -LocalPort 4199 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }'`. Use single quotes, or bash expands `$_`.
 - The Bash tool rejects long quoted heredocs (`unexpected EOF while looking for matching`) and `node -e` turns an escaped backslash-n into a real newline inside the edited source; write the edit script and its payload with the Write tool, then `node script.mjs`.
 
 ## Project Tracker
 
+- No Jest row gates a utility class (`srv/modules/tracker/displayValues.ts`): the standard's Utilities 100/100 is unenforced. Prove it with `npx jest <spec> --coverage --collectCoverageFrom=<file>`.
 - Jest's `./srv/modules/**/*Service.ts` threshold glob also matches `*DataService.ts` (90/85 branches): one `if` guard in a DataService fails the gate. Keep DataServices branch-free (jest.config.ts).

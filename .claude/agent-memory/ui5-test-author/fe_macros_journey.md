@@ -8,6 +8,11 @@ metadata:
 Measured 2026-12-09 on PT `app/project-view/` (macros-only FPM page, UI5 1.136.16 CDN). Page object:
 `webapp/test/integration/pages/ProjectView.ts`.
 
+- **Presentation variant API (macros Table, 1.136.16 source):** a custom column's `Content` entry is
+  `{ Value: "CustomColumn::<key>" }`; `setPresentationVariant` shows the listed entries *at their index* and hides the
+  rest, and a `GroupBy`/`SortOrder` missing from the new variant's properties is ungrouped/unsorted
+  (`table/adapter/TablePVToState.js`). Edit the fetched variant, never a fresh one. Fake it with a real
+  `sap/fe/navigation/PresentationVariant` (FP `csv-import-wizard/.../support/macroTableFakes.ts`).
 - **Table:** `id: "<macroId>", viewName` finds the `sap.fe.macros.table.TableAPI`; `getAggregation("content")` is the
   `sap.ui.mdc.Table`; its `getAggregation("_content")` is the inner `sap.m.Table`. Read rows from `_content.getItems()`
   — `findAggregatedObjects` on the mdc table also returns the **unbound row template** (`__status3[|None|]`).
@@ -33,6 +38,13 @@ Measured 2026-12-09 on PT `app/project-view/` (macros-only FPM page, UI5 1.136.1
   `@Common.Label`, when invoked from a Button through `invokeAction`.
 - **"No reload" proof:** capture the view's binding context before the writes; after each write the same Context
   instance is still bound while the values changed.
+- **Object-page FieldGroup field** (FP transactions FRM-001, 2026-12-10): FormElement id ends
+  `FieldGroup::<Q>::FormElement::DataField::<prop>`; `getFields()[0]` is the `sap.fe.macros.Field`, its DOM text the
+  display ("20.00 %" for `Decimal(5,2)` + `@Measures.Unit`). In Edit a plain Decimal is an FE `sap.m.Input` (`…::Field-edit`,
+  value binding path = prop, `IsActiveEntity === false`); a currency amount is an mdc Field, read its
+  `…::Field-edit-inner-inner` DOM `.value`. **A `SideEffects` whose sources share a field group fires only when focus
+  leaves the group**: Tab from % into the amount (same group) re-read nothing; OPA `EnterText({pressEnterKey: true})`
+  did fire it. Proven red by renaming the `$metadata` term `Common.SideEffects` → `Common.SideEffectsOff`.
 - **Naming-convention verbs for page objects:** `keep`, `press`, `pick` fail; `save`, `select`, `open`, `confirm`,
   `cancel`, `write`, `check`, `close` pass. `iStartMyUIComponent({componentConfig, hash, timeout})` is weight ≥5 for
   `lint:test-data` — build it in `support/` (`journeyStart.ts`).

@@ -23,6 +23,8 @@
 
 - [Driving the verb server](modules/project-tracker/verb_server_driving.md) — SPEC-13 page-action/FE-dialog driving, boot via `node --import tsx mcp/server.ts`, seeding recipes, envelope shapes, zod refusals, timestamp precision, library-edit probes
 
+- [Dialogs / journey-profile driving](modules/project-tracker/dialogs_journey_driving.md) — SPEC-15 custom dialogs: own Playwright, id selectors, tri-state via model, mouse drag, restart per FUT, no `python -`
+
 ## Financial Planner
 
 - Auth: password is in `Financial Planner/.env` (CDS_REQUIRES_DB_CREDENTIALS_PASSWORD, postgres role) but the SHELL already exports Project Tracker's value - run `set -a; . ./.env; set +a` first or auth fails.

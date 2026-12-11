@@ -19,4 +19,6 @@ Checks that found real defects when mapping SPEC-nn rules to tests:
 Added 2026-11-04 (transaction / recurring-split run):
 
 - **Pre-filled dialogs: tests cover the untouched confirm, not the edited one.** `SplitTerms.resolveShares` decides "user overrode the suggestion" vs "untouched" by comparing to the stored suggestion; the QUnit suite only confirmed untouched suggestions. Look for the edited-field branch on any suggestion/seed flow.
+- **"Field stays editable" proven by `$metadata` absence of `Core.Computed` is vacuous** against an entity-level `@readonly`/UpdateRestrictions (FRM-010 `adminService.test.ts` "leaves the Active toggle client-editable", 2026-12-10). Ask for a PATCH + readback instead. Closed in re-review 2 by pairing it with a compiled-CSDL `UpdateRestrictions`/`InsertRestrictions` check (`readAdminEntitySetCapabilities`) — together they catch element and entity locks, so do not re-raise.
+- **An OData action with only its 400 path tested hides a mis-read `req.data` key**: every call 400s and the test still passes (claimSetupToken, 2026-12-10). Look for the happy path at the HTTP surface.
 - **`db/data/` holds no Transaction or TransactionSplit CSVs** (checked 2026-11-04), and journeys seed only from `db/data`. A FRM-001 split/suggestion journey therefore needs a `db/` seed change first: `needsSourceChange: true`.

@@ -44,6 +44,13 @@ Measured 2026-11-04 on FP `connection-manager/webapp/test/integration/` (first O
 - **Batch every mutant in one Playwright script** (one context per mutant, `[name, glob, from, to, suite]` table, print
   `#qunit-testresult` + failing `li.fail strong`): 10 unit+journey reds in ~2 min on one scratch server; put the
   writing journey's mutant last. Instrumented `.js` keeps `else { cov_x().b[n][1]++; }` — append to it to inject an else.
+- **`MessageBox.warning` reads `getState() === "None"` at 1.136.16** (PT UI5-DIALOGS 2026-12-10, probed): find the box
+  via `sap/m/InstanceManager.getOpenDialogs()` + `getType() === "Message"`, tell Warning by `getTitle()` ("Warning").
+  A `MessageToast` is no control: read `document.querySelectorAll(".sapMMessageToast")` text in a `check`. "Nothing
+  was sent": count `performance.getEntriesByType("resource")` names containing `$batch` before Save, compare after.
+- **A QUnit substring filter drops the component-start test** (`&filter=dialogs` → every dialog test times out at 60 s
+  with no app). Only `!writes`-style negation keeps the start test. Killing `node run.mjs` inside a bash `for` loop
+  leaves the loop running the next mutant — kill the loop's shell, or both runs share one output file.
 - **Writing mutants need one fresh server each; filter the rest** (PT UI5-MACROS 2026-12-09): QUnit `&filter=!writes`
   (negation) runs every read-only mutant on one server. A regex filter `/a|b/` ran all 17 tests here, so run writing
   mutants unfiltered: a bash driver starts `serve.js` on a spare port, waits for "server listening" in its log, runs one

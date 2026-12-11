@@ -14,9 +14,12 @@ Measured 2026-11-06 (SPEC-05 UI5 red, `app/project-view/`).
   value)** — health band, Initiative status, gate tile, defect severity, activity actor. Formatter tests trace to it as
   the app's declared contract; do not invent a colour the table does not name. §12 holds the empty-state rulings
   (e.g. "no status value is invented" for no Active Initiative).
-- **From UI5-MACROS (2026-12-09) writes are FE `invokeAction`, not service methods:** `planSprint`, `saveFocus`,
-  `addNarrativeEntry` bound to `ProjectView`; `addStory`, `complete` on `/Initiatives(<currentInitiativeID>)`. The
-  service only reads (`readWorkspace`, `readStories`, `readSprintBuildTaskId`). `operationFakes.ts` is deleted.
+- **Writes after UI5-DIALOGS (2026-12-10 red):** only `saveFocus`/`addNarrativeEntry` stay FE `invokeAction` on the
+  page row. Plan Sprint, Add Story and Complete are custom dialogs (`planning`/`form` JSON models, DialogManager) and
+  service intent methods (`readPlanningSource`, `submitSprintPlan`, `addStory`, `submitInitiativeCompletion`) that
+  `requestSideEffects` a named list each; `operationFakes.ts` and `planningControllerFakes.ts` (a layer over
+  `buildPageController`) are back. Shared `Messaging.showToast(key)` took no args then — a toast "naming" a value
+  needs the shared helper extended.
 - **The `[journey]` seed's Workspace `currentFocus` is now empty** (emptied 2026-11-06 for the Current Focus journey,
   which saves over it as the run's last test). The in-memory store is shared by every journey in a run and by every run
   on one scratch server: a journey that writes goes last, and a red proof that writes needs a fresh server.
@@ -37,16 +40,24 @@ Measured 2026-11-06 (SPEC-05 UI5 red, `app/project-view/`).
   "Sprint One" gave "Sprint"), two workspace-only Defects (Open Critical, Closed Low — no milestone/initiative link,
   so health stays Healthy) and one Decision. A zero-Task story's
   status is **Done** by D-64 (not a bug). The queue grows past 10 rows after Plan Sprint + Add Story.
+- **The dialog FUTs all say "seed unchanged" but share one store** (SPEC-15, 2026-12-10): FUT-001 needs `W1-S1`
+  Active with open work, FUT-005 completes it and then plans with no Active sprint. Order that works: read-only dialog
+  checks (incl. FUT-005 steps 1-2) → focus/narrative → Add Story → Plan (W1-S2) → reorder (W1-S3) → complete W1-S3
+  and W1-S2 (header = highest-`position` Active Initiative, so it hands back to W1-S1) → FUT-005 steps 3-4. Measured
+  counts then: Stories 4 → 7, Activities 5 → 6. The full journey runs ~75 s green.
 - **The journey seed is the page's own fixture** (`webapp/test/data/journey/*.csv`, loaded only by `[journey]`; no
   Jest test reads it), so a journey needing rows a spec's FUT fixture names (migrated CNV-001, 8 Tasks) adds
   *analogous* rows there instead (2026-12-09: chainless `STORY-3`, a `Subtask.csv` under STORY-2's build seeded
   out of position order). Check first that the add moves no asserted count: Subtasks reach no queue/health/next
   action; a zero-Task Milestone is not an "incomplete story".
+- **Journey flake + mutant cost (2026-12-10):** one `test:ui5` run went 20/22 on "completes the later sprints…"
+  (`idCompleteSprintDialog never read closed`) with no journey change touching it; the rerun and a fresh 4005 run were
+  22/22 — rerun before blaming your edit. A mutant failing a step inside a dialog leaves it open, so every later test
+  times out at 60 s (~10.5 min per run): one fresh server per journey mutant, inner timeout ≥900 s, run in background.
 - **A journey that runs only read-only tests on a reused scratch server:** append
   `&filter=/binds the page|chain/` (QUnit regex filter) to the Test Starter URL — keeps the component-start test,
   skips every writing test, so one server serves many journey mutants without a restart.
-- **Controller harness is `support/pageControllerFakes.ts`** (UI5-MACROS; `chainControllerFakes`/`planningControllerFakes`
-  deleted): `byId` hands out a Proxy that records `bindElement`/`setBindingContext` into a timeline beside the view's
+- **Controller harness is `support/pageControllerFakes.ts`** (UI5-MACROS; `chainControllerFakes` deleted): `byId` hands out a Proxy that records `bindElement`/`setBindingContext` into a timeline beside the view's
   context arrival, so "chain bound before page context" is asserted without pinning control IDs. The `editFlow`
   fake's shared deferred gives "refresh once after landing". `formatter.qunit.ts` was left unlocked on purpose: the
   implementer trims it under the "keep only what no annotation expresses" rule.

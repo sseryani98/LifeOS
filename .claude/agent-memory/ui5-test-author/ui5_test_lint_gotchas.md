@@ -21,6 +21,14 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   restore with `Reflect.deleteProperty`. A real `history.go(-1)` would navigate the test page away.
 - **Mutating source for a red with `perl -pi`:** the sources are CRLF, so a pattern ending in `\n` silently misses.
   Use `\r?\n`, and check `git diff` shows the mutation before the run.
+  **Git Bash `sed -i` rewrites a CRLF file as LF even when nothing matches** (FP `connection-manager/.../data/constants.ts`,
+  2026-12-10; `file` went from "CRLF" to plain ASCII). Edit with Edit or a Python `newline=''` script, then check `file`.
+  **The reverse bites too: Python `open(p,'w')` on Windows writes CRLF** into an LF file (PT `project-view` test
+  `data/constants.ts`, `ProjectView.qunit.ts`, 2026-12-10). Never compare against `git show HEAD:<path>`: under autocrlf
+  blobs are LF and checkouts CRLF (FP worktree `lifeos-fp`). Compare against an untouched sibling's `file -b`, and confirm `git diff --stat` is small.
+  Fix an LF'd file in place: `python -c` reading bytes, `.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')`.
+  **`npx prettier --write <test folder>` rewrites EOL on every untouched file and reformats `*.qunit.html`** (FP
+  `connection-manager/webapp/test`, 2026-12-10: five files of pure churn). Pass only the files you edited.
 - **`lint:frontend-constants` flags any SCREAMING_SNAKE object/array const inside a `*.qunit.ts`**, even a fake. Move
   data to `data/constants.ts`. Name a local fake object in camelCase.
 - **ESLint `app/**/test/**` block** (FP D-334): class-only, `no-magic-numbers`, `jsdoc/require-jsdoc` and
@@ -45,7 +53,7 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   `requestObject`, `execute` and `suggest…` fail it too. **Check a host-fixed source method name against the verb
   regex** (`Standards (Technical + Linting)/eslint.config.mjs`, `methodVerbRegex`) before writing tests to it — D-028's
   `suggestRecurringSplit` failed and was renamed `findRecurringSplitSuggestion` mid-task; the rule is rename, not extend.
-  `complete` is not a listed verb either: a service method wrapping bound action `complete` is `submitInitiativeCompletion`
+  `discard` is not a verb either (FP FRM-003 brief `discardImport` → `deleteImport`). `complete` is not a listed verb either: a service method wrapping bound action `complete` is `submitInitiativeCompletion`
   (PT project-view, 2026-11-06). Name the method in the red, not after the implementer trips on it.
 - **Never `prettier --write` the test tree, not even your own edited files** — the committed specs are not
   guaranteed Prettier-clean, so a write reformats lines you did not author.
@@ -92,9 +100,18 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   `@babel/core` `transformSync` with root `babel-preset-transform-ui5` + `@babel/preset-typescript` gives the same AMD
   the server emits, comments kept, so `// MUTANT_X` markers are text-replace anchors. Match routes with a predicate
   (`url => url.pathname.endsWith("/" + file)`); a `new RegExp` in a heredoc lost its escapes.
+- **Mutant runner args: never split from/to on `=>`** (FP FRM-003, 2026-12-11) — arrow functions in the anchor split
+  wrong, the served module failed to parse, and QUnit never completed (looked like a hang, 120 s). Use
+  `label|file|from|to` lines, a 30 s wait, and log `pageerror` so a load failure is never read as a kill.
+- **A controller rebuilt with its view has no QUnit red** (FP FRM-003 FPM rework): `lint:control-ids` derives ids
+  from the view's text, so a pre-view spec would dictate ids the linter may reject. Red the `model/` classes, delete the
+  obsolete controller spec and its fakes (a locked fake typed on deleted model types breaks `tsc`), report it owed.
 - **The returned `testFiles` are hash-locked against the implementer.** When a story deletes or annotation-replaces
   logic, leave untouched the spec whose survivors are the implementer's call (PT `formatter.qunit.ts`), and put new
   fakes in new support files rather than in one that spec imports. Delete tests of classes the brief names as deleted.
+  **An annotations-plus-deletions story has no QUnit red** (FP FRM-010, 2026-12-10): the red phase is the test-side
+  deletion only (spec, its entry import, its fakes/data), and the orphaned source just reads 0% while the overall
+  row stays green (`formatter.ts` 0%, all files 98.56/96.96) — so report `confirmedFailing: false`, never a red.
 - **Prove a backfill red** by mutating a copy kept in the scratchpad, never `/tmp` (Git Bash `/tmp` ≠ the scratchpad
   path); restore and re-run green before returning.
 - **`lint:tracking-ids` bans decision/defect ids (`D-014`), `§` and SPEC/BR/FUT ids in every `app/**/test` file, JSDoc
@@ -121,9 +138,17 @@ updated the same day when Sprint 2 story 1 landed the `app/**/test/**` ESLint bl
   2026-12-09, F8): the shared counter let an emptied or swapped side-effects list pass. Record `requestSideEffects`'
   argument apart (`sideEffectCalls`), keep the counter for hand refreshes, and deepEqual the paths against a literal
   copy in `data/` — an oracle imported from the source constant moves with the mutant.
-- **Instrumented-file mutant anchors: one line only** (PT 2026-12-09): an anchor spanning a `cov_x().s[n]++;` line
-  matched the curl'd copy but missed in the browser ("pattern not found"); the single-line `this._clearChain(false);`
-  hit. The runner script prints the miss, so a silent green is impossible.
+- **Message-model fakes must report on landing** (PT UI5-DIALOGS, 2026-12-10): add the write's warnings to
+  `sap/ui/core/Messaging` inside the fake `invoke()`'s resolution, not at `resolveInvoke()` — else a service that clears
+  warnings *before* the write passes. A "shown inline" assertion with no pinned model path: collect every string in the
+  dialog model's data and look for the refusal text (`collectTexts`, PT `support/planningControllerFakes.ts`).
+  Whole-suite proof recipe (scratch server without `ui5-test.yaml`, anchors still one line (below); one mutant per page
+  load, ~3 s each): one `run.cjs` that `page.route`-fulfils every Babel-transpiled scratch module (service, controller,
+  new class, formatter) and takes `file:from=>to` mutant args; a bash loop over a `label|spec` file killed 22/22.
+- **page.route mutant anchors: one line only, instrumented or not** (PT 2026-12-09, re-measured 2026-12-10): a
+  multi-line anchor matched the curl'd copy but missed in the browser ("pattern not found") — on a plain scratch
+  server with no `ui5-test.yaml` too (`} catch {\n  this.messaging.showError(...)` in `CustomDialogFlow.js`). Rewrite
+  as one line (`} catch {` → `} catch (e) { throw e;` removes a catch). Have the runner print misses: no silent green.
 - **Multi-line edit scripts: Write a `.py` to the scratchpad, never a Bash heredoc** (2026-11-08): a heredoc'd Python
   with long TS/template-literal text died `unexpected EOF while looking for matching '`, and `"\n"` in one came out
   as a real newline inside a TS string literal (tsc TS1002). Preserve each file's CRLF/LF when replacing.
