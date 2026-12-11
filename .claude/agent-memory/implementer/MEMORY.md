@@ -12,6 +12,8 @@
 - Detect a client `$orderby` in a `before READ`: CAP's `sorting.js` runs first and adds the key tie-break with `implicit: true`; any entry without it is the reader's sort (PT `projectViewService._classifySectionRead`). To cap by one rule but order by the reader's: rank a copy, then `rows.filter(r => top.includes(r))` — the store already sorted the whole (page-detached) set (PT recently completed).
 - A `where`-filtered projection over a code list (PT `NarrativeKinds`) steals the redirection of every association to that list; mark it `@cds.redirection.target: false`. An `Association to many X on X.fk = $self.ID` in a projection's select list compiles, and `Milestones` stayed insertable with joined path columns (`initiative.workspace.slug || …`).
 - A lock test (`Promise.all` of two writes) cannot fail under the SQLite profile (pool of 1, serial tx). Make it falsifiable: a `cds.db.before("READ")` recorder captures `req.query.SELECT.forUpdate` and read order (PT `test/integration/tracker/support/workspaceLock.ts`).
+- `extend projection` rejects a scalar subquery (`(select count(*) …)`); child counts/sums need a `select from X as alias { … }` view in `entities.cds` (`lint:cds-layout` bars views from `calculations.cds`). `@Core.OperationAvailable: in.canX` compiles to `in/canX`.
+- An empty array in a CQL `in` renders `IN ()`, which Postgres rejects while the SQLite Jest tier stays green: guard the length, or update by a `where` on the parent instead of a key list (FP `csvStagingRowDataService.clearValuedRows`).
 - Probe a running server without Postgres: `PORT=4199 CDS_ENV=journey CDS_TYPESCRIPT=true node --import tsx ../node_modules/@sap/cds/bin/serve.js` from the module; `cds.test()` in a plain node script never starts ("server was not started").
 
 ## Lint and coverage traps
@@ -70,6 +72,12 @@
 - `psql`/`createdb` without `-w` hang on a password prompt (2-min Bash timeout); pass `-w` + `timeout 20`. The ambient `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD` works as `PGPASSWORD`; the lane-B worktree has no `.env`. Check `pg_database` before a TECH_STACK §8 dropdb — `financial_planner` may not exist.
 - Stop a background probe server by port: `powershell -NoProfile -Command '…Get-NetTCPConnection -LocalPort 4199 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }'`. Use single quotes, or bash expands `$_`.
 - The Bash tool rejects long quoted heredocs (`unexpected EOF while looking for matching`) and `node -e` turns an escaped backslash-n into a real newline inside the edited source; write the edit script and its payload with the Write tool, then `node script.mjs`.
+
+## Financial Planner
+
+- The integration harness `bindTransactionService` runs `TransactionServiceImpl.prototype.init.call(srv)` on the served service, so a helper method of the impl class is `undefined` there (`this._registerX is not a function`). Keep all wiring inline in `init`.
+- FP `wrapHandler` turns any throw into a 500: a 409/400 refusal is `req.error({code, message, target, status})` then return (`BaseService._raiseRefusal`), never `req.reject` inside the wrapped call.
+- FP `jest.config.ts` has no `collectCoverageFrom`, so loaded `test/**/support/*.ts` count toward the global 80% branches: their untaken `??`/`||` fallbacks sank FRM-003's run to 77.7% while `srv/` alone was 93.1%. Compute both before blaming the source (`coverage/coverage-final.json`, drop the `*Service`/`*Validator` threshold globs).
 
 ## Project Tracker
 
