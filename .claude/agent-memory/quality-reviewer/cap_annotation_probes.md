@@ -42,6 +42,9 @@ Probed 2026-12-08 against the pinned `@sap/cds` 9.8.4 (compiler 6.9.3), with an 
 - **`@assert.range: [0, _]` on a Decimal action param fires** (2026-12-10): `-5` → `ASSERT_RANGE`,
   target = param name; `null`/omitted passes, so it composes with an either/or handler. Fastest
   action-param probe: `const S = await cds.serve('S').from(csn)` (no app arg), then `S.send(ev, data)`.
+- **`@mandatory` on a scalar `UUID` action param rejects omitted, `null`, `''` and `'   '`** with `ASSERT_MANDATORY`
+  before any `on` handler (2026-12-11, un-annotated twin ran all four). So a Validator's `!x?.trim()` on such a
+  param is unreachable from OData — Redundant, and its own message key is dead (FP `startCsvImport` `csv.cardRequired`).
 - **A type's `@assert.range` reaches every use** (2026-12-10): `type Amt : Decimal @assert.range:[0,_]` fires
   `ASSERT_RANGE` on an action param `x: Amt` and on an entity element `amt: Amt` (plain-Decimal control passed).
 - **`@assert.target` fires on draft PATCH and on activation** (2026-12-10): a dangling `v_ID` written into the
