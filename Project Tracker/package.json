@@ -58,7 +58,7 @@
     "@ui5/cli": "^4.0.57",
     "cds-plugin-ui5": "^0.17.4",
     "lifeos-shared": "*",
-    "ui5-tooling-transpile": "^3.11.3"
+    "ui5-tooling-transpile": "3.14.0"
   },
   "cds": {
     "requires": {

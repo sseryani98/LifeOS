@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "ui5-tooling-transpile": "^3.11.3"
+    "ui5-tooling-transpile": "3.14.0"
   },
   "ui5": {
     "dependencies": [
