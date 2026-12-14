@@ -11,6 +11,7 @@
 
 | Date       | Author          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-13 | Claude          | `/refresh-docs`: §3.1 per-object cut counts `SPEC-07` at 19 FUTs, so 62 FUTs with no owner. |
 | 2026-12-10 | Claude          | `/refresh-docs`: `SPEC-14` and `SPEC-15` Status Draft → Approved; §10's `SPEC-04` row annotation "uncommitted" → committed `ee1de25`. |
 | 2026-12-10 | Claude          | **v1.6 — `UI5-DIALOGS` joins `PT-W2`, specified by `SPEC-15` (D-297 … D-300).** It owns no object and ships UI: it restores the Sprint Planning and Complete Initiative custom dialogs and `Workspaces.planSprint`. It runs after `UI5-CARVEOUTS` and before the `PT-W2` boundary checkpoint. 16 stories, `PT-W2` 7, six ship UI. `SPEC-06` FUT-012 is un-retired (Browser; FUT-009 back to OData). The FUT contract is **211** across **436** rules (§2, §3, §8.3, §9): `SPEC-06` 15, `SPEC-15` 8 FUTs (5 Browser, 2 OData, 1 Script) and 21 rules. Object count unchanged. `SPEC-15` is Draft. |
 | 2026-12-10 | Claude          | **v1.5 — `UI5-CARVEOUTS` joins `PT-W2`, specified by `SPEC-14` (D-295, D-296).** It owns no object and ships no UI: it carves dialogs and five custom-column inputs out of the banned-control linter and adds a hook-guarded approvals register. It runs after `UI5-MACROS` and before the `PT-W2` boundary checkpoint. 15 stories, `PT-W2` 6, five ship UI. The FUT contract is **202** across **415** rules (§2, §3, §8.3, §9): `SPEC-14` 13 FUTs, all Script, and 12 rules. Object count unchanged. `SPEC-14` is Draft. |
@@ -94,8 +95,8 @@ plus `UI5-MACROS`, which rebuilds them macros-only (D-282), and `UI5-DIALOGS`, w
 ### 3.1 What a per-object cut would have cost — stated, not implied
 
 Recorded because the option was live and rejected for a measurable reason rather than a preference.
-`SPEC-02` carries three objects and 19 FUTs; `SPEC-03` carries three and 12; `SPEC-07` two and 18;
-`SPEC-08` three and 12. Cutting those four specs into objects produces 22 stories and **60 FUTs with
+`SPEC-02` carries three objects and 19 FUTs; `SPEC-03` carries three and 12; `SPEC-07` two and 19;
+`SPEC-08` three and 12. Cutting those four specs into objects produces 22 stories and **62 FUTs with
 no owner**, because those specs' §7 sections name outcomes that cross their objects. That is not a
 tidy-up; it is a re-run of D-194's classification.
 

@@ -15,6 +15,8 @@
 | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-10 | Claude | Initial creation from the `UI5-CARVEOUTS` workshop record (Sandro's rulings of 2026-12-10). Records **D-295** and **D-296**. Amends BP-001 and TST-001. 12 BRs, 13 FUTs. |
 | 2026-12-10 | Claude | Amended per D-301: matcher `Write\|Edit\|Bash\|PowerShell`; guard inspects PowerShell commands; register name compared case-insensitively. No BR or FUT count change. |
+| 2026-12-13 | Claude | Status amendment: Financial Planner now chains `lint:banned-controls` (FP D-345), so both modules run it. No BR or FUT change. |
+| 2026-12-13 | Claude | `/refresh-docs`: D-345 cited as FP D-345 (Financial Planner's log); §6 Financial Planner findings row marked applied. |
 
 ---
 
@@ -134,9 +136,9 @@ The linter is `Standards (Technical + Linting)/scripts/lintBannedControls.ts`. I
   - the ban applies to a page (view, object page, custom section);
   - a banned control may appear in three ways only: inside an `sap.m.Dialog` (BR-01), as one of the five input controls in a `macros:Table` custom column (BR-02), or through an entry in the module's approvals register (BR-04);
   - an agent never adds or edits a register entry on its own initiative; it stops and asks Sandro;
-  - `lint:banned-controls` enforces it in Project Tracker, and Financial Planner joins once its remaining findings are cleared.
+  - `lint:banned-controls` enforces it at the end of every module's `lint` chain (Financial Planner joined once FRM-003 cleared its last findings, FP D-345).
 
-  **The rewritten bullet must pass `lint:doc-claims` in both modules.** That linter runs per module against the shared file, and fails a line that says "enforced by" and names a `lint:*` script the module lacks. Measured 2026-12-10: today's bullet fails it in Financial Planner, which has no `lint:banned-controls` script yet. Until Financial Planner chains the linter, the bullet names the linter file (`lintBannedControls.ts`) and says which module's `lint` chain runs it; it uses no enforcement phrase with the script name.
+  **The rewritten bullet must pass `lint:doc-claims` in both modules.** That linter runs per module against the shared file, and fails a line that says "enforced by" and names a `lint:*` script the module lacks. Measured 2026-12-10: today's bullet fails it in Financial Planner, which has no `lint:banned-controls` script yet. Until Financial Planner chains the linter, the bullet names the linter file (`lintBannedControls.ts`) and says which module's `lint` chain runs it; it uses no enforcement phrase with the script name. Financial Planner has chained `lint:banned-controls` since FP D-345, so this interim wording no longer applies.
 
   The stale "23 controls" is replaced by the count measured at build time (expected 20). The root `CLAUDE.md` §Conventions sentence about `installHooks.mjs` is extended to say it also registers the approvals-register guard. No rule about the codebase goes into an agent file.
 
@@ -170,7 +172,7 @@ FUT-009 asserts only that the line names the problem. The wording, and how the l
 | Note                                                                                                                                                                                                  | Goes to                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `UI5-DIALOGS` restores Project Tracker's Plan Sprint and Complete Initiative custom dialogs, and depends on BR-01. It may reverse the dialog rulings of D-286 and D-287 and their acceptance in D-291 | `UI5-DIALOGS` (SPEC-15), its own decisions                                |
-| Financial Planner's remaining 20 findings: sync status as a code list, My Share % stored as a percent, the CSV import wizard rebuilt on staging rows; then `lint:banned-controls` is chained there    | Financial Planner stories                                                 |
+| Financial Planner's remaining 20 findings: sync status as a code list, My Share % stored as a percent, the CSV import wizard rebuilt on staging rows; then `lint:banned-controls` is chained there — applied (FP D-345)    | Financial Planner stories                                                 |
 | The cross-module plan                                                                                                                                                                                 | `Standards (Documents)/UI5_MACROS_REWORK_PLAN.md`, maintained by the host |
 | §3.1's story registration: story table, `PT-W2`, test obligations and totals                                                                                                                          | BP-001 §2, §3, §6, §8.3, §9 — applied                                     |
 | 13 Script FUTs; totals and tier counts                                                                                                                                                                | TST-001 §2, §14 — applied                                                 |

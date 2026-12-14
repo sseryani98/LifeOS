@@ -18,6 +18,7 @@
 | 2026-12-09 | Claude | **Sandro's rulings at `UI5-MACROS`'s review (D-291, D-292, D-294).** §6's ten flagged changes are accepted as built, and the Status line says so (D-291). BR-24 stands, and FUT-007's Playwright E2E spec is deferred to the sprint checkpoint after its manual Postgres run passed (D-292). BR-10 and §3.1's table 2: Recently completed always holds the five newest completions, and a user sort orders those five (D-294). No rule or FUT count changed. Status stays **Approved**. |
 | 2026-12-10 | Claude | **Amended for `UI5-DIALOGS` ([SPEC-15](SPEC-15-CUSTOM-DIALOGS-RESTORED.md)), on Sandro's ruling of 2026-12-10 (D-297 … D-299).** Where this spec rules the opposite of the restored Sprint Planning and Complete Initiative custom dialogs, the text is struck and marked superseded: §2's `planSprint` row and default-values sentence, §3.2's Complete row, §3.6's four rows, §3.7's deleted row, BR-27 … BR-31 as they bear on those dialogs, §5's `planSprint` row and the `frm.sprint.noStories` withdrawal, §6 accepted changes 1–4 and 10, FUT-005 step 3 and FUT-006 steps 3 and 5. The rulings for Edit Focus and Add Narrative Entry stand. No rule or FUT count changed (33 BRs, 7 FUTs). Status stays **Approved**. |
 | 2026-12-10 | Claude | `/refresh-docs`: §6's BR-02 sentences marked applied (`UI5-MACROS`, `2322d10`); Financial Planner's banned-control count 36 → 20 (23 before `UI5-CARVEOUTS`). |
+| 2026-12-13 | Claude | `/refresh-docs`: §6 Financial Planner banned-controls row marked applied (FP D-345). |
 
 ---
 
@@ -268,7 +269,7 @@ Tables 6, 7 and 8 are §3.1's. `description` and `payload` are `@UI.MultiLineTex
 | §14 tiers and totals; the SPEC-13 row                                                                                  | TST-001 — applied         |
 | §2 and §3: `UI5-MACROS` is specified by SPEC-13                                                                        | BP-001 — applied          |
 | BR-02's sentences in the root `CLAUDE.md`, `Project Tracker/CLAUDE.md`, `CODING_STANDARDS.md` and the linter's message | `UI5-MACROS` build — applied (`2322d10`) |
-| Financial Planner's 20 banned controls (23 before `UI5-CARVEOUTS`)                                                     | A planner story (D-282)   |
+| Financial Planner's 20 banned controls (23 before `UI5-CARVEOUTS`) — applied (FP D-345)                                 | A planner story (D-282)   |
 
 ---
 

@@ -18,7 +18,7 @@ projection and an MCP verb server, plus a one-time migration (`srv/modules/migra
 `SPEC-04` (`3599f6d`) and extended by `SPEC-05`, `SPEC-06` (`d903532`)
 and `SPEC-07` (`ee1de25`). `UI5-MACROS` (D-282) rebuilt the page with `sap.fe.macros` only: committed
 `2322d10`. `UI5-CARVEOUTS` (D-295, D-296, D-301) is committed `27b728e`. `UI5-DIALOGS` (D-297 … D-300)
-restores the Sprint Planning and Complete Initiative custom dialogs: through the chain, uncommitted, awaiting review.
+restores the Sprint Planning and Complete Initiative custom dialogs: committed `6d58520`.
 
 What this means concretely:
 
@@ -111,7 +111,7 @@ srv/
   tracker/                   Its members: entities.cds, types.cds, actions.cds, calculations.cds, annotations.cds (lint:cds-layout)
   tracker-service.ts         Entry point; registers the facade
   _i18n/                     i18n.properties (labels) + messages.properties (runtime keys)
-  modules/shared/            baseFacade, logger, messagingUtility, constants
+  modules/shared/            baseFacade, logger, messagingUtility, payloadList, constants, types
   modules/tracker/           Facade / Service / DataService / Validator / Mapper + milestoneStatus, nextActionResolver, projectView{Service,DataService,Mapper}, displayValues, registerCell{Service,DataService}, workspaceHeader*, workspaceHealthService, healthEngine, healthDataService, sprintPlanning*, constants, types
   modules/migration/         Service / DataService / Validator / Mapper + the embedded Financial Planner snapshot (D-251)
 mcp/                         A SIBLING of srv/, not under it (D-44)
@@ -138,7 +138,7 @@ app/admin-master-data && ui5lint` — a named app folder sitting inside a block 
   failing run — npm skips a `post` script when the main one exits non-zero (D-107, D-196) — so both
   gate call sites will invoke `record-test-run` explicitly instead, from `SPEC-09`, which is also when
   the `scripts/recordTestRun.ts` it points at exists (D-213).
-- **`scripts/` exists, and holds one `.mjs`.** ~~No `scripts/` folder until `INT-004`.~~ **Amended at
+- **`scripts/` exists, and holds two `.mjs`.** ~~No `scripts/` folder until `INT-004`.~~ **Amended at
   `SPEC-01` (D-224):** BR-29 requires a tracked installer for the server registration, it names this
   module in every line, and D-103 puts such a script in the module rather than in the shared linter
   folder. It is `.mjs` deliberately — that keeps it out of `tsc`'s program and out of
