@@ -358,3 +358,14 @@ annotate svc.ScrapeMappings with {
   sourceText @title: '{i18n>ScrapeMapping.sourceText}';
   targetId   @title: '{i18n>ScrapeMapping.targetId}';
 };
+
+annotate svc.CardInstances with {
+  ID         @UI.Hidden  @Common: {
+    Text           : marketCard.name,
+    TextArrangement: #TextOnly
+  };
+  createdAt  @UI.Hidden;
+  createdBy  @UI.Hidden;
+  modifiedAt @UI.Hidden;
+  modifiedBy @UI.Hidden;
+};

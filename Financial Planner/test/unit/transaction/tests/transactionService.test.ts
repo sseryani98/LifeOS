@@ -24,6 +24,7 @@ import {
   VENDOR_ID,
   VENDOR_PICK_PATCH,
   VENDOR_PICK_WITH_PT_PATCH,
+  VENDORLESS_PURCHASE_TYPE_SAVE,
 } from "../data/splits.js";
 import {
   buildMatchContext,
@@ -113,20 +114,6 @@ describe("TransactionService", () => {
       expect(mocks.categorization.correctCategorization).toHaveBeenCalledWith(
         expect.objectContaining({ transactionId: TXN_A_ID, vendor_ID: VENDOR_ID }),
       );
-    });
-
-    /** A correction missing its vendor must be rejected and never reach the engine. */
-    it("reports an error and does not delegate when vendor is missing", async () => {
-      const mocks = buildTransactionMocks();
-      const request = requestOf({
-        transactionId: TXN_A_ID,
-        vendor_ID: null,
-      });
-
-      await mocks.service.correctCategorization(request as never);
-
-      expect(request.error).toHaveBeenCalled();
-      expect(mocks.categorization.correctCategorization).not.toHaveBeenCalled();
     });
 
     /** An unknown category id must be refused as a 400 — the single-row path hits the same FK as bulk apply. */
@@ -267,6 +254,23 @@ describe("TransactionService", () => {
       );
       expect(mocks.categorization.applyAssignmentLearning).not.toHaveBeenCalled();
       expect(request.data.categorizationStatus).toBeUndefined();
+    });
+
+    /** Without a vendor the learning path is skipped, but a dangling purchase type still reaches the foreign key; it must be the spec's 400 on that field. */
+    it("rejects an unknown purchase type on a vendorless save", async () => {
+      const mocks = buildTransactionMocks();
+      mocks.data.findMissingReferences.mockResolvedValue(["purchaseType_ID"]);
+      const request = requestWithKey(VENDORLESS_PURCHASE_TYPE_SAVE, TXN_A_ID);
+
+      await mocks.service.applyInlineEditLearning(request as never);
+
+      expect(request.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: "transaction.categorize.unknownReference",
+          target: "purchaseType_ID",
+          status: 400,
+        }),
+      );
     });
 
     /** A row saved without a vendor must not fire learning — only an assigned vendor is a correction. */

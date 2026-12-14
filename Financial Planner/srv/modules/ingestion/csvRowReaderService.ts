@@ -56,7 +56,7 @@ export class CsvRowReaderService {
       const raw = this._readColumn(cells, this.config.amountColumn ?? "");
       return { ok: false, field: "amount", rawValue: raw };
     }
-    const attributed = this._resolveAttribution(cells);
+    const cardInstanceId = this._resolveAttribution(cells);
     const rawDescription = this._readColumn(
       cells,
       this.config.descriptionColumn,
@@ -67,8 +67,7 @@ export class CsvRowReaderService {
         postedAt,
         amount,
         rawDescription,
-        cardInstance_ID: attributed.cardInstance_ID,
-        cardholderName: attributed.cardholderName,
+        cardInstance_ID: cardInstanceId,
       },
     };
   }
@@ -250,20 +249,17 @@ export class CsvRowReaderService {
    * Resolves the card a row attributes to via its cardmember cell, falling back
    * to the selected card when unset or unmatched.
    * @param cells Raw cells of the row.
-   * @returns The resolved card id and the raw cardholder name, if any.
+   * @returns The resolved card id.
    */
-  private _resolveAttribution(
-    cells: string[],
-  ): { cardInstance_ID: string; cardholderName: string | null } {
+  private _resolveAttribution(cells: string[]): string {
     const { config } = this;
     if (!config.cardmemberColumn) {
-      return { cardInstance_ID: this.selectedId, cardholderName: null };
+      return this.selectedId;
     }
     const raw = this._readColumn(cells, config.cardmemberColumn).trim();
     if (raw === "") {
-      return { cardInstance_ID: this.selectedId, cardholderName: null };
+      return this.selectedId;
     }
-    const matched = this.attribution.get(this._normalizeName(raw));
-    return { cardInstance_ID: matched ?? this.selectedId, cardholderName: raw };
+    return this.attribution.get(this._normalizeName(raw)) ?? this.selectedId;
   }
 }

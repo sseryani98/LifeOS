@@ -4,8 +4,8 @@ import type { NavEntry } from "com/financialplanner/shell/types";
 
 /**
  * Nav keys → component, route, URL hash, record entity set, and page-name i18n key.
- * A list's hash is its route name, never its entity set: FE pushes a history
- * entry for a record only when the two differ, so Back returns to the list.
+ * A list's hash is its route name, never its entity set, so Back from a record
+ * returns to the list.
  * Each key must match the `key=` attribute of a NavigationListItem in
  * App.view.xml as `_navigateToKey` does nothing on a key with no entry here.
  */
@@ -107,6 +107,34 @@ export const NAV_CONFIG: Record<string, NavEntry> = {
     hash: "RedemptionTypesList",
     recordHash: "RedemptionTypes",
     label: "navRedemptionTypes",
+  },
+  MD_ALERT_TYPES: {
+    component: "com.financialplanner.adminmasterdata",
+    route: "AlertTypesList",
+    hash: "AlertTypesList",
+    recordHash: "AlertTypes",
+    label: "navAlertTypes",
+  },
+  MD_ALERT_SEVERITIES: {
+    component: "com.financialplanner.adminmasterdata",
+    route: "AlertSeveritiesList",
+    hash: "AlertSeveritiesList",
+    recordHash: "AlertSeverities",
+    label: "navAlertSeverities",
+  },
+  MD_PATTERN_SOURCES: {
+    component: "com.financialplanner.adminmasterdata",
+    route: "PatternSourcesList",
+    hash: "PatternSourcesList",
+    recordHash: "PatternSources",
+    label: "navPatternSources",
+  },
+  MD_CONFIDENCE_LEVELS: {
+    component: "com.financialplanner.adminmasterdata",
+    route: "ConfidenceLevelsList",
+    hash: "ConfidenceLevelsList",
+    recordHash: "ConfidenceLevels",
+    label: "navConfidenceLevels",
   },
   MD_SCRAPE_MAPPINGS: {
     component: "com.financialplanner.adminmasterdata",

@@ -1,6 +1,3 @@
-// Named inputs for the shell unit tests: side-nav keys, the URL hashes a user
-// deep-links with, and the routes and page names the shell must resolve them to.
-
 /** Side-nav keys as App.view.xml declares them; UNREGISTERED is deliberately in neither the view nor NAV_CONFIG. */
 export const NAV_KEY = {
   ISSUERS: "MD_ISSUERS",

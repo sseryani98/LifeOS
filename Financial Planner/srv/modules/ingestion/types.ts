@@ -204,7 +204,6 @@ export interface ParsedCsvFields {
   amount: number;
   rawDescription: string;
   cardInstance_ID: string | null;
-  cardholderName: string | null;
 }
 
 /**
@@ -226,7 +225,6 @@ export interface CsvClassifiedRow extends ParsedCsvFields {
   dedupOutcome: DedupOutcome;
   matchedTransactionId: string | null;
   suggestedVendor_ID: string | null;
-  suggestedVendorName: string | null;
   suggestedPurchaseType_ID: string | null;
   suggestedEarningCategory_ID: string | null;
   suggestionConfidence: string | null;
@@ -243,7 +241,6 @@ export interface CsvExcludedRow {
 
 /** Full outcome of parsing one CSV file for one card. */
 export interface CsvParseResult {
-  configResolved: boolean;
   configName: string | null;
   newRows: CsvClassifiedRow[];
   potentialDuplicates: CsvClassifiedRow[];
@@ -252,15 +249,15 @@ export interface CsvParseResult {
   skippedCount: number;
 }
 
-/** A single validation failure produced by CsvImportValidator. */
+/** A single validation failure produced by the CSV session validators. */
 export interface CsvValidationError {
   field: string;
   messageKey: string;
 }
 
 /**
- * One reviewed row the wizard sends to saveCsvImport — a cleared New row or an
- * overridden potential duplicate. Categorization ids are null when the user
+ * One reviewed row the save books — a cleared New row or an Import Anyway
+ * duplicate. Categorization ids are null when the user
  * imported the row uncategorized.
  */
 export interface CsvSaveRow {
@@ -322,3 +319,77 @@ export interface RowBuckets {
   excludedRows: CsvExcludedRow[];
   skippedCount: number;
 }
+
+/** The save's summary: the import's totals plus the vendors created during the review. */
+export interface CsvSessionSummary extends CsvImportSummary {
+  newVendorNames: string[];
+}
+
+/** One uploaded file as startCsvImport takes it. */
+export interface CsvUploadFile {
+  fileName?: string | null;
+  fileContent?: string | null;
+}
+
+/** The startCsvImport request: the card and its files. */
+export interface CsvStartRequest {
+  cardInstance_ID?: string | null;
+  files?: readonly CsvUploadFile[] | null;
+}
+
+/** One parsed upload, kept beside the file it came from until the session is written. */
+export interface ParsedUpload {
+  fileName: string;
+  fileContent: string;
+  result: CsvParseResult;
+}
+
+/** The three categorization values a staged row carries. */
+export interface CategoryValues {
+  vendor_ID: string | null;
+  purchaseType_ID: string | null;
+  earningCategory_ID: string | null;
+}
+
+/** The flags that protect a staged row's categorization values from re-evaluation. */
+export interface UserSetFlags {
+  vendorUserSet: boolean;
+  purchaseTypeUserSet: boolean;
+  earningCategoryUserSet: boolean;
+}
+
+/** A staged row as the review reads it, with its session's state and card. */
+export interface StagingRowRecord extends CategoryValues, UserSetFlags {
+  ID: string;
+  session_ID: string;
+  file_ID: string | null;
+  sourceRowNumber: number;
+  bucket: string;
+  postedAt: string | null;
+  amount: number | string | null;
+  rawDescription: string | null;
+  cardInstance_ID: string | null;
+  isCleared: boolean;
+  filledBy_ID: string | null;
+  priorVendorUserSet: boolean | null;
+  priorPurchaseTypeUserSet: boolean | null;
+  priorEarningCategoryUserSet: boolean | null;
+  duplicateDecision: string | null;
+  correctedValue: string | null;
+  sessionState: string;
+  sessionCard_ID: string;
+}
+
+/** A session as the save reads it from the served view, counts included. */
+export interface ImportSessionRecord {
+  ID: string;
+  cardInstance_ID: string;
+  state: string;
+  createdAt: string;
+  undecidedDuplicateCount: number;
+  toImportCount: number;
+  pendingSkippedCount: number;
+}
+
+/** Elements written onto one staged row. */
+export type StagingRowPatch = Record<string, unknown>;

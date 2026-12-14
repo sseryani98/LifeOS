@@ -1,6 +1,3 @@
-// Named test data for the transaction ingestion pipeline (W1-S2).
-// UPPER_SNAKE_CASE constants — no inline payloads in tests.
-
 import type { IncomingTransaction } from "../../../../srv/modules/ingestion/types.js";
 
 /** Stable id used to assert dedup matches against an existing transaction. */

@@ -1,5 +1,3 @@
-// Shapes of the shared-library unit-test fakes.
-
 import type { I18nModelSource } from "com/lifeos/shared/types";
 import type Router from "sap/ui/core/routing/Router";
 import type ObjectPageLayout from "sap/uxap/ObjectPageLayout";

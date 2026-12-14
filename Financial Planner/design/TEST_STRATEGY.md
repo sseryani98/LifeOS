@@ -22,6 +22,9 @@
 | 2026-11-04 | Sandro & Claude | Sprint 2 story 1 executes the gate. R1 and R9 closed; D-331 … D-334 logged. §3, §8.4, §9, §11 and §12.6 now state measured mechanics, not provisional ones.                                                                                                                     |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits.                                                                                                                                                                                                               |
 | 2026-12-10 | Sandro & Claude | D-340, D-341, D-345: FRM-003 scenario row on staging rows; `csv-import-wizard` moves from Freestyle to FE FPM custom page; `ClearPropagation` unit tree deleted; `test/script/` named in §11. |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-001 build: `shared/` counts 10 non-test `.ts` files (`PercentFractionType.ts` deleted, D-339); `transactions` `ext/` has one handler module. |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-003 build: §3 `coveragePathIgnorePatterns` as configured (adds `/test/`); §9.4 seven app suites (`admin-master-data` gains a journey, D-101) and the wizard's unit specs; §11 tree drops the deleted `csvImportValidator`/`csvImportSaveValidator`/`csvReclassify`/`clearPropagation` files and names the `csvSession*` specs, the `categorization` and `transaction` integration folders and `test/script/`. |
+| 2026-12-13 | Claude          | refresh-docs: §9 UI5 gate is green after the backfill (D-333); `test/script/` holds `support/` too (D-345). |
 
 ---
 
@@ -83,7 +86,7 @@ Jest is CAP's documented test framework. `cds.test()` is framework-agnostic but 
 | `roots`                      | `['<rootDir>/test']`                                                        |
 | `testMatch`                  | `['**/*.test.ts']`                                                          |
 | `coverageDirectory`          | `coverage/`                                                                 |
-| `coveragePathIgnorePatterns` | `['**/node_modules/**', '**/@cds-models/**', '**/gen/**', '**/*Facade.ts']` |
+| `coveragePathIgnorePatterns` | `['/node_modules/', '/@cds-models/', '/gen/', 'Facade\\.ts$', '/test/']` — `/test/` keeps harness builders out of the product number |
 | `coverageThreshold`          | See §8                                                                      |
 
 ---
@@ -424,7 +427,7 @@ Coverage report runs on every `npm test` execution. Not a separate step.
 | Lifecycle `ControllerExtension`s (e.g. `ObjectPageExt.controller.ts`) | Wiring once they delegate (D-323); proven by journeys               |
 | `*.gen.d.ts`                                                          | Generated declarations                                              |
 
-**Enforced (D-331, D-333).** The overall row is `coverageCheckLines`/`coverageCheckBranches` in `ui5-test-runner.json`. The `app/shared/util/**` and `../Shared/app/**` rows are the two `--row` arguments of the `test:ui5` script, which `runUi5Gate.ts` checks with `nyc check-coverage --include` (the `../` row with nyc's cwd moved up a level). The exclusions are the transpile `coverage.exclude` list in each app's `ui5-test.yaml`. Both rows are on at these numbers from day one, so the leg stays red until the backfill lands (D-333).
+**Enforced (D-331, D-333).** The overall row is `coverageCheckLines`/`coverageCheckBranches` in `ui5-test-runner.json`. The `app/shared/util/**` and `../Shared/app/**` rows are the two `--row` arguments of the `test:ui5` script, which `runUi5Gate.ts` checks with `nyc check-coverage --include` (the `../` row with nyc's cwd moved up a level). The exclusions are the transpile `coverage.exclude` list in each app's `ui5-test.yaml`. Both rows are on at these numbers from day one, so the leg stayed red until the backfill landed (D-333); it is green at W1-S3.
 
 ---
 
@@ -459,11 +462,11 @@ UI5 tests are written by a dedicated `ui5-test-author` agent, selected by the bu
 
 | Surface                      | Apps (measured)                                                                                                       | UI5 unit (QUnit)                                                                                  | UI5 journey (OPA5)                                                                                       | Excluded from UI5 coverage                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **FE ListReport/ObjectPage** | `admin-master-data` (one `ControllerExtension`), `transactions` (two `ControllerExtension`s in `ext/controller/`; `ext/` logic class + handler modules) | Every logic class — e.g. `ext/SplitActions.ts`, `ext/CategorizationActions.ts` — and `model/{App}Service.ts` intent methods | At least one **contract journey** per app via `sap.fe.test` (D-325)                                      | The thin `ext/` handler module (`TransactionsListActions.ts`); the `ControllerExtension` (`ObjectPageExt.controller.ts`) once it delegates (D-323) |
+| **FE ListReport/ObjectPage** | `admin-master-data` (one `ControllerExtension`), `transactions` (two `ControllerExtension`s in `ext/controller/`; `ext/` logic classes + one handler module, `TransactionsListActions.ts`) | Every logic class — e.g. `ext/SplitActions.ts`, `ext/CategorizationActions.ts` — and `model/{App}Service.ts` intent methods | At least one **contract journey** per app via `sap.fe.test` (D-325)                                      | The thin `ext/` handler module (`TransactionsListActions.ts`); the `ControllerExtension` (`ObjectPageExt.controller.ts`) once it delegates (D-323) |
 | **FE FPM custom page**       | `connection-manager` (`sap.fe.core.fpm`, `controller/ConnectionManager.controller.ts`); `csv-import-wizard` (`controller/CsvImportWizard.controller.ts`, D-341) | Every logic class — e.g. `model/ConnectionService.ts`                                             | At least one contract journey, with **plain OPA5 page objects** — `sap.fe.test` has none for FPM (D-322) | None                                                                                                                                               |
 | **Freestyle**                | ~~`csv-import-wizard` (`controller/CsvImportWizard.controller.ts`)~~ none since D-341                                 | Controller logic and every `model/` class                                                         | Freestyle flows, plain OPA5 page objects                                                                 | None                                                                                                                                               |
 | **Shell**                    | `shell` (`sap.tnt.ToolPage`, `controller/App.controller.ts`; **no `webapp/` folder**)                                 | Controller logic                                                                                  | Hosts every journey's start: a custom Shell page object at the shell route (D-324)                       | None                                                                                                                                               |
-| **Shared library**           | `shared/` (11 non-test `.ts` files, two of them `*.gen.d.ts`; namespace `com.financialplanner.shared`, served at `/shared`)    | `util/**` including `formatter.ts`, custom controls, base classes                                 | None of its own — it hosts the shared page objects                                                       | `*.gen.d.ts`                                                                                                                                       |
+| **Shared library**           | `shared/` (10 non-test `.ts` files, two of them `*.gen.d.ts`; namespace `com.financialplanner.shared`, served at `/shared`)    | `util/**` including `formatter.ts`, custom controls, base classes                                 | None of its own — it hosts the shared page objects                                                       | `*.gen.d.ts`                                                                                                                                       |
 | **Life OS shared helpers**   | repo-root `Shared/app/` (4 `.ts` files — `DialogManager`, `Messaging`, `I18n`, `types`; workspace `lifeos-shared`, namespace `com.lifeos.shared`, served at `/lifeos-shared`) | Every class                                                                                       | None                                                                                                     | None                                                                                                                                               |
 
 **The contract journey (D-325).** It asserts that the app's columns, filters, actions and extensions render **as declared** — the annotation contract, the UI5 analogue of asserting `@assert.range`. It never asserts FE's generic behaviour: sorting, paging, draft machinery, variant management. That is the framework, and testing it stays forbidden.
@@ -496,7 +499,7 @@ app/
 │   │   └── pages/
 │   └── data/
 ├── csv-import-wizard/webapp/test/
-│   ├── unit/
+│   ├── unit/                     ← CardColumnVisibility, CsvImportWizard, CsvImportWizardService, formatter
 │   ├── integration/
 │   │   └── pages/
 │   └── data/
@@ -515,7 +518,7 @@ Shared/app/test/                  ← repo root (lifeos-shared), outside app/
 └── support/
 ```
 
-The gate passes **one `url` per app testsuite** in `ui5-test-runner.json`. Today that is six: `lifeos-shared` first, then `shared`, `shell`, `transactions`, `connection-manager`, `csv-import-wizard` (2026-11-04 backfill); `admin-master-data` has no logic class yet. A new app suite adds its `testsuite.qunit.html` to that list.
+The gate passes **one `url` per app testsuite** in `ui5-test-runner.json`. Today that is seven: `lifeos-shared` first, then `shared`, `shell`, `transactions`, `connection-manager`, `csv-import-wizard` (2026-11-04 backfill), `admin-master-data` (a Lookups contract journey only, D-101; it has no logic class yet). A new app suite adds its `testsuite.qunit.html` to that list.
 
 ### 9.5 Coverage
 
@@ -636,7 +639,7 @@ Test scope grows with each wave. Earlier waves carry heavier test weight because
 
 ## 11. Test File Structure
 
-**The contract (`lint:test-structure`).** Every backend test file lives under `test/{unit|integration}/{module}/{data|support|tests}/`, plus one cross-cutting `test/shared/{data,support}/`. Tests of the module's own wiring (`package.json` scripts) live in `test/script/{data,tests}/` (D-345):
+**The contract (`lint:test-structure`).** Every backend test file lives under `test/{unit|integration}/{module}/{data|support|tests}/`, plus one cross-cutting `test/shared/{data,support}/`. Tests of the module's own wiring (`package.json` scripts) live in `test/script/{data,support,tests}/` (D-345):
 
 | Role folder | Holds                                                                                                   | Rule                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -673,16 +676,12 @@ test/
 │   │       ├── categorizationContext.test.ts
 │   │       ├── categorizationMapper.test.ts
 │   │       └── categorizationService.test.ts
-│   ├── csv-import-wizard/                ← deleted with ClearPropagation by the FRM-003 rework (D-340)
-│   │   ├── data/
-│   │   │   └── clearPropagation.ts
-│   │   └── tests/
-│   │       └── clearPropagation.test.ts
 │   ├── ingestion/
 │   │   ├── data/
+│   │   │   ├── csvCorrection.ts
 │   │   │   ├── csvImportSave.ts
-│   │   │   ├── csvReclassify.ts
 │   │   │   ├── csvRowReader.ts
+│   │   │   ├── csvSessionValidators.ts
 │   │   │   ├── simplefin.ts
 │   │   │   └── transactions.ts          ← used only by unit dedup specs
 │   │   ├── support/
@@ -696,10 +695,11 @@ test/
 │   │       ├── csvImportMapper.test.ts
 │   │       ├── csvImportSaveMapper.test.ts
 │   │       ├── csvImportSaveService.test.ts
-│   │       ├── csvImportSaveValidator.test.ts
 │   │       ├── csvImportService.test.ts
-│   │       ├── csvImportValidator.test.ts
 │   │       ├── csvRowReaderService.test.ts
+│   │       ├── csvSessionReviewValidator.test.ts
+│   │       ├── csvSessionSaveValidator.test.ts
+│   │       ├── csvSessionStartValidator.test.ts
 │   │       ├── deduplicationService.test.ts
 │   │       ├── deduplicationValidator.test.ts
 │   │       ├── schedulingService.test.ts
@@ -729,13 +729,41 @@ test/
 └── integration/
     ├── ingestion/
     │   ├── data/
-    │   │   └── csvImport.ts             ← RBC_CARD_INSTANCE, CIBC_DUP_TRANSACTION
+    │   │   ├── csvImport.ts             ← RBC_CARD_INSTANCE, CIBC_DUP_TRANSACTION
+    │   │   ├── csvImportSave.ts
+    │   │   ├── csvSessionContract.ts
+    │   │   ├── csvSessionFiles.ts
+    │   │   ├── csvSessionSeeds.ts
+    │   │   ├── csvSessionWorld.ts
+    │   │   └── simplefinSync.ts
     │   ├── support/
     │   │   ├── csvImport.ts             ← buildCsvImportService, seedCsvImport
+    │   │   ├── csvImportSave.ts
+    │   │   ├── csvSession.ts
+    │   │   ├── csvSessionMetadata.ts
+    │   │   ├── csvSessionNavigation.ts
     │   │   └── simplefinSync.ts
     │   └── tests/
     │       ├── csvImport.test.ts
+    │       ├── csvImportSave.test.ts
+    │       ├── csvSessionContract.test.ts
+    │       ├── csvSessionFlows.test.ts
+    │       ├── csvSessionRowActions.test.ts
+    │       ├── csvSessionRowEdit.test.ts
+    │       ├── csvSessionRowNavigation.test.ts
+    │       ├── csvSessionSave.test.ts
+    │       ├── csvSessionStart.test.ts
     │       └── simpleFinSync.test.ts
+    ├── categorization/
+    │   ├── data/categorization.ts
+    │   ├── support/categorization.ts
+    │   └── tests/categorization.test.ts
+    ├── transaction/
+    │   ├── data/                        ← splitSharePercent.ts, transaction.ts
+    │   ├── support/                     ← splitSharePercent.ts, transaction.ts
+    │   └── tests/
+    │       ├── splitSharePercent.test.ts
+    │       └── transactionActions.test.ts
     ├── admin/
     │   ├── data/
     │   │   └── admin.ts
@@ -743,7 +771,8 @@ test/
     │   │   └── adminService.ts
     │   └── tests/
     │       └── adminService.test.ts
-    └── scenarios/                        ← FUT multi-step specs
+    └── scenarios/                        ← FUT multi-step specs (csvImport, bannedControlsTransactions)
+test/script/                              ← package.json wiring: bannedControlsChain (D-345)
 ```
 
 Frontend tests live within their respective `app/` folders (see §9.4).

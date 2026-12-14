@@ -17,7 +17,7 @@ test strategy are decided once here and inherited by every module.
 | Investment Assistant  | —                    | Planned                                          |
 | Wellness              | —                    | Planned — habits, journalling                    |
 
-The list is open-ended. Two modules exist, and the second has `S-00`, `SPEC-01` … `SPEC-07`, `UI5-MACROS` and `UI5-CARVEOUTS` committed — so
+The list is open-ended. Two modules exist, and the second has `S-00`, `SPEC-01` … `SPEC-07`, `UI5-MACROS`, `UI5-CARVEOUTS` and `UI5-DIALOGS` committed — so
 the conventions below are proven on one module and have only just _survived contact_
 with a second. Where Project Tracker has already falsified something, it is corrected in
 place below rather than carved out in the module.
@@ -90,7 +90,7 @@ second module forces the vocabulary apart; THEME.md, DATA_MODEL.md, specs/ are p
 `Standards (Technical + Linting)/scripts/` holds 25 architectural linters that no
 off-the-shelf rule covers (facade purity, test structure, mapper placement, phantom
 enforcement claims). They are shared because they encode standards, not planner
-specifics. All of them are wired into Project Tracker's `lint:*` block; Financial Planner's still lacks `lintBannedControls.ts`, which it gains once its views are cleared (D-282).
+specifics. All of them are wired into both modules' `lint:*` blocks; Financial Planner gained `lintBannedControls.ts` once FRM-003 cleared its last hand-built page (Project Tracker D-282; Financial Planner D-345).
 
 Every linter roots itself at `process.cwd()` and takes no arguments, which is what makes
 one copy serve every module: an npm script runs with cwd set to its own module, so
@@ -214,8 +214,8 @@ because one module cannot answer them; Project Tracker forced each one. Rational
   reads across modules today. When something must, it goes over HTTP like any other remote
   system — not through a shared database.
 - **Shell — one shared UI5 shell** across all modules (D-30). Non-negotiable. Financial
-  Planner already runs the pattern for one module: a hand-built `sap.tnt.ToolPage` at
-  `app/shell` hosting four apps as components.
+  Planner already runs the pattern: a hand-built `sap.tnt.ToolPage` at `app/shell` hosting
+  its four apps and Project Tracker's `project-view` as components.
 
   A shared shell needs one HTTP **origin**, which is not the same as one CAP process — and
   D-29 gives every module its own process. **Settled: one origin behind a reverse proxy**

@@ -4,7 +4,6 @@ import { CSV } from "./constants.js";
 import type {
   CsvClassifiedRow,
   CsvExcludedRow,
-  CsvReclassifyRequest,
   DedupResult,
   IncomingTransaction,
   ParsedCsvFields,
@@ -33,23 +32,6 @@ export class CsvImportMapper {
   }
 
   /**
-   * Maps a reclassifyCsvRow action body to a request, coercing absent fields to
-   * null so validation rejects them rather than reading undefined.
-   * @param data The action's req.data, possibly absent.
-   * @returns The reclassify request.
-   */
-  static toReclassifyRequest(data: Record<string, unknown> | undefined): CsvReclassifyRequest {
-    const read = (key: string): unknown => data?.[key] ?? null;
-    return {
-      cardInstance_ID: read("cardInstance_ID") as string | null,
-      fileName: read("fileName") as string | null,
-      fileContent: read("fileContent") as string | null,
-      rowNumber: read("rowNumber") as number | null,
-      correctedValue: read("correctedValue") as string | null,
-    };
-  }
-
-  /**
    * Maps parsed fields plus a dedup verdict and the categorization suggestion to
    * a review row (New or Potential Duplicates tab).
    * @param rowNumber 1-based source line number, for user reference.
@@ -70,11 +52,9 @@ export class CsvImportMapper {
       amount: fields.amount,
       rawDescription: fields.rawDescription,
       cardInstance_ID: fields.cardInstance_ID,
-      cardholderName: fields.cardholderName,
       dedupOutcome: dedup.outcome,
       matchedTransactionId: dedup.matchedTransactionId ?? null,
       suggestedVendor_ID: suggestion.vendor_ID,
-      suggestedVendorName: suggestion.vendorName,
       suggestedPurchaseType_ID: suggestion.purchaseType_ID,
       suggestedEarningCategory_ID: suggestion.earningCategory_ID,
       suggestionConfidence: suggestion.confidence,

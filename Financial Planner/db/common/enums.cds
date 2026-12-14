@@ -119,3 +119,20 @@ type MarketCardStatus          : String enum {
   active;
   discontinued
 }
+
+type ImportSessionState        : String enum {
+  open;
+  saved
+}
+
+type ImportBucket              : String enum {
+  ![new];
+  duplicate;
+  excluded
+}
+
+type DuplicateDecision         : String enum {
+  undecided;
+  skip;
+  ![import]
+}

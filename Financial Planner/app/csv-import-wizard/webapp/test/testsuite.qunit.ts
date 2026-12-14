@@ -19,5 +19,8 @@ export default {
   },
   tests: {
     "unit/unitTests": { title: "Unit tests for the CSV Import Wizard app" },
+    "integration/CsvImportWizardJourney": {
+      title: "Journey for the CSV Import Wizard page contract and review",
+    },
   },
 } satisfies SuiteConfiguration;

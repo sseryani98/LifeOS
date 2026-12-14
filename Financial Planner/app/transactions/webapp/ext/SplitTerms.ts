@@ -3,9 +3,7 @@ import {
   MESSAGE_KEY,
   SPLIT_AMOUNT,
   SPLIT_PERCENT,
-  SPLIT_SEED,
 } from "com/financialplanner/transactions/constants";
-import { PERCENT } from "com/financialplanner/shared/constants";
 import type {
   SplitDialogData,
   SplitSuggestion,
@@ -17,8 +15,8 @@ import type {
  */
 export default class SplitTerms {
   /**
-   * Builds the Split dialog's opening values: the seed terms with their share as
-   * 0–100 and their own recurring flag, or blank with recurring off when there are none.
+   * Builds the Split dialog's opening values: the seed terms as stored, the share
+   * a 0–100 percentage, or blank with recurring off when there are none.
    * @param suggestion the row's own split or the vendor's recurring split, or null
    * @returns the initial split model data
    */
@@ -32,14 +30,7 @@ export default class SplitTerms {
       };
     }
     return {
-      mySharePct:
-        suggestion.mySharePct === null
-          ? null
-          : Number(
-              (suggestion.mySharePct * PERCENT.DIVISOR).toFixed(
-                SPLIT_SEED.PCT_DECIMALS,
-              ),
-            ),
+      mySharePct: suggestion.mySharePct,
       myShareAmount: suggestion.myShareAmount,
       splitDescription: suggestion.splitDescription,
       isRecurring: suggestion.isRecurring,
@@ -59,10 +50,10 @@ export default class SplitTerms {
     return rowAmount === null
       ? null
       : Number(
-          ((Math.abs(rowAmount) * percentage) / PERCENT.DIVISOR).toFixed(
-            SPLIT_AMOUNT.DECIMALS,
-          ),
-        );
+        ((Math.abs(rowAmount) * percentage) / SPLIT_PERCENT.DIVISOR).toFixed(
+          SPLIT_AMOUNT.DECIMALS,
+        ),
+      );
   }
 
   /**
@@ -96,9 +87,9 @@ export default class SplitTerms {
     }
     return SplitTerms.isPercentOutOfRange(enteredPct)
       ? {
-          field: DIALOG_FIELD.SPLIT_PERCENT,
-          key: MESSAGE_KEY.SPLIT_PERCENT_RANGE,
-        }
+        field: DIALOG_FIELD.SPLIT_PERCENT,
+        key: MESSAGE_KEY.SPLIT_PERCENT_RANGE,
+      }
       : null;
   }
 
@@ -131,37 +122,28 @@ export default class SplitTerms {
    * The backend refuses both share forms at once. An amount the dialog derived
    * from the percentage (seeded or recomputed) is not a second form, so the
    * percentage goes alone; any other pair goes through for the backend to refuse.
-   * The fraction is rounded to its column's 4 decimals, as division leaves float noise.
    * @param enteredPct the entered percentage 0–100, or null
    * @param enteredAmount the entered amount, or null
    * @param derivedAmount the amount the dialog itself derived, or null
-   * @returns the share pair to send, the percentage as a 0–1 fraction
+   * @returns the share pair to send, the percentage 0–100 as entered
    */
   public static resolveShares(
     enteredPct: number | null,
     enteredAmount: number | null,
     derivedAmount: number | null,
   ): { mySharePct: number | null; myShareAmount: number | null } {
-    const mySharePct =
-      enteredPct === null
-        ? null
-        : Number(
-            (enteredPct / PERCENT.DIVISOR).toFixed(
-              SPLIT_PERCENT.FRACTION_DECIMALS,
-            ),
-          );
-    if (mySharePct === null || enteredAmount === null) {
-      return { mySharePct, myShareAmount: enteredAmount };
+    if (enteredPct === null || enteredAmount === null) {
+      return { mySharePct: enteredPct, myShareAmount: enteredAmount };
     }
     return {
-      mySharePct,
+      mySharePct: enteredPct,
       myShareAmount: enteredAmount === derivedAmount ? null : enteredAmount,
     };
   }
 
   /**
    * Tells whether an entered share carries more decimals than its column holds:
-   * the amount's Decimal(15,2), or the percentage whose fraction is Decimal(5,4).
+   * the amount's Decimal(15,2), or the percentage's Decimal(5,2).
    * @param value the entered amount or 0–100 percentage
    * @param decimals the decimals the entry may carry
    * @returns true when the backend would refuse it as an invalid decimal

@@ -1,17 +1,19 @@
-// Named test data for the CSV import engine.
 // Config records mirror the corrected seed; CSV samples are trimmed from the
-// real exports in design/actual-csvs/. Builders live in a support/ folder.
+// real exports in design/actual-csvs/.
 
 import type { CategorizationResult } from "../../../../srv/modules/categorization/types.js";
+import type { CsvImportSaveMapper } from "../../../../srv/modules/ingestion/csvImportSaveMapper.js";
+import type { CsvImportSaveService } from "../../../../srv/modules/ingestion/csvImportSaveService.js";
 import type {
   AttributionCard,
   CsvFormatConfigRecord,
-  CsvParseRequest,
-  CsvSaveRequest,
-  CsvSaveRow,
   DedupResult,
   ParsedCsvFields,
 } from "../../../../srv/modules/ingestion/types.js";
+
+// Read off the kept save entry points, not named: the OData save types are retired.
+type SaveRow = Parameters<typeof CsvImportSaveMapper.toTransactionInsert>[1];
+type SaveRequest = Parameters<CsvImportSaveService["writeImport"]>[0];
 
 /** Selected (primary) card the CSV is imported against. */
 export const CSV_CARD_ID = "a1b2c3d4-0023-4000-8000-0000000000c1";
@@ -170,37 +172,12 @@ export const AMEX_FALLBACK_CSV = [
   "09 Feb. 2026,09 Feb. 2026,NO NAME CHARGE,,$30.00,,,,,,NO NAME CHARGE",
 ].join("\n");
 
-export const VALID_PARSE_REQUEST: CsvParseRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  fileContent: SCOTIA_CSV,
-};
-
-export const REQUEST_MISSING_CARD: CsvParseRequest = {
-  cardInstance_ID: null,
-  fileName: "scotia.csv",
-  fileContent: SCOTIA_CSV,
-};
-
-export const REQUEST_MISSING_FILE: CsvParseRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "",
-  fileContent: SCOTIA_CSV,
-};
-
-export const REQUEST_EMPTY_CONTENT: CsvParseRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  fileContent: "   ",
-};
-
 /** Parsed scalar fields for a new (non-duplicate) row. */
 export const PARSED_FIELDS_NEW: ParsedCsvFields = {
   postedAt: "2026-02-12",
   amount: -27.67,
   rawDescription: "cineplex #7115 qp",
   cardInstance_ID: CSV_CARD_ID,
-  cardholderName: null,
 };
 
 /** Id of the existing transaction a potential duplicate matches. */
@@ -224,20 +201,6 @@ export const SUGGESTION_NONE: CategorizationResult = {
   status: "uncategorized",
 };
 
-/** The `data` block of a valid parseCsvImport action request. */
-export const PARSE_ACTION_DATA = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  fileContent: SCOTIA_CSV,
-};
-
-/** The `data` block of an invalid (empty) parseCsvImport action request. */
-export const PARSE_ACTION_DATA_EMPTY = {
-  cardInstance_ID: "",
-  fileName: "",
-  fileContent: "",
-};
-
 /** Vendor ids referenced by categorized save rows. */
 export const VENDOR_AMAZON_ID = "d1d1d1d1-0000-4000-8000-00000000000a";
 export const VENDOR_CINEPLEX_ID = "d1d1d1d1-0000-4000-8000-00000000000b";
@@ -247,7 +210,7 @@ export const PURCHASE_TYPE_ID = "d2d2d2d2-0000-4000-8000-000000000001";
 export const EARNING_CATEGORY_ID = "d3d3d3d3-0000-4000-8000-000000000001";
 
 /** A fully categorized row — saves as user_corrected. */
-export const SAVE_ROW_CATEGORIZED: CsvSaveRow = {
+export const SAVE_ROW_CATEGORIZED: SaveRow = {
   postedAt: "2026-02-12",
   amount: -27.67,
   rawDescription: "cineplex #7115 qp",
@@ -258,7 +221,7 @@ export const SAVE_ROW_CATEGORIZED: CsvSaveRow = {
 };
 
 /** An uncategorized row — cleared with no vendor/categories. */
-export const SAVE_ROW_UNCATEGORIZED: CsvSaveRow = {
+export const SAVE_ROW_UNCATEGORIZED: SaveRow = {
   postedAt: "2026-02-15",
   amount: -28.8,
   rawDescription: "interest charges-purchase",
@@ -269,7 +232,7 @@ export const SAVE_ROW_UNCATEGORIZED: CsvSaveRow = {
 };
 
 /** A second Amazon row so a top-vendor tally has a clear winner. */
-export const SAVE_ROW_AMAZON: CsvSaveRow = {
+export const SAVE_ROW_AMAZON: SaveRow = {
   postedAt: "2026-02-10",
   amount: -19.99,
   rawDescription: "AMZN MKTP US",
@@ -279,82 +242,16 @@ export const SAVE_ROW_AMAZON: CsvSaveRow = {
   earningCategory_ID: EARNING_CATEGORY_ID,
 };
 
-/** A valid multi-row save request for the selected card. */
-export const VALID_SAVE_REQUEST: CsvSaveRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  skippedCount: 1,
-  rows: [SAVE_ROW_CATEGORIZED, SAVE_ROW_UNCATEGORIZED],
-};
-
-/** A save request whose row list is empty — nothing to persist. */
-export const SAVE_REQUEST_NO_ROWS: CsvSaveRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  skippedCount: 0,
-  rows: [],
-};
-
-/** A save request missing the target card. */
-export const SAVE_REQUEST_MISSING_CARD: CsvSaveRequest = {
-  cardInstance_ID: null,
-  fileName: "scotia.csv",
-  skippedCount: 0,
-  rows: [SAVE_ROW_CATEGORIZED],
-};
-
-/** A save request missing the file name. */
-export const SAVE_REQUEST_MISSING_FILE: CsvSaveRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "",
-  skippedCount: 0,
-  rows: [SAVE_ROW_CATEGORIZED],
-};
-
-/** A save request with a row carrying a non-numeric amount and no date. */
-export const SAVE_REQUEST_BAD_ROW: CsvSaveRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  skippedCount: 0,
-  rows: [
-    {
-      postedAt: "",
-      amount: Number.NaN,
-      rawDescription: "",
-      cardInstance_ID: null,
-      vendor_ID: null,
-      purchaseType_ID: null,
-      earningCategory_ID: null,
-    },
-  ],
-};
-
-/** The `data` block of a valid saveCsvImport action request. */
-export const SAVE_ACTION_DATA = {
+/** Three reviewed rows, one pending row skipped, saved for the selected card. */
+export const SAVE_REQUEST_THREE_ROWS: SaveRequest = {
   cardInstance_ID: CSV_CARD_ID,
   fileName: "scotia.csv",
   skippedCount: 1,
   rows: [SAVE_ROW_AMAZON, SAVE_ROW_CATEGORIZED, SAVE_ROW_UNCATEGORIZED],
 };
 
-/** The `data` block of an invalid (no rows) saveCsvImport action request. */
-export const SAVE_ACTION_DATA_EMPTY = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  skippedCount: 0,
-  rows: [],
-};
-
-/** A save request where Amazon is the clear most-frequent vendor (top-vendor tally). */
-export const SAVE_REQUEST_TOP_AMAZON: CsvSaveRequest = {
-  cardInstance_ID: CSV_CARD_ID,
-  fileName: "scotia.csv",
-  skippedCount: 2,
-  rows: [SAVE_ROW_AMAZON, { ...SAVE_ROW_AMAZON }, SAVE_ROW_UNCATEGORIZED],
-};
-
 /** A save request whose single row carries no vendor — no top vendor to name. */
-export const SAVE_REQUEST_ALL_UNCATEGORIZED: CsvSaveRequest = {
+export const SAVE_REQUEST_ALL_UNCATEGORIZED: SaveRequest = {
   cardInstance_ID: CSV_CARD_ID,
   fileName: "scotia.csv",
   skippedCount: 0,
@@ -364,24 +261,6 @@ export const SAVE_REQUEST_ALL_UNCATEGORIZED: CsvSaveRequest = {
       amount: -5,
       rawDescription: "x",
       cardInstance_ID: CSV_CARD_ID,
-      vendor_ID: null,
-      purchaseType_ID: null,
-      earningCategory_ID: null,
-    },
-  ],
-};
-
-/** A save request whose every field (request + row) is invalid — error accumulation. */
-export const SAVE_REQUEST_ALL_INVALID: CsvSaveRequest = {
-  cardInstance_ID: null,
-  fileName: null,
-  skippedCount: 0,
-  rows: [
-    {
-      postedAt: "",
-      amount: Number.NaN,
-      rawDescription: "",
-      cardInstance_ID: null,
       vendor_ID: null,
       purchaseType_ID: null,
       earningCategory_ID: null,

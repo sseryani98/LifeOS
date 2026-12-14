@@ -10,8 +10,8 @@ Personal financial management system for a Canadian credit card churner. TypeScr
 
 **Sprint:** W1-S3 — Transaction Processing
 **Branch:** sprint/W1-S3
-**Goal:** Transactions categorized, splits supported, historical data backfilled.
-**Stories:** ENH-001, ENH-009, FRM-001, CNV-001
+**Goal:** Transactions categorized, splits supported, historical data backfilled, weekly review surface functional.
+**Stories:** ENH-001, ENH-009, FRM-001, FRM-010, FRM-003, CNV-001
 
 ## Architecture
 
@@ -34,14 +34,14 @@ Personal financial management system for a Canadian credit card churner. TypeScr
     tsconfig.base.json       Shared compilerOptions — this module's tsconfig.json extends it
     scripts/                 The shared lint scripts + generateTestReport.ts, called by path
   Shared/                    lifeos-shared UI5 helpers (DialogManager, Messaging, I18n) — a devDependency served at /lifeos-shared
-db/                          CDS entity models (9 domain folders)
+db/                          CDS entity models (8 domain folders + common/ + data/)
   common/                    Shared aspects + enums.cds (all enum types)
   reference/schema.cds       30 reference entities
   cards/schema.cds           7 card entities
   transactions/schema.cds    3 transaction entities + 1 view
-  points/schema.cds          2 points entities
-  budget/schema.cds          4 budget entities
-  financial/schema.cds       2 financial entities
+  points/schema.cds          0 points entities (not yet built)
+  budget/schema.cds          2 budget entities
+  financial/schema.cds       0 financial entities (not yet built)
   ingestion/schema.cds       6 ingestion entities
   alerts/schema.cds          1 alert entity
   seed/                      CSV seed data (CNV-002, CNV-003)
@@ -53,16 +53,15 @@ srv/
     i18n.properties          CDS field labels (PascalCase keys)
     messages.properties      Runtime messages (camelCase.dots keys)
   modules/
-    shared/                  baseFacade, baseService, logger, messagingUtility, constants
+    shared/                  baseFacade, baseService (`_raiseErrors`), logger, messagingUtility, encryption/currency/dateTime utilities, httpClient, constants, types
     {domain}/                Per-domain: {domain}Facade.ts, {domain}Service.ts, {domain}DataService.ts, {domain}Validator.ts (+ {domain}Mapper.ts when translating shapes)
-    ingestion/               SimpleFIN, CSV, Scheduling, Dedup services (the ingestion domain)
-  util/                      encryptionUtility, dateTimeUtility, currencyUtility
+    ingestion/               SimpleFIN, CSV (parse engine + `csvSession*`/`csvStagingRow*` import session), Scheduling, Dedup services (the ingestion domain)
 app/
-  shared/                    BaseController.ts, controls/, util/formatter.ts, css/theme-overrides.css (transpiled UI5 lib, served at /shared)
+  shared/                    BaseController.ts, BasePageController.ts, constants.ts, controls/, util/ (formatter, Navigation, ObjectPageParser), css/theme-overrides.css (transpiled UI5 lib, served at /shared)
   {app-name}/                One folder per UI app (5 today; more land per sprint)
     package.json ui5.yaml tsconfig.json   per-app UI5 tooling (transpile config)
-    webapp/                  manifest.json, Component.ts, i18n/, ext/ or views/
-    annotations/             Entity-based CDS annotation files (Fiori Elements apps only)
+    webapp/                  manifest.json, Component.ts, i18n/, ext/ (FE) or controller/ view/ model/ (FPM), test/
+    annotations/             Entity-based CDS annotation files (every app except shell)
 test/
   shared/{data,support}/     Cross-cutting fixtures + builders (used across modules or test types)
   unit/{module}/             Per-module unit area, each split into:
@@ -71,6 +70,7 @@ test/
     tests/                   The *.test.ts specs
   integration/{module}/      Same data/support/tests split, per CDS service / domain
   integration/scenarios/     FUT multi-step scenario tests
+  script/{data,support,tests}/  Tests of the module's own package.json wiring (D-345)
   journey/data/              Seed rows for the [journey] cds profile (UI5 OPA5 journeys)
                              ({module}: ingestion=CSV/SimpleFIN/Scheduling/Dedup, shared=utilities, admin, …)
 project/
@@ -78,7 +78,7 @@ project/
   DEFECT_LOG.md              Running defect log
   sprints/                   Sprint checkpoint reports
 scripts/
-  generateKey.ts             ENCRYPTION_KEY generator — the only script left in this module
+  generateKey.ts             ENCRYPTION_KEY generator (+ its constants.ts) — the only script left in this module
 
 ```
 
@@ -91,7 +91,7 @@ They apply here in full. This file carries only what is true of Financial Planne
 
 ## Encryption
 
-- `EncryptionUtility.ts` (AES-256-GCM) guards 4 fields: `card_number_enc`, `cvv_enc`, `expiry_date_enc`, `access_url_enc`. Key in `.env` as `ENCRYPTION_KEY` (gitignored). No raw `crypto` calls outside `EncryptionUtility`
+- `EncryptionUtility.ts` (AES-256-GCM) guards 5 fields: `cardNumberEnc`, `cvvFrontEnc`, `cvvBackEnc`, `expiryDateEnc`, `accessUrlEnc`. Key in `.env` as `ENCRYPTION_KEY` (gitignored). No raw `crypto` calls outside `EncryptionUtility`
 
 ## Design References
 

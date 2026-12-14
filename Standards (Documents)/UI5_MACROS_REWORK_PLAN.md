@@ -11,7 +11,8 @@ difference between this file and a spec is settled by the spec.
 - **Custom columns:** `Switch`, `ComboBox`, `Select`, `Input` and `CheckBox` are allowed inside a
   `macros:Table` custom column. Display controls there stay banned.
 - **Approvals register:** a per-module file a human edits to approve one control in one file. A
-  hook stops an agent writing to it. It ships with no entries in either module.
+  hook stops an agent writing to it. Neither module has the file: the linter reads a missing
+  `design/BANNED_CONTROL_APPROVALS.json` as an empty register, so nothing is approved.
 
 Nothing in this rework is approved "as built". Sandro, 2026-12-10: "nothing is approved or in
 prod, this is a pet project. we should always strive for the correct technical approach."
@@ -32,5 +33,8 @@ Financial Planner's `CNV-001` builds after story 5, because it calls the parser 
 
 ## State of the tree
 
-`UI5-MACROS` is committed (`2322d10`). Story 1, `UI5-CARVEOUTS`, is committed (`27b728e`). Story 2,
-`UI5-DIALOGS`, is through the chain, uncommitted and awaiting Sandro's review. Nothing is committed until he asks.
+`UI5-MACROS` is committed (`2322d10`). Story 1, `UI5-CARVEOUTS`, is committed (`27b728e`), and
+story 2, `UI5-DIALOGS`, is committed (`6d58520`). Stories 3–5 (`FRM-010`, `FRM-001`, `FRM-003`)
+are through the chain, uncommitted and awaiting Sandro's review; with them the planner's
+banned-controls count is 0 and `lint:banned-controls` ends its `lint` chain (D-345). Nothing is
+committed until he asks.

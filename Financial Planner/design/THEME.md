@@ -22,6 +22,7 @@
 | 2026-11-04 | Claude          | §5.13 Favicon added. Summary gains the Favicon row.                                                                                                                                                                   |
 | 2026-11-05 | Claude          | D-090: ObjectPage cards take the 3rem XL gutter their headings use. D-091: IconTabBar header radii (anchor-bar expand icon, overflow, selected bar, focus rings) set to 0. §4.4, §7.2 and the Summary recounted.      |
 | 2026-11-05 | Claude          | Doc refresh: §7.1 gains the Switch On-State block (defect D-035, 9 `--sapButton_Track/Handle_Selected_*` properties); Summary, §6, §7.1 and §7.4 recounted to 111 properties.                                          |
+| 2026-12-10 | Claude          | refresh-docs after the FRM-010 build: §3.3 Neutral no longer lists never synced, which renders as criticality 0 — default text, no icon (D-338, SPEC-01 BR-45). |
 
 ---
 
@@ -94,7 +95,7 @@ The five semantic states defined in DS-001 §6 remain at Horizon defaults. No ov
 | Critical / Error   | Red    | Missed bonus, over budget, sync error               |
 | Warning            | Orange | To Cancel, near budget limit, uncategorized         |
 | Information        | Blue   | Focus state, in-progress bonus, user-corrected      |
-| Neutral            | Grey   | Closed, pending, never synced                       |
+| Neutral            | Grey   | Closed, pending                                     |
 
 ### 3.4 Link Color — Deep Gold
 

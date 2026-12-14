@@ -2,13 +2,23 @@
 // DB owns its own ids here, so no spec reads rows another spec wrote (§6.3).
 // The cross-tier connection/account world stays in test/shared/data.
 
-import type { SimpleFINResponse } from "../../../../srv/modules/ingestion/types.js";
+import type {
+  ClaimRequest,
+  SimpleFINResponse,
+} from "../../../../srv/modules/ingestion/types.js";
 import { AMEX_COBALT_INSTANCE } from "../../../shared/data/cards.js";
 import {
   ACCOUNT_MAPPED_ID,
   CONNECTION_ID,
   EXTERNAL_ACCOUNT_MAPPED,
+  SETUP_TOKEN,
 } from "../../../shared/data/ingestion/simplefin.js";
+
+/** A claim over OData; its own display name tells this connection from the seeded ones. */
+export const CLAIM_VALID_PAYLOAD: ClaimRequest = {
+  setupToken: SETUP_TOKEN,
+  displayName: "Claimed Over OData",
+};
 
 /** SimpleFIN stamps are Unix seconds; fixtures are written in human time. */
 const unixSeconds = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
@@ -213,6 +223,35 @@ export const RESPONSE_REMAP_RESYNC: SimpleFINResponse = {
           posted: unixSeconds("2026-05-27T12:00:00Z"),
           amount: "-21.00",
           description: "REMAP CHARGE",
+        },
+      ],
+    },
+  ],
+};
+
+/** A deactivated connection only the daily-run spec seeds, so it never collides with the stale spec's rows. */
+export const CONNECTION_INACTIVE_SYNC_SEED = {
+  ...CONNECTION_INACTIVE_SEED,
+  ID: "cccccccc-0000-0000-0000-0000000000a3",
+  displayName: "Inactive Daily-Run SimpleFIN",
+} as const;
+
+export const EXTERNAL_ACCOUNT_INACTIVE_SYNC = "sf-acct-inactive-sync";
+export const TX_INACTIVE_SYNC = "sf-tx-inactive-sync";
+
+/** What every connection the daily run visits receives: one charge on an account no connection has yet. */
+export const RESPONSE_INACTIVE_SYNC: SimpleFINResponse = {
+  errors: [],
+  accounts: [
+    {
+      id: EXTERNAL_ACCOUNT_INACTIVE_SYNC,
+      name: "Daily Run Account",
+      transactions: [
+        {
+          id: TX_INACTIVE_SYNC,
+          posted: unixSeconds("2026-05-28T12:00:00Z"),
+          amount: "-9.00",
+          description: "DAILY RUN CHARGE",
         },
       ],
     },

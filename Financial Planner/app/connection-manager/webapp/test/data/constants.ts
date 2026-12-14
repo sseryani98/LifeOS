@@ -1,7 +1,3 @@
-// Named inputs for the Connection Manager unit tests: what the user types into the
-// Add Connection dialog, the OData operation paths the service must bind, and the
-// sync statuses the connections table formats.
-
 /** What the user pastes and names in the Add Connection dialog. */
 export const CLAIM_INPUT = {
   TOKEN: "aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9zaW1wbGVmaW4vY2xhaW0vZGVtbw==",
@@ -31,14 +27,6 @@ export const ADD_DIALOG = {
   ID: "idAddConnectionDialog",
 } as const;
 
-/** Provider Connection `lastSyncStatus` codes. */
-export const SYNC_STATUS_CODE = {
-  SUCCESS: "success",
-  ERROR: "error",
-  NEVER_SYNCED: "never_synced",
-  UNKNOWN: "paused",
-} as const;
-
 /** The rejection a failed OData operation surfaces to the caller. */
 export const OPERATION_FAILURE = {
   MESSAGE: "AdminService operation rejected",
@@ -62,10 +50,16 @@ export const JOURNEY_PAGE = {
 export const CONNECTIONS_COLUMNS = [
   "Display Name",
   "Last Sync",
-  "Error Message",
   "Status",
+  "Error Message",
   "Active",
 ] as const;
+
+/** The journey seed's never-synced connection and the status text its row must show. */
+export const NEVER_SYNCED_CONNECTION = {
+  DISPLAY_NAME: "Household Bridge",
+  STATUS: "Never Synced",
+} as const;
 
 /** The custom actions the view declares on the connections table. */
 export const CONNECTIONS_ACTION = {

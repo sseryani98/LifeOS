@@ -3,7 +3,9 @@
 // resolve a top-vendor name. Kept out of support so data lives in a data/ folder.
 
 import { TO_CANCEL_CARD_INSTANCE } from "../../../shared/data/cards.js";
-import type { CsvSaveRequest } from "../../../../srv/modules/ingestion/types.js";
+import type { CsvImportSaveService } from "../../../../srv/modules/ingestion/csvImportSaveService.js";
+
+type SaveRequest = Parameters<CsvImportSaveService["writeImport"]>[0];
 
 /** A vendor the categorized save row points at, so the summary can name it. */
 export const SAVE_VENDOR = {
@@ -12,7 +14,7 @@ export const SAVE_VENDOR = {
 } as const;
 
 /** The persist spec's own request: distinct descriptions so it reads back only its rows. */
-export const SAVE_REQUEST_PERSIST: CsvSaveRequest = {
+export const SAVE_REQUEST_PERSIST: SaveRequest = {
   cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
   fileName: "cibc-persist.csv",
   skippedCount: 0,
@@ -45,7 +47,7 @@ export const SAVE_REQUEST_PERSIST_DESCRIPTIONS = [
 ];
 
 /** A two-row save request: one categorized (Amazon), one cleared uncategorized. */
-export const SAVE_REQUEST_INTEGRATION: CsvSaveRequest = {
+export const SAVE_REQUEST_INTEGRATION: SaveRequest = {
   cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
   fileName: "cibc.csv",
   skippedCount: 2,
@@ -72,21 +74,7 @@ export const SAVE_REQUEST_INTEGRATION: CsvSaveRequest = {
 };
 
 /** The import-log spec's own write — read back by this file name only. */
-export const SAVE_REQUEST_LOG: CsvSaveRequest = {
+export const SAVE_REQUEST_LOG: SaveRequest = {
   ...SAVE_REQUEST_INTEGRATION,
   fileName: "cibc-log.csv",
-};
-
-/** The saveCsvImport body posted over OData, under its own file name. */
-export const SAVE_ODATA_PAYLOAD = {
-  ...SAVE_REQUEST_INTEGRATION,
-  fileName: "cibc-odata.csv",
-};
-
-/** A saveCsvImport body with no rows — the validator must turn it into a 400. */
-export const SAVE_ODATA_NO_ROWS = {
-  cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
-  fileName: "cibc-empty.csv",
-  skippedCount: 0,
-  rows: [],
 };

@@ -42,13 +42,13 @@ describe("TransactionMapper", () => {
   });
 
   describe("toRecurringSplitTemplate", () => {
-    /** Postgres returns decimals as strings; a template must reach the Split dialog as numbers, or it pre-fills "0.2000" and the share maths breaks. */
+    /** Postgres returns decimals as strings; a template must reach the Split dialog as numbers, or it pre-fills "20.00" and the share maths breaks. */
     it("coerces a percentage template's string decimals to numbers", () => {
       const template = TransactionMapper.toRecurringSplitTemplate(
         PG_PCT_TEMPLATE_ROW,
       );
 
-      expect(template.mySharePct).toBe(0.2);
+      expect(template.mySharePct).toBe(20);
       expect(template.myShareAmount).toBe(22);
       expect(template.splitDescription).toBe("Padel with friends");
     });

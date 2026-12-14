@@ -1,27 +1,25 @@
 using TransactionService as svc from '../../../srv/transaction-service';
 
-annotate svc.Transactions with @Capabilities.FilterRestrictions: {
-  FilterExpressionRestrictions: [{
-    Property          : postedAt,
-    AllowedExpressions: 'SingleRange'
-  }]
-};
+annotate svc.Transactions with @Capabilities.FilterRestrictions: {FilterExpressionRestrictions: [{
+  Property          : postedAt,
+  AllowedExpressions: 'SingleRange'
+}]};
 
 annotate svc.Transactions with @UI: {
-  HeaderInfo             : {
+  HeaderInfo              : {
     TypeName      : '{i18n>Transaction}',
     TypeNamePlural: '{i18n>Transactions}',
     Title         : {Value: headerTitle},
     Description   : {Value: postedAt}
   },
-  PresentationVariant    : {
+  PresentationVariant     : {
     SortOrder     : [{
       Property  : postedAt,
       Descending: true
     }],
     Visualizations: ['@UI.LineItem']
   },
-  SelectionFields        : [
+  SelectionFields         : [
     postedAt,
     rawDescription,
     vendor_ID,
@@ -36,7 +34,7 @@ annotate svc.Transactions with @UI: {
   ],
   // Sized for a 1440px viewport: a date, a 4-digit amount with its currency and
   // the longest status label each fit on one line.
-  LineItem               : [
+  LineItem                : [
     {
       Value                : postedAt,
       Label                : '{i18n>Transaction.postedAtShort}',
@@ -87,12 +85,12 @@ annotate svc.Transactions with @UI: {
       ![@HTML5.CssDefaults]: {width: '4%'}
     }
   ],
-  DataPoint #Amount      : {
+  DataPoint #Amount       : {
     Value      : amount,
     Title      : '{i18n>Transaction.amount}',
     Criticality: amountCriticality
   },
-  HeaderFacets           : [
+  HeaderFacets            : [
     {
       $Type : 'UI.ReferenceFacet',
       ID    : 'AmountHeader',
@@ -104,8 +102,8 @@ annotate svc.Transactions with @UI: {
       Target: '@UI.FieldGroup#StatusHeader'
     }
   ],
-  // A FieldGroup, not a DataPoint: FE draws a header DataPoint large and without
-  // its criticality icon, unlike the list and the Match card.
+  // A FieldGroup so the header status matches the list column and the Match
+  // card (same size, criticality icon shown).
   FieldGroup #StatusHeader: {Data: [{
     Value      : categorizationStatus,
     Criticality: statusCriticality
@@ -113,13 +111,13 @@ annotate svc.Transactions with @UI: {
   // Three groups, each in its own subsection below: one form holding all three
   // gave a group two columns at some widths and split its fields 2+1, so each
   // group gets a whole form and lays out as one row under its own heading.
-  FieldGroup #Details    : {Data: [
+  FieldGroup #Details     : {Data: [
     {Value: rawDescription},
     {Value: vendor_ID},
     {Value: purchaseType_ID},
     {Value: earningCategory_ID}
   ]},
-  FieldGroup #Posting    : {Data: [
+  FieldGroup #Posting     : {Data: [
     {Value: amount},
     {Value: postedAt},
     {
@@ -131,12 +129,12 @@ annotate svc.Transactions with @UI: {
     },
     {Value: source}
   ]},
-  FieldGroup #UserInput  : {Data: [
+  FieldGroup #UserInput   : {Data: [
     {Value: cardInstance_ID},
     {Value: notes},
     {Value: isExcluded}
   ]},
-  FieldGroup #Suggestions: {Data: [
+  FieldGroup #Suggestions : {Data: [
     {Value: matchedPattern},
     {Value: matchConfidence},
     {
@@ -144,7 +142,7 @@ annotate svc.Transactions with @UI: {
       Criticality: statusCriticality
     }
   ]},
-  Facets                 : [
+  Facets                  : [
     {
       $Type : 'UI.CollectionFacet',
       ID    : 'Details',
@@ -219,25 +217,25 @@ annotate svc.Transactions with @Common.SideEffects #VendorPicked: {
 };
 
 annotate svc.Transactions with {
-  ID                    @UI.Hidden;
-  createdAt             @UI.Hidden;
-  createdBy             @UI.Hidden;
-  modifiedAt            @UI.Hidden;
-  modifiedBy            @UI.Hidden;
-  statusCriticality     @UI.Hidden;
-  amountCriticality     @UI.Hidden;
-  headerTitle           @UI.HiddenFilter  @title: '{i18n>Transaction.headerTitle}';
-  matchedPattern        @readonly  @UI.HiddenFilter  @title: '{i18n>Transaction.matchedPattern}';
-  matchConfidence       @readonly  @UI.HiddenFilter  @title: '{i18n>Transaction.matchConfidence}';
-  providerAccount       @UI.Hidden;
-  externalId            @UI.Hidden;
-  rawDescription        @readonly  @title: '{i18n>Transaction.rawDescription}';
-  amount                @readonly  @title: '{i18n>Transaction.amount}'  @Measures.ISOCurrency: 'CAD';
-  postedAt              @readonly  @title: '{i18n>Transaction.postedAt}';
-  transactedAt          @readonly  @title: '{i18n>Transaction.transactedAt}';
-  source                @readonly
-                        @title : '{i18n>Transaction.source}'
-                        @Common: {
+  ID                   @UI.Hidden;
+  createdAt            @UI.Hidden;
+  createdBy            @UI.Hidden;
+  modifiedAt           @UI.Hidden;
+  modifiedBy           @UI.Hidden;
+  statusCriticality    @UI.Hidden;
+  amountCriticality    @UI.Hidden;
+  headerTitle          @UI.HiddenFilter                          @title              : '{i18n>Transaction.headerTitle}';
+  matchedPattern       @readonly                                 @UI.HiddenFilter                                   @title               : '{i18n>Transaction.matchedPattern}';
+  matchConfidence      @readonly                                 @UI.HiddenFilter                                   @title               : '{i18n>Transaction.matchConfidence}';
+  providerAccount      @UI.Hidden;
+  externalId           @UI.Hidden;
+  rawDescription       @readonly                                 @title              : '{i18n>Transaction.rawDescription}';
+  amount               @readonly                                 @title              : '{i18n>Transaction.amount}'  @Measures.ISOCurrency: 'CAD';
+  postedAt             @readonly                                 @title              : '{i18n>Transaction.postedAt}';
+  transactedAt         @readonly                                 @title              : '{i18n>Transaction.transactedAt}';
+  source               @readonly
+                       @title : '{i18n>Transaction.source}'
+                       @Common: {
     Text           : sourceType.name,
     TextArrangement: #TextOnly,
     ValueListWithFixedValues,
@@ -256,14 +254,14 @@ annotate svc.Transactions with {
       ]
     }
   };
-  categorizationStatus  @readonly
-                        @title : '{i18n>Transaction.categorizationStatus}'
-                        @Common: {
+  categorizationStatus @readonly
+                       @title : '{i18n>Transaction.categorizationStatus}'
+                       @Common: {
     FilterDefaultValue: 'uncategorized',
-    Text           : categorizationStatusType.name,
-    TextArrangement: #TextOnly,
+    Text              : categorizationStatusType.name,
+    TextArrangement   : #TextOnly,
     ValueListWithFixedValues,
-    ValueList      : {
+    ValueList         : {
       CollectionPath: 'CategorizationStatusTypes',
       Parameters    : [
         {
@@ -278,12 +276,12 @@ annotate svc.Transactions with {
       ]
     }
   };
-  hasSplit              @readonly  @title: '{i18n>Transaction.hasSplit}';
-  notes                 @title: '{i18n>Transaction.notes}';
+  hasSplit             @readonly                                 @title              : '{i18n>Transaction.hasSplit}';
+  notes                @title: '{i18n>Transaction.notes}';
   // A boolean always holds a value, so the page must never mark it required.
-  isExcluded            @title: '{i18n>Transaction.isExcluded}'  @Common.FieldControl: #Optional;
-  vendor                @title : '{i18n>Transaction.vendor}'
-                        @Common: {
+  isExcluded           @title : '{i18n>Transaction.isExcluded}'  @Common.FieldControl: #Optional;
+  vendor               @title : '{i18n>Transaction.vendor}'
+                       @Common: {
     Text           : vendor.name,
     TextArrangement: #TextOnly,
     ValueList      : {
@@ -301,8 +299,8 @@ annotate svc.Transactions with {
       ]
     }
   };
-  purchaseType          @title : '{i18n>Transaction.purchaseType}'
-                        @Common: {
+  purchaseType         @title : '{i18n>Transaction.purchaseType}'
+                       @Common: {
     Text           : purchaseType.name,
     TextArrangement: #TextOnly,
     ValueListWithFixedValues,
@@ -321,8 +319,8 @@ annotate svc.Transactions with {
       ]
     }
   };
-  earningCategory       @title : '{i18n>Transaction.earningCategory}'
-                        @Common: {
+  earningCategory      @title : '{i18n>Transaction.earningCategory}'
+                       @Common: {
     Text           : earningCategory.name,
     TextArrangement: #TextOnly,
     ValueListWithFixedValues,
@@ -341,8 +339,8 @@ annotate svc.Transactions with {
       ]
     }
   };
-  cardInstance          @title : '{i18n>Transaction.cardInstance}'
-                        @Common: {
+  cardInstance         @title : '{i18n>Transaction.cardInstance}'
+                       @Common: {
     Text           : cardInstance.marketCard.name,
     TextArrangement: #TextOnly,
     ValueListWithFixedValues,
@@ -363,9 +361,8 @@ annotate svc.Transactions with {
   };
 };
 
-// My Share % is the manifest's custom field: the stored 0–1 fraction must show
-// and edit as the 0–100 the Split dialog uses.
 annotate svc.TransactionSplits with @UI: {FieldGroup #General: {Data: [
+  {Value: mySharePct},
   {Value: myShareAmount},
   {Value: splitDescription},
   {Value: isRecurring}
@@ -389,22 +386,22 @@ annotate svc.TransactionSplits with {
   createdBy        @UI.Hidden;
   modifiedAt       @UI.Hidden;
   modifiedBy       @UI.Hidden;
-  mySharePct       @title: '{i18n>TransactionSplit.mySharePct}';
+  mySharePct       @title: '{i18n>TransactionSplit.mySharePct}'     @Measures.Unit       : '%';
   // Either share may be entered, so neither is required; the backend fills the amount.
   myShareAmount    @title: '{i18n>TransactionSplit.myShareAmount}'  @Measures.ISOCurrency: 'CAD'  @Common.FieldControl: #Optional;
   splitDescription @title: '{i18n>TransactionSplit.splitDescription}';
-  isRecurring      @title: '{i18n>TransactionSplit.isRecurring}'  @Common.FieldControl: #Optional;
+  isRecurring      @title: '{i18n>TransactionSplit.isRecurring}'    @Common.FieldControl : #Optional;
 };
 
 annotate svc.CategorizationStatusTypes with {
-  code @UI.Hidden  @Common: {
+  code  @UI.Hidden  @Common: {
     Text           : name,
     TextArrangement: #TextOnly
   };
 };
 
 annotate svc.TransactionSourceTypes with {
-  code @UI.Hidden  @Common: {
+  code  @UI.Hidden  @Common: {
     Text           : name,
     TextArrangement: #TextOnly
   };
@@ -489,10 +486,10 @@ annotate svc.VendorCategoryAlternatives with @UI: {
 };
 
 annotate svc.VendorCategoryAlternatives with {
-  comboKey        @UI.Hidden;
-  vendor_ID       @UI.Hidden;
-  purchaseType_ID @title : '{i18n>Transaction.purchaseType}'
-                  @Common: {
+  comboKey           @UI.Hidden;
+  vendor_ID          @UI.Hidden;
+  purchaseType_ID    @title : '{i18n>Transaction.purchaseType}'
+                     @Common: {
     Text           : purchaseType.name,
     TextArrangement: #TextOnly
   };
@@ -501,5 +498,5 @@ annotate svc.VendorCategoryAlternatives with {
     Text           : earningCategory.name,
     TextArrangement: #TextOnly
   };
-  usageCount      @title: '{i18n>VendorCategoryAlternative.usageCount}';
+  usageCount         @title: '{i18n>VendorCategoryAlternative.usageCount}';
 };

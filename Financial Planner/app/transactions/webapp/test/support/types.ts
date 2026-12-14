@@ -1,5 +1,3 @@
-// Shapes of the CategorizationActions and SplitActions unit-test fakes.
-
 import type ExtensionAPI from "sap/fe/templates/ListReport/ExtensionAPI";
 import type FormElement from "sap/ui/layout/form/FormElement";
 import type JSONModel from "sap/ui/model/json/JSONModel";
@@ -44,6 +42,7 @@ export interface CollaboratorCalls {
 
 export interface CollaboratorStubs {
   calls: CollaboratorCalls;
+  rejectExistingSplit(message: string): void;
   rejectNextServiceCall(message: string, target?: string): void;
   rejectSuggestion(message: string): void;
   restore(): void;
@@ -87,9 +86,11 @@ export interface SplitDialogValues {
   recurring: boolean;
 }
 
-export interface ShareInputLook {
-  textAlign: string;
-  placeholder: string;
+export interface ShareFieldLook {
+  label: string;
+  position: number;
+  fieldType: string;
+  text: string;
 }
 
 export interface DialogInputLook {
@@ -123,6 +124,7 @@ export interface TransactionsListActions {
   writeDialogInputText(inputId: string, text: string): void;
   openRowByDescription(description: string): void;
   startObjectPageEdit(): void;
+  writeSplitSharePercent(text: string): void;
   navigateToHash(hash: string): void;
   writeAddressHash(hash: string): void;
   navigateBackInBrowser(): void;
@@ -138,19 +140,17 @@ export interface TransactionsListAssertions {
   checkFilterTokenText(text: string): void;
   checkColumnHeader(header: string): void;
   checkSplitIcon(description: string, shown: boolean): void;
-  checkSplitSharePercent(percent: string): void;
-  checkSplitSharePercentEmpty(): void;
+  checkSplitSharePercent(look: ShareFieldLook): void;
+  checkSplitShareAmountValue(value: string): void;
   checkLabelRequired(text: string): void;
   checkFieldHidden(label: string): void;
   checkDialogInputAlign(inputId: string, textAlign: string): void;
-  checkSplitSharePercentInput(look: ShareInputLook): void;
   checkDialogInputLook(inputId: string, look: DialogInputLook): void;
   checkDialogInputsSameWidth(firstId: string, secondId: string): void;
   checkHeaderStatus(look: HeaderStatusLook): void;
   checkRecordHeaderStatus(transactionId: string, look: HeaderStatusLook): void;
   checkDialogInputValue(inputId: string, value: string): void;
   checkDialogInputState(inputId: string, state: string): void;
-  checkSplitShareInputsSameWidth(): void;
   checkRecurringControl(controlType: string, inDialog: boolean): void;
   checkDetailsGroupTitles(anchorLabel: string, titles: readonly string[]): void;
   checkDetailsGroupsIntact(
@@ -170,11 +170,6 @@ export interface JourneyWhen {
 
 export interface JourneyThen extends Opa5 {
   onTheTransactionsList: TransactionsListAssertions;
-}
-
-export interface FakeSplitContext {
-  requested: unknown[][];
-  requestSideEffects(paths: unknown[]): Promise<void>;
 }
 
 export interface FakePageContext {

@@ -55,5 +55,25 @@ describe("CsvImportSaveMapper", () => {
 
       expect(insert.categorizationStatus).toBe("user_corrected");
     });
+
+    /** A purchase type alone is a human decision too; booking it as uncategorized lets later categorization overwrite it as untouched. */
+    it("treats a row with only a purchase type as user_corrected", () => {
+      const insert = CsvImportSaveMapper.toTransactionInsert(ROW_ID, {
+        ...SAVE_ROW_UNCATEGORIZED,
+        purchaseType_ID: PURCHASE_TYPE_ID,
+      });
+
+      expect(insert.categorizationStatus).toBe("user_corrected");
+    });
+
+    /** An earning category alone is a human decision too; booking it as uncategorized lets later categorization overwrite it as untouched. */
+    it("treats a row with only an earning category as user_corrected", () => {
+      const insert = CsvImportSaveMapper.toTransactionInsert(ROW_ID, {
+        ...SAVE_ROW_UNCATEGORIZED,
+        earningCategory_ID: EARNING_CATEGORY_ID,
+      });
+
+      expect(insert.categorizationStatus).toBe("user_corrected");
+    });
   });
 });

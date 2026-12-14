@@ -6,6 +6,7 @@ import {
   CONNECTIONS_ACTION,
   CONNECTIONS_COLUMNS,
   JOURNEY_PAGE,
+  NEVER_SYNCED_CONNECTION,
 } from "../data/constants";
 import type { JourneyThen, JourneyWhen } from "../support/types";
 import "./pages/ConnectionManager";
@@ -26,6 +27,17 @@ opaTest(
 
     then.onTheConnectionManagerPage.checkConnectionsTableColumns(
       CONNECTIONS_COLUMNS,
+    );
+  },
+);
+
+/** The Status column must show the status code's name through its Text annotation, never the raw code. */
+opaTest(
+  "shows a never-synced connection's status by name",
+  (_given: Opa5, _when: JourneyWhen, then: JourneyThen) => {
+    then.onTheConnectionManagerPage.checkConnectionStatus(
+      NEVER_SYNCED_CONNECTION.DISPLAY_NAME,
+      NEVER_SYNCED_CONNECTION.STATUS,
     );
   },
 );

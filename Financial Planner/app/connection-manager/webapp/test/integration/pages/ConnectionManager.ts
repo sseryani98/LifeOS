@@ -3,6 +3,7 @@
 // and the label the page declares, never by an FE-internal id.
 
 import type Dialog from "sap/m/Dialog";
+import type ObjectStatus from "sap/m/ObjectStatus";
 import type UI5Element from "sap/ui/core/Element";
 import type MdcTable from "sap/ui/mdc/Table";
 import Opa5 from "sap/ui/test/Opa5";
@@ -92,6 +93,36 @@ Opa5.createPageObjects({
             table.getColumns().map(column => column.getHeader()),
             headers,
             "The connections table shows its declared columns in order",
+          );
+        });
+      },
+      checkConnectionStatus(
+        this: Opa5,
+        displayName: string,
+        status: string,
+      ): void {
+        findConnectionsTable(this, table => {
+          this.waitFor(
+            buildControlsWait(
+              {
+                controlType: "sap.m.ObjectStatus",
+                viewName: JOURNEY_PAGE.VIEW_NAME,
+                matchers: [
+                  new Ancestor(table) as unknown as Matcher,
+                  (control: UI5Element) =>
+                    control.getBindingContext()?.getProperty("displayName") ===
+                    displayName,
+                ],
+                errorMessage: `The connections table has no status for "${displayName}"`,
+              },
+              statuses => {
+                Opa5.assert.strictEqual(
+                  (statuses[0] as ObjectStatus).getText(),
+                  status,
+                  `"${displayName}" shows its status by name`,
+                );
+              },
+            ),
           );
         });
       },

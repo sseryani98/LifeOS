@@ -1,45 +1,44 @@
-// CSV import storyline over OData: upload an issuer export, save the reviewed
-// rows, upload the same export again. Proves what save stores is what parse
-// later matches, so a repeated or overlapping export never double-counts spend.
+// CSV import storyline over OData: upload an export, clear and save it, upload
+// the same export again. Proves what save books is what the next start matches,
+// so a repeated or overlapping export never double-counts spend.
 
 import cds from "@sap/cds";
 
+import { REUPLOAD_FILE } from "../ingestion/data/csvSessionFiles.js";
+import { SCOTIA_CARDS } from "../ingestion/data/csvSessionWorld.js";
 import {
-  registerCsvImportHandlers,
-  seedCsvImport,
-} from "../ingestion/support/csvImport.js";
-import { CIBC_REIMPORT_UPLOAD } from "./data/csvImport.js";
-import {
-  buildCsvImportJourney,
-  readTransactionIdsForCard,
-} from "./support/csvImport.js";
+  bindTransactionService,
+  buildSessionApi,
+  clearRemainingRows,
+  readStoredSessionRows,
+  readTransactionsOfCards,
+  seedSessionWorld,
+} from "../ingestion/support/csvSession.js";
 
-const { POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
-const { uploadCsv, saveReviewed } = buildCsvImportJourney(POST);
+const http = cds.test("serve", "--with-mocks", "--in-memory");
+const api = buildSessionApi(http);
 
-beforeAll(registerCsvImportHandlers);
-beforeAll(seedCsvImport);
+beforeAll(async () => {
+  await bindTransactionService();
+  await seedSessionWorld();
+});
 
 describe("CSV import re-upload journey", () => {
-  /** Each tier seeds its own duplicate; only a real save followed by a real parse catches drift between what save stores and what dedup matches, which would re-import every row. */
-  it("flags every saved row as a potential duplicate when the same export is uploaded again", async () => {
-    const firstReview = await uploadCsv({ ...CIBC_REIMPORT_UPLOAD });
-    const summary = await saveReviewed(CIBC_REIMPORT_UPLOAD, firstReview.data);
-    const savedIds = await readTransactionIdsForCard(
-      CIBC_REIMPORT_UPLOAD.cardInstance_ID,
-    );
+  /** Each tier stages its own duplicate; only a real save followed by a real start catches drift between what save books and what dedup matches, which would re-import every row. */
+  it("stages every saved row as a potential duplicate when the same export is uploaded again", async () => {
+    const first = await api.startImport(SCOTIA_CARDS.REUPLOAD.ID, [REUPLOAD_FILE]);
+    const firstRows = await readStoredSessionRows(String(first.data.ID));
+    await clearRemainingRows(api, String(first.data.ID));
+    const summary = await api.sessionAction(String(first.data.ID), "save");
+    const savedIds = (await readTransactionsOfCards([SCOTIA_CARDS.REUPLOAD.ID])).map(transaction => transaction.ID);
 
-    const secondReview = await uploadCsv({ ...CIBC_REIMPORT_UPLOAD });
+    const second = await api.startImport(SCOTIA_CARDS.REUPLOAD.ID, [REUPLOAD_FILE]);
 
-    expect(firstReview.data.newRows).to.have.length(2);
-    expect(firstReview.data.potentialDuplicates).to.have.length(0);
-    expect(summary.data.transactionCount).to.equal(2);
-    expect(secondReview.data.newRows).to.have.length(0);
-    expect(secondReview.data.potentialDuplicates).to.have.length(
-      firstReview.data.newRows.length,
-    );
-    expect(
-      secondReview.data.potentialDuplicates.map(row => row.matchedTransactionId),
-    ).to.have.members(savedIds);
+    const secondRows = await readStoredSessionRows(String(second.data.ID));
+    expect(firstRows.map(row => row.bucket)).toEqual(["new", "new"]);
+    expect(summary.data.transactionCount).toBe(2);
+    expect(second.status).toBe(200);
+    expect(secondRows.map(row => row.bucket)).toEqual(["duplicate", "duplicate"]);
+    expect(secondRows.map(row => row.matchedTransaction_ID).sort()).toEqual([...savedIds].sort());
   });
 });

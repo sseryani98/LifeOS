@@ -1,0 +1,33 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+>
+    <Dialog
+        id="idResumeImportDialog"
+        title="{i18n>resumeTitle}"
+        type="Message"
+        state="Warning"
+    >
+        <content>
+            <Text
+                id="idThisCardHasAnUnfinishedImportText"
+                text="{i18n>resumeMessage}"
+            />
+        </content>
+        <beginButton>
+            <Button
+                id="idResumeButton"
+                text="{i18n>resume}"
+                type="Emphasized"
+                press=".onButtonResumeImportPress"
+            />
+        </beginButton>
+        <endButton>
+            <Button
+                id="idDiscardButton"
+                text="{i18n>discard}"
+                press=".onButtonDiscardImportPress"
+            />
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

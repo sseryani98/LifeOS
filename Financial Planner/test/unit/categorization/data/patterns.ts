@@ -1,5 +1,3 @@
-// Named test data for the categorization engine.
-// UPPER_SNAKE_CASE constants — no inline payloads in tests.
 // Confidence names use the seeded Title Case values so the matcher's case-folding runs.
 
 import { CONFIDENCE } from "../../../../srv/modules/categorization/constants.js";

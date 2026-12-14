@@ -23,14 +23,11 @@
       "minUI5Version": "1.136.16",
       "libs": {
         "sap.m": {},
-        "sap.ui.core": {}
+        "sap.ui.core": {},
+        "sap.ui.unified": {},
+        "sap.fe.core": {},
+        "sap.fe.macros": {}
       }
-    },
-    "rootView": {
-      "viewName": "com.financialplanner.csvimportwizard.view.App",
-      "type": "XML",
-      "async": true,
-      "id": "idRootApp"
     },
     "models": {
       "i18n": {
@@ -46,20 +43,12 @@
           "operationMode": "Server",
           "autoExpandSelect": true,
           "groupId": "$auto",
-          "updateGroupId": "$auto"
+          "updateGroupId": "$auto",
+          "earlyRequests": true
         }
       }
     },
     "routing": {
-      "config": {
-        "routerClass": "sap.m.routing.Router",
-        "type": "View",
-        "viewType": "XML",
-        "path": "com.financialplanner.csvimportwizard.view",
-        "controlId": "idRootApp",
-        "controlAggregation": "pages",
-        "async": true
-      },
       "routes": [
         {
           "pattern": "CsvImport:?query:",
@@ -69,10 +58,17 @@
       ],
       "targets": {
         "CsvImportWizard": {
-          "type": "View",
-          "name": "CsvImportWizard",
-          "id": "idCsvImportWizardView",
-          "level": 1
+          "type": "Component",
+          "id": "CsvImportWizard",
+          "contextPattern": "",
+          "name": "sap.fe.core.fpm",
+          "options": {
+            "settings": {
+              "viewName": "com.financialplanner.csvimportwizard.view.CsvImportWizard",
+              "contextPath": "/ImportSessions",
+              "navigation": {}
+            }
+          }
         }
       }
     }

@@ -4,15 +4,6 @@
  */
 export default {
   /**
-   * Maps a cleared flag to the row's ObjectStatus semantic state.
-   * @param cleared whether the row has been cleared
-   * @returns "Success" when cleared, "None" otherwise
-   */
-  formatClearedState(cleared: boolean): string {
-    return cleared ? "Success" : "None";
-  },
-
-  /**
    * Renders a vendor name for the summary, falling back to a dash when the
    * batch had no categorized vendor.
    * @param name the top vendor name, or null

@@ -20,6 +20,7 @@
 | 2026-11-05 | Claude          | Doc refresh: D-336 amendment recorded (list read-only; §4.3 columns, BR-21, BR-25, FUT-012, FUT-015 and the §6 vendor row now describe object-page editing). D-335: Recurring Splits table names the `suggestRecurringSplit` surface and template order; §6 adopts its two app-tier guards. |
 | 2026-11-05 | Sandro & Claude | D-337: BR-12, BR-23 and BR-24 state the three defaults Sandro confirmed (defects D-076, D-065, D-055). |
 | 2026-12-10 | Sandro & Claude | D-339: My Share % is stored as a percent 0–100 and rendered on the object page by annotation with a `%` unit (§3 Amendment 4, §4.2, §4.3 Split section, BR-13, §6 range row, FUT-008 amended; BR-30 … BR-36 and FUT-016 … FUT-022 added). The hand-built field, its handler and `PercentFractionType` are deleted. |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-001 build: BR-30, BR-31, §4.2 inputs and the §6 range and amount rows name the `SharePercent`/`ShareAmount` types that carry the ranges; BR-34 names where the percent divisor now lives. No rule changed. |
 
 ---
 
@@ -169,7 +170,7 @@ When a user assigns or corrects a transaction's vendor + categories:
 
 ### 4.2 ENH-009 — Split Transaction Logic [Enhancement]
 
-**Inputs:** `transaction_id`, either `my_share_pct` (~~decimal 0–1~~ percent 0–100, `Decimal(5,2)` — D-339) or `my_share_amount` (decimal)
+**Inputs:** `transaction_id`, either `my_share_pct` (~~decimal 0–1~~ percent 0–100, `Decimal(5,2)` — D-339) or `my_share_amount` (`Decimal(15,2)`, at least 0)
 
 **Outputs:** Transaction Split record created/updated
 
@@ -342,8 +343,8 @@ Helps the user understand why the system suggested what it did and pick alternat
 | BR-16 | Reimbursed transaction = split with `my_share_pct = 0`, `my_share_amount = 0`.                                                                                                                                         |
 | BR-17 | Recurring split suggestion: when incoming transaction matches a vendor with an existing `is_recurring = true` split, suggest same terms. Percentage-based recalculates on new amount; dollar-based keeps fixed amount. |
 | BR-18 | Recurring splits are suggested only, never auto-applied. User confirms during review.                                                                                                                                  |
-| BR-30 | `my_share_pct` is a percentage 0–100, `Decimal(5,2)`, on `TransactionSplit`, the `splitTransaction` parameter, `SplitResult` and `SplitSuggestion`; the recurring suggestion carries the percent. No layer converts it to or from a fraction (D-339). |
-| BR-31 | `@assert.range: [0, 100]` on the `splitTransaction` parameter (message `transaction.split.pctOutOfRange`, "Enter a percentage between 0 and 100") and on the `TransactionSplit.mySharePct` element (D-339). |
+| BR-30 | `my_share_pct` is a percentage 0–100, `Decimal(5,2)` (named type `SharePercent`), on `TransactionSplit`, the `splitTransaction` parameter, `SplitResult` and `SplitSuggestion`; `my_share_amount` carries the named type `ShareAmount` (`Decimal(15,2)`) in the same four places; the recurring suggestion carries the percent. No layer converts it to or from a fraction (D-339). |
+| BR-31 | `@assert.range: [0, 100]` on the `splitTransaction` parameter (message `transaction.split.pctOutOfRange`, "Enter a percentage between 0 and 100") and on the `TransactionSplit.mySharePct` element (D-339). Both get it from the named type `SharePercent`, which declares the range once. |
 
 ### FRM-001 — Transaction List & Review
 
@@ -360,7 +361,7 @@ Helps the user understand why the system suggested what it did and pick alternat
 | BR-27 | Categorization suggestions section on object page: shows matched pattern, confidence, and alternative (PT, EC) combos.                                                       |
 | BR-32 | Object-page Split section: `{Value: mySharePct}` is the first entry of the `TransactionSplits` `FieldGroup #General`, the element carries `@Measures.Unit: '%'`, and its label is "My Share" (`TransactionSplit.mySharePct` in `srv/_i18n/i18n.properties` and in `app/transactions/webapp/i18n/i18n.properties`). Rendering is FE's default for a `Decimal(5,2)` with a unit ("20.00 %"). The hand-built field's fixes (defects D-067, D-071, D-078) retire with it and are not re-asserted (D-339). |
 | BR-33 | Editing My Share on the object page re-reads My Share Amount through the existing `@Common.SideEffects #Share` (`mySharePct` a source, both shares targets). No UI5 handler (D-339). |
-| BR-34 | Deleted: the `MySharePercent` custom-field block in `app/transactions/webapp/manifest.json`; `ext/fragment/MySharePercentField.fragment.xml`; `ext/MySharePercentFieldHandlers.ts`; `app/shared/util/PercentFractionType.ts`, its `app/shared/test/unit/PercentFractionType.qunit.ts` and that file's import in `app/shared/test/unit/unitTests.qunit.ts`; `TransactionsService.refreshSplitShare`, its QUnit module "TransactionsService — Split share refresh" and the test constant `SPLIT_SHARE_REFRESH`; `SPLIT_SHARE`; `SPLIT_PERCENT.FRACTION_DECIMALS`; `PERCENT.SHOWN_DECIMALS` and `PERCENT.STORED_DECIMALS` (`PERCENT.DIVISOR` stays for `SplitTerms.deriveAmount`); any constant left with no reader; the custom-field comment above `FieldGroup #General` in `app/transactions/annotations/transactions.cds`. The i18n keys the Split dialog reads (`splitMySharePct`, `splitPctUnit`, `splitPctEmptyPlaceholder`) stay (D-339). |
+| BR-34 | Deleted: the `MySharePercent` custom-field block in `app/transactions/webapp/manifest.json`; `ext/fragment/MySharePercentField.fragment.xml`; `ext/MySharePercentFieldHandlers.ts`; `app/shared/util/PercentFractionType.ts`, its `app/shared/test/unit/PercentFractionType.qunit.ts` and that file's import in `app/shared/test/unit/unitTests.qunit.ts`; `TransactionsService.refreshSplitShare`, its QUnit module "TransactionsService — Split share refresh" and the test constant `SPLIT_SHARE_REFRESH`; `SPLIT_SHARE`; `SPLIT_PERCENT.FRACTION_DECIMALS`; `PERCENT.SHOWN_DECIMALS` and `PERCENT.STORED_DECIMALS` (the divisor stays, as `SPLIT_PERCENT.DIVISOR` in `app/transactions/webapp/constants.ts`, for `SplitTerms.deriveAmount`; `PERCENT` itself is gone from `app/shared/constants.ts`); any constant left with no reader; the custom-field comment above `FieldGroup #General` in `app/transactions/annotations/transactions.cds`. The i18n keys the Split dialog reads (`splitMySharePct`, `splitPctUnit`, `splitPctEmptyPlaceholder`) stay (D-339). |
 | BR-35 | The Split dialog stays a custom dialog. `SplitTerms.buildSeed` and `SplitTerms.resolveShares` pass the percentage through unconverted; the dialog's 0–100 range and two-decimal checks are unchanged (D-339). |
 | BR-36 | Nothing in `app/transactions/` holds an `sap.m.ObjectNumber` or `sap.m.Input` outside a dialog. With Project Tracker `UI5-CARVEOUTS` (Project Tracker SPEC-14) built, `lintBannedControls.ts` run from `Financial Planner/` reports no finding under `app/transactions/` (D-339). |
 
@@ -379,9 +380,9 @@ Helps the user understand why the system suggested what it did and pick alternat
 | ---------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- |
 | Vendor value help: no match for typed text                 | Show "Create new vendor" option                   | `transaction.vendor.createNew`         |
 | Split: both percentage and amount entered                  | Validation error — enter one or the other         | `transaction.split.enterOneInput`      |
-| Split: percentage outside ~~0–1 fraction range~~ 0–100 (D-339) | Validation error                              | `transaction.split.pctOutOfRange` on the action; `@assert.range` on the parameter and on `TransactionSplit.mySharePct` |
+| Split: percentage outside ~~0–1 fraction range~~ 0–100 (D-339) | Validation error                              | `transaction.split.pctOutOfRange` on the action; `@assert.range` (type `SharePercent`) on the parameter and on `TransactionSplit.mySharePct` |
 | Split: neither percentage nor amount entered               | Validation error — enter one                      | `transaction.split.noInput`            |
-| Split: my_share_amount below zero                          | Validation error                                  | `transaction.split.amountNegative`     |
+| Split: my_share_amount below zero                          | Validation error                                  | `transaction.split.amountNegative`; `@assert.range: [0, _]` (type `ShareAmount`) on the parameter and on `TransactionSplit.myShareAmount` |
 | Split: my_share_amount exceeds transaction amount          | Validation error                                  | `transaction.split.amountExceedsTotal` |
 | Categorize: vendor, PT or EC id names no row               | Validation error on that field                    | `transaction.categorize.unknownReference` |
 | Re-categorize: no rows selected                            | Warning — select at least one row                 | `transaction.recategorize.noSelection` |

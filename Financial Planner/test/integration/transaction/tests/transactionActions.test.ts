@@ -29,6 +29,8 @@ import {
   CORRECTION_TXN_ID,
   COURT_SHARE_NEW_TXN_ID,
   DOLLAR_SPLIT_ACTION_PAYLOAD,
+  DUPLICATE_SPLIT,
+  DUPLICATE_SPLIT_TXN_ID,
   FACET_LABELS,
   HIDDEN_WHEN_EMPTY,
   LINE_ITEM_LABEL,
@@ -39,7 +41,10 @@ import {
   MISSING_CORRECTION_PAYLOAD,
   MISSING_SPLIT_TXN_ID,
   MISSING_SUGGESTION_TXN_ID,
+  NEGATIVE_CREATE_TXN_ID,
+  NEGATIVE_SHARE_SPLIT,
   NERO_FAST_FOOD_TXN_ID,
+  NO_VENDOR_CORRECTION_PAYLOAD,
   NEVER_SEEDED_TXN_ID,
   NERO_RESTAURANT_1_TXN_ID,
   ONE_OFF_PRIOR_TXN_ID,
@@ -48,12 +53,25 @@ import {
   OUT_OF_RANGE_SPLIT_PAYLOAD,
   PADEL_LATEST_TXN_ID,
   PADEL_NEW_TXN_ID,
+  PCT_ABOVE_RANGE_SPLIT_PAYLOAD,
+  PCT_BELOW_RANGE_SPLIT_PAYLOAD,
+  PCT_RANGE_TXN_ID,
+  PCT_STORE_SPLIT_PAYLOAD,
+  PCT_STORE_TXN_ID,
   PICK_CAFE_NERO,
   PICK_CORNER_BISTRO,
   PURCHASE_TYPE_ONLY_EDIT,
   RECAT_CORRECTED_1_ID,
   RECAT_UNCAT_1_ID,
   RAW_FACET_KEYS,
+  RECATEGORIZE_ODATA_PAYLOAD,
+  NEGATIVE_AMOUNT_SPLIT_PAYLOAD,
+  SHARE_AMOUNT_NEGATIVE_EDIT,
+  SHARE_AMOUNT_NEGATIVE_TXN_ID,
+  SHARE_PCT_ROUNDED_ABOVE_RANGE_EDIT,
+  SHARE_PCT_ROUNDED_BELOW_RANGE_EDIT,
+  SHARE_PCT_SMALL_ABOVE_TXN_ID,
+  SHARE_PCT_SMALL_BELOW_TXN_ID,
   RECATEGORIZE_PAYLOAD,
   RESPLIT_TXN_ID,
   SHARE_AMOUNT_CLEAR_EDIT,
@@ -64,6 +82,10 @@ import {
   SHARE_OVER_TOTAL_EDIT,
   SHARE_OVER_TOTAL_TXN_ID,
   SHARE_PCT_EDIT,
+  SHARE_PCT_ABOVE_RANGE_EDIT,
+  SHARE_PCT_ABOVE_RANGE_TXN_ID,
+  SHARE_PCT_BELOW_RANGE_EDIT,
+  SHARE_PCT_BELOW_RANGE_TXN_ID,
   SHARE_PCT_EDIT_TXN_ID,
   SHARE_PCT_SAVE_TXN_ID,
   SHARE_PCT_CLEAR_TXN_ID,
@@ -74,10 +96,12 @@ import {
   UBER_EATS_MATCH,
   UBER_EATS_VENDOR_ID,
   UNASSIGNED_TXN_ID,
+  UNKNOWN_PURCHASE_TYPE_EDIT,
   UNKNOWN_VENDOR_EDIT,
   VENDOR_FILL_EMPTY_TXN_ID,
   VENDOR_FILL_NO_COMBO_TXN_ID,
   VENDOR_FILL_PRESET_TXN_ID,
+  VENDORLESS_EDIT_TXN_ID,
 } from "../data/transaction.js";
 import {
   actionRequest,
@@ -100,6 +124,8 @@ import {
   readServiceMetadata,
   readSourceLabel,
   readSplitByTransaction,
+  readServiceSplitInsertRefusal,
+  readSplitInsertRefusal,
   readTransactionProjection,
   readTransactionState,
   registerTransactionHandlers,
@@ -122,8 +148,10 @@ const { getSplitSuggestion, getSplitSuggestionRejection } =
 const {
   postBulkCategorize,
   postCorrectCategorization,
+  postCorrectCategorizationExpectingRefusal,
   postReCategorize,
   postSplitTransaction,
+  postSplitTransactionExpectingRefusal,
 } = buildTransactionActions(POST);
 const assignVendorViaDraft = buildInlineEditFlow(POST, PATCH);
 const saveDraft = buildDraftSaveFlow(POST, PATCH);
@@ -147,7 +175,7 @@ describe("Transaction actions against SQLite", () => {
     const result = await service.splitTransaction(
       actionRequest({
         transactionId: SPLIT_TXN_ID,
-        mySharePct: 0.2,
+        mySharePct: 20,
         splitDescription: "Padel with friends",
         isRecurring: true,
       }) as never,
@@ -156,11 +184,11 @@ describe("Transaction actions against SQLite", () => {
     expect(result?.myShareAmount).to.equal(22);
     const split = await readSplitByTransaction(SPLIT_TXN_ID);
     expect(split?.myShareAmount).to.equal(22);
-    expect(split?.mySharePct).to.equal(0.2);
+    expect(split?.mySharePct).to.equal(20);
     expect(split?.isRecurring).to.equal(true);
   });
 
-  /** Re-splitting a transaction that already has a split must replace that one row, not add a second — the schema has no unique key on transaction, so a regressed insert would silently duplicate. */
+  /** Re-splitting a transaction that already has a split must replace that one row, not add a second — a regressed insert would be refused by the one-split-per-transaction index and the re-split would fail. */
   it("replaces the existing split rather than adding a second row", async () => {
     const service = buildTransactionSplitService();
 
@@ -184,7 +212,7 @@ describe("Transaction actions against SQLite", () => {
     const service = buildTransactionSplitService();
     const request = actionRequest({
       transactionId: MISSING_SPLIT_TXN_ID,
-      mySharePct: 0.5,
+      mySharePct: 50,
       isRecurring: false,
     });
 
@@ -261,7 +289,7 @@ describe("Transaction actions against SQLite", () => {
 
     expect(response.status).to.equal(200);
     expect(response.data.myShareAmount).to.equal(22);
-    expect(response.data.mySharePct).to.equal(0.2);
+    expect(response.data.mySharePct).to.equal(20);
     expect(response.data.isRecurring).to.equal(true);
   });
 
@@ -306,13 +334,27 @@ describe("Transaction actions against SQLite", () => {
     expect(response.status).to.equal(404);
   });
 
-  /** reCategorize is the toolbar's action and only reaches a client over OData. It runs after the direct-call re-run above, so every row already holds its match — a repeat must report none re-categorized, or the toast claims work that never happened. */
-  it("re-categorizes a selection through the OData action, counting a repeat as skipped", async () => {
-    const response = await postReCategorize(RECATEGORIZE_PAYLOAD);
+  /** The vendor anchors the learned pattern; a correction without one must be refused at the OData boundary before anything is written. */
+  it("refuses a correction that names no vendor", async () => {
+    const refusal = await postCorrectCategorizationExpectingRefusal(
+      NO_VENDOR_CORRECTION_PAYLOAD,
+    );
 
-    expect(response.status).to.equal(200);
-    expect(response.data.recategorizedCount).to.equal(0);
-    expect(response.data.skippedCount).to.equal(5);
+    expect(refusal.status).to.equal(400);
+    expect(refusal.code).to.equal("ASSERT_MANDATORY");
+  });
+
+  /** reCategorize is the toolbar's action and only reaches a client over OData; a repeat must report none re-categorized, or the toast claims work that never happened. */
+  it("re-categorizes a selection through the OData action, counting a repeat as skipped", async () => {
+    const first = await postReCategorize(RECATEGORIZE_ODATA_PAYLOAD);
+    const repeat = await postReCategorize(RECATEGORIZE_ODATA_PAYLOAD);
+
+    expect(first.status).to.equal(200);
+    expect(first.data.recategorizedCount).to.equal(3);
+    expect(first.data.skippedCount).to.equal(2);
+    expect(repeat.status).to.equal(200);
+    expect(repeat.data.recategorizedCount).to.equal(0);
+    expect(repeat.data.skippedCount).to.equal(5);
   });
 
   /** Pattern learning's only production entry is the before-SAVE hook on draft activation — if the vendor-change comparison or the key resolution misses, the save still works, nothing errors, and the system silently never learns again. */
@@ -345,7 +387,18 @@ describe("Transaction actions against SQLite", () => {
     expect(rejection.code).to.equal("transaction.categorize.unknownReference");
   });
 
-  /** @assert.range on the mySharePct action param is the declarative guard for the 0–1 fraction — a percentage above 1 must be rejected at the OData boundary. */
+  /** A vendorless save skips the learning hook's reference check, so an unknown purchase type would activate with a dangling id the list then shows blank. */
+  it("refuses a vendorless draft save naming an unknown purchase type with a 400", async () => {
+    const rejection = await saveDraftExpectingRefusal(
+      VENDORLESS_EDIT_TXN_ID,
+      UNKNOWN_PURCHASE_TYPE_EDIT,
+    );
+
+    expect(rejection.status).to.equal(400);
+    expect(rejection.code).to.equal("transaction.categorize.unknownReference");
+  });
+
+  /** @assert.range on the mySharePct action param is the declarative guard for the 0–100 percent — a percentage above 100 must be rejected at the OData boundary. */
   it("rejects an out-of-range percentage on the split action", async () => {
     const response = await postSplitTransaction(
       OUT_OF_RANGE_SPLIT_PAYLOAD,
@@ -354,7 +407,7 @@ describe("Transaction actions against SQLite", () => {
     expect(response.status).to.equal(400);
   });
 
-  /** The Split dialog takes a 0–100 percentage; a refusal worded "between 0 and 1" tells the user to type a fraction the dialog would divide again. */
+  /** The split takes a 0–100 percentage; a refusal worded "between 0 and 1" tells the user to type a fraction that books a hundredth of the share. */
   it("words an out-of-range percentage refusal in percent", async () => {
     const message = await postSplitTransaction(
       OUT_OF_RANGE_SPLIT_PAYLOAD,
@@ -364,6 +417,54 @@ describe("Transaction actions against SQLite", () => {
     );
 
     expect(message).to.equal("Enter a percentage between 0 and 100");
+  });
+
+  /** The percent travels unscaled from the action to the row and back; a fraction anywhere in between stores 0.2 or books $2,400 of a $120 charge. */
+  it("stores a 20 percent split of a $120 charge as 20 and $24.00", async () => {
+    const response = await postSplitTransaction(PCT_STORE_SPLIT_PAYLOAD);
+
+    const split = await readSplitByTransaction(PCT_STORE_TXN_ID);
+    expect(response.status).to.equal(200);
+    expect(response.data.mySharePct).to.equal(20);
+    expect(response.data.myShareAmount).to.equal(24);
+    expect(split?.mySharePct).to.equal(20);
+    expect(split?.myShareAmount).to.equal(24);
+  });
+
+  /** A share one hundredth of a percent past 100% books more than the charge; the action must refuse it in percent words and write nothing. */
+  it("refuses a percentage just above 100 on the split action and writes no split", async () => {
+    const refusal = await postSplitTransactionExpectingRefusal(
+      PCT_ABOVE_RANGE_SPLIT_PAYLOAD,
+    );
+
+    const splitCount = await countSplitsForTransaction(PCT_RANGE_TXN_ID);
+    expect(refusal.status).to.equal(400);
+    expect(refusal.message).to.equal("Enter a percentage between 0 and 100");
+    expect(splitCount).to.equal(0);
+  });
+
+  /** The Split dialog's fixed share reaches the backend through this action; a negative one would book a credit into the budget, so it is refused in plain words and nothing is written. */
+  it("refuses a negative share amount on the split action and writes no split", async () => {
+    const refusal = await postSplitTransactionExpectingRefusal(
+      NEGATIVE_AMOUNT_SPLIT_PAYLOAD,
+    );
+
+    const splitCount = await countSplitsForTransaction(PCT_RANGE_TXN_ID);
+    expect(refusal.status).to.equal(400);
+    expect(refusal.message).to.equal("Your share cannot be negative");
+    expect(splitCount).to.equal(0);
+  });
+
+  /** A negative share would credit the user part of someone else's charge; the action must refuse it in percent words and write nothing. */
+  it("refuses a percentage just below 0 on the split action and writes no split", async () => {
+    const refusal = await postSplitTransactionExpectingRefusal(
+      PCT_BELOW_RANGE_SPLIT_PAYLOAD,
+    );
+
+    const splitCount = await countSplitsForTransaction(PCT_RANGE_TXN_ID);
+    expect(refusal.status).to.equal(400);
+    expect(refusal.message).to.equal("Enter a percentage between 0 and 100");
+    expect(splitCount).to.equal(0);
   });
 
   /** @mandatory on the bulkCategorize vendor_ID param is the declarative guard the client's pre-flight warning backstops — a selection missing its vendor must be rejected at the OData boundary. */
@@ -447,7 +548,7 @@ describe("Transaction actions against SQLite", () => {
     const response = await getSplitSuggestion(PADEL_NEW_TXN_ID);
 
     expect(response.status).to.equal(200);
-    expect(response.data.mySharePct).to.equal(0.2);
+    expect(response.data.mySharePct).to.equal(20);
     expect(response.data.myShareAmount).to.equal(24);
     expect(response.data.splitDescription).to.equal("Padel with friends");
     expect(response.data.isRecurring).to.equal(true);
@@ -470,7 +571,7 @@ describe("Transaction actions against SQLite", () => {
     const newSplitCount = await countSplitsForTransaction(PADEL_NEW_TXN_ID);
     const template = await readSplitByTransaction(PADEL_LATEST_TXN_ID);
     expect(newSplitCount).to.equal(0);
-    expect(template?.mySharePct).to.equal(0.2);
+    expect(template?.mySharePct).to.equal(20);
     expect(template?.myShareAmount).to.equal(22);
     expect(template?.isRecurring).to.equal(true);
   });
@@ -479,7 +580,7 @@ describe("Transaction actions against SQLite", () => {
   it("never templates a transaction from its own split", async () => {
     const response = await getSplitSuggestion(PADEL_LATEST_TXN_ID);
 
-    expect(response.data.mySharePct).to.equal(0.5);
+    expect(response.data.mySharePct).to.equal(50);
     expect(response.data.myShareAmount).to.equal(55);
     expect(response.data.splitDescription).to.equal("Old padel terms");
   });
@@ -802,7 +903,7 @@ describe("Split section edits on the object page", () => {
 
     const draft = await splitSection.readDraftSplit(SHARE_PCT_EDIT_TXN_ID);
 
-    expect(draft.mySharePct).to.equal(0.25);
+    expect(draft.mySharePct).to.equal(25);
     expect(draft.myShareAmount).to.equal(50);
   });
 
@@ -814,7 +915,7 @@ describe("Split section edits on the object page", () => {
 
     const split = await readSplitByTransaction(SHARE_PCT_SAVE_TXN_ID);
 
-    expect(split?.mySharePct).to.equal(0.25);
+    expect(split?.mySharePct).to.equal(25);
     expect(split?.myShareAmount).to.equal(50);
   });
 
@@ -860,6 +961,111 @@ describe("Split section edits on the object page", () => {
     });
   });
 
+  /** 100.01% of $200 is $200.02, a cent past the charge; the page must refuse it at the edit, as the Split action caps it, before the value is stored. */
+  it("refuses a percentage a hundredth above 100 at the draft edit", async () => {
+    await objectPage.openDraft(SHARE_PCT_ABOVE_RANGE_TXN_ID);
+
+    const rejection = await splitSection.patchSplitExpectingRefusal(
+      SHARE_PCT_ABOVE_RANGE_TXN_ID,
+      SHARE_PCT_ABOVE_RANGE_EDIT,
+    );
+
+    expect(rejection).to.deep.equal({
+      status: 400,
+      code: "transaction.split.amountExceedsTotal",
+    });
+  });
+
+  /** A negative percentage must never reach the active split, whichever layer refuses it; a saved -0.01% would book a negative share into the budget. */
+  it("keeps a negative percentage out of the saved split", async () => {
+    await objectPage.openDraft(SHARE_PCT_BELOW_RANGE_TXN_ID);
+
+    const outcome = await splitSection.patchSplitThenSave(
+      SHARE_PCT_BELOW_RANGE_TXN_ID,
+      SHARE_PCT_BELOW_RANGE_EDIT,
+    );
+
+    const split = await readSplitByTransaction(SHARE_PCT_BELOW_RANGE_TXN_ID);
+    expect([
+      outcome.patchRefusal?.status,
+      outcome.saveRefusal?.status,
+    ]).to.include(400);
+    expect(split?.mySharePct).to.equal(50);
+    expect(split?.myShareAmount).to.equal(100);
+  });
+
+  /** 100.01% of $1.00 rounds to the whole charge, so the share-edit check passes it; only the percentage range keeps an impossible share out of the saved split. */
+  it("keeps a percentage that rounds within the charge but exceeds 100 out of the saved split", async () => {
+    await objectPage.openDraft(SHARE_PCT_SMALL_ABOVE_TXN_ID);
+
+    const outcome = await splitSection.patchSplitThenSave(
+      SHARE_PCT_SMALL_ABOVE_TXN_ID,
+      SHARE_PCT_ROUNDED_ABOVE_RANGE_EDIT,
+    );
+
+    const split = await readSplitByTransaction(SHARE_PCT_SMALL_ABOVE_TXN_ID);
+    expect([
+      outcome.patchRefusal?.status,
+      outcome.saveRefusal?.status,
+    ]).to.include(400);
+    expect(split?.mySharePct).to.equal(50);
+    expect(split?.myShareAmount).to.equal(0.5);
+  });
+
+  /** -0.01% of $1.00 rounds to $0.00, so the share-edit check passes it; only the percentage range keeps a negative share out, or the recurring suggestion copies it forward. */
+  it("keeps a negative percentage that rounds to no share out of the saved split", async () => {
+    await objectPage.openDraft(SHARE_PCT_SMALL_BELOW_TXN_ID);
+
+    const outcome = await splitSection.patchSplitThenSave(
+      SHARE_PCT_SMALL_BELOW_TXN_ID,
+      SHARE_PCT_ROUNDED_BELOW_RANGE_EDIT,
+    );
+
+    const split = await readSplitByTransaction(SHARE_PCT_SMALL_BELOW_TXN_ID);
+    expect([
+      outcome.patchRefusal?.status,
+      outcome.saveRefusal?.status,
+    ]).to.include(400);
+    expect(split?.mySharePct).to.equal(50);
+    expect(split?.myShareAmount).to.equal(0.5);
+  });
+
+  /** The object page is the other way to set a fixed share; a negative one saved there books a credit into the budget. */
+  it("keeps a negative share amount out of the saved split", async () => {
+    await objectPage.openDraft(SHARE_AMOUNT_NEGATIVE_TXN_ID);
+
+    const outcome = await splitSection.patchSplitThenSave(
+      SHARE_AMOUNT_NEGATIVE_TXN_ID,
+      SHARE_AMOUNT_NEGATIVE_EDIT,
+    );
+
+    const split = await readSplitByTransaction(SHARE_AMOUNT_NEGATIVE_TXN_ID);
+    expect([
+      outcome.patchRefusal?.status,
+      outcome.saveRefusal?.status,
+    ]).to.include(400);
+    expect(split?.mySharePct).to.equal(50);
+    expect(split?.myShareAmount).to.equal(100);
+  });
+
+  /** A split written past the Split action and the share edit skips their checks; a negative amount saved that way books a credit into the budget. */
+  it("refuses a negative share amount on a split written through the service", async () => {
+    const refusal = await readServiceSplitInsertRefusal(NEGATIVE_SHARE_SPLIT);
+
+    const splitCount = await countSplitsForTransaction(NEGATIVE_CREATE_TXN_ID);
+    expect(refusal).to.equal("{i18n>transaction.split.amountNegative}");
+    expect(splitCount).to.equal(0);
+  });
+
+  /** At most one split per transaction; a second row would double-count the user's share in the budget. */
+  it("rejects a second split for a transaction that already has one", async () => {
+    const refusal = await readSplitInsertRefusal(DUPLICATE_SPLIT);
+
+    const splitCount = await countSplitsForTransaction(DUPLICATE_SPLIT_TXN_ID);
+    expect(refusal).to.match(/unique/i);
+    expect(splitCount).to.equal(1);
+  });
+
   /** My Share Amount is optional on the page as in the dialog; cleared on a percentage split it must fall back to the percentage's share, not a null the budget reads. */
   it("recomputes a cleared My Share Amount from the split's percentage", async () => {
     await objectPage.openDraft(SHARE_PCT_CLEAR_TXN_ID);
@@ -870,7 +1076,7 @@ describe("Split section edits on the object page", () => {
 
     const draft = await splitSection.readDraftSplit(SHARE_PCT_CLEAR_TXN_ID);
 
-    expect(draft.mySharePct).to.equal(0.5);
+    expect(draft.mySharePct).to.equal(50);
     expect(draft.myShareAmount).to.equal(100);
   });
 

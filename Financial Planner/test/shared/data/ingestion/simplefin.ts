@@ -1,7 +1,3 @@
-// Named test data for the SimpleFIN sync engine.
-// UPPER_SNAKE_CASE constants — no inline payloads or identifiers in test files.
-// Mock/service/seed *builders* live in a support/ folder, not here.
-
 import type {
   ClaimRequest,
   SimpleFINResponse,

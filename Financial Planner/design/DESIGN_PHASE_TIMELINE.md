@@ -3,7 +3,7 @@
 **Document ID:** DPT-001
 **Version:** 1.0
 **Date:** 2026-02-12
-**Status:** Active
+**Status:** Complete
 
 ---
 
@@ -34,6 +34,7 @@
 | 2026-02-21 | Sandro & Claude | Step 13 (Information Architecture) drafted. Revised side nav (23 entries, 3 changes from DS-001), 7 user journeys traced, 30+ cross-page links defined, landing page set (WFL-001), discoverability audit complete (1 side-nav-only page), wave-gating changed to hidden-until-built. D-288 through D-307 logged.    |
 | 2026-02-21 | Sandro & Claude | Step 14 (Theme Build) drafted. Warm Charcoal brand palette, dark ShellBar, 0 border radius, 28 CSS custom property overrides, single-file override strategy. Amends D-60. D-308 through D-313 logged.                                                                                                                |
 | 2026-02-21 | Sandro & Claude | Step 15 (Build Plan) complete. BUILD_PLAN.md approved — 32 prompts across 10 sprints covering all 43 FRICEW objects. Cross-sprint integration contracts, build-phase CLAUDE.md, scaffold prompt, sprint checklists, prompt playbook with pass/fail gates. Design phase complete.                                     |
+| 2026-12-13 | Claude          | refresh-docs: Status Complete — every step in the Progress table is Complete. |
 
 ---
 

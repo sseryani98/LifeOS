@@ -85,6 +85,9 @@ export const SCOTIA_BAD_AMOUNT_CELLS: string[] = [
   "N/A",
 ];
 
+/** The value a user types to correct SCOTIA_BAD_AMOUNT_CELLS' amount. */
+export const SCOTIA_CORRECTED_AMOUNT = "28.80";
+
 /** An all-blank row — isEmptyRow must report it as a spacer to skip. */
 export const SCOTIA_EMPTY_CELLS: string[] = ["", "", "", "", "", "", ""];
 

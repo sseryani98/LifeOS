@@ -1,36 +1,34 @@
 /// <reference types="qunit" />
 import CsvImportWizardService from "com/financialplanner/csvimportwizard/model/CsvImportWizardService";
-import type { ParseResult, SaveRow } from "com/financialplanner/csvimportwizard/model/types";
 
 import {
   CARD_INSTANCE_ID,
-  CONFIG_NAME,
-  CREATED_VENDOR,
+  CREATED_REFERENCE,
   CSV_FILE,
   IMPORT_SUMMARY,
-  MATCHED_ID,
   ODATA_PATH,
+  PURCHASE_CATEGORY_ID,
   REFERENCE_NAME,
+  SERVICE_FAILURE,
+  SESSION_ID,
+  SESSION_PATH,
+  SESSION_ROWS,
+  STAGING_ROW_ID,
+  STARTED_SESSION,
+  WIZARD_STEP,
 } from "../data/constants";
 import {
-  buildClassifiedRow,
-  buildExcludedRow,
-  buildMatchedTransaction,
-  buildNewRow,
-  buildParseResult,
-  buildJanuaryParseResult,
-  buildFebruaryParseResult,
-} from "../data/rows";
-import { buildFakeODataModel } from "../support/odataModelFakes";
+  buildFakeODataModel,
+  buildFakeSessionContext,
+  buildRowContext,
+} from "../support/odataModelFakes";
 
-const UNRESOLVED_RESULT = buildParseResult({ configResolved: false, configName: null });
-
-QUnit.module("CsvImportWizardService — parseFiles", () => {
-  /** Each file is parsed against the selected card, because the card resolves the issuer's format config. */
-  QUnit.test("invokes the parse action once per file with the card and the file's text", async assert => {
+QUnit.module("CsvImportWizardService — startImport", () => {
+  /** The server builds the session from the card and every uploaded file, so each file must travel whole and in upload order. */
+  QUnit.test("invokes startCsvImport once with the card and every file in upload order", async assert => {
     const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.PARSE, buildJanuaryParseResult(), buildFebruaryParseResult());
-    await new CsvImportWizardService(fake.model).parseFiles(CARD_INSTANCE_ID.SCOTIA_GOLD, [
+    fake.stubAnswer(ODATA_PATH.START, STARTED_SESSION);
+    await new CsvImportWizardService(fake.model).startImport(CARD_INSTANCE_ID.SCOTIA_GOLD, [
       CSV_FILE.JANUARY,
       CSV_FILE.FEBRUARY,
     ]);
@@ -38,187 +36,219 @@ QUnit.module("CsvImportWizardService — parseFiles", () => {
       fake.operations.map(operation => [operation.path, operation.invokeCount, operation.parameters]),
       [
         [
-          ODATA_PATH.PARSE,
+          "/startCsvImport(...)",
           1,
           {
             cardInstance_ID: CARD_INSTANCE_ID.SCOTIA_GOLD,
-            fileName: CSV_FILE.JANUARY.name,
-            fileContent: CSV_FILE.JANUARY.content,
-          },
-        ],
-        [
-          ODATA_PATH.PARSE,
-          1,
-          {
-            cardInstance_ID: CARD_INSTANCE_ID.SCOTIA_GOLD,
-            fileName: CSV_FILE.FEBRUARY.name,
-            fileContent: CSV_FILE.FEBRUARY.content,
+            files: [
+              { fileName: CSV_FILE.JANUARY.name, fileContent: CSV_FILE.JANUARY.content },
+              { fileName: CSV_FILE.FEBRUARY.name, fileContent: CSV_FILE.FEBRUARY.content },
+            ],
           },
         ],
       ],
     );
   });
 
-  /** Row numbers key the review rows; two files both start at 1, so the second must be offset by the first's row count. */
-  QUnit.test("renumbers every bucket so rows stay unique across files", async assert => {
+  /** The page binds to the session the server created and opens the step it was created at. */
+  QUnit.test("resolves with the new session's id and wizard step", async assert => {
     const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.PARSE, buildJanuaryParseResult(), buildFebruaryParseResult());
-    const merged = await new CsvImportWizardService(fake.model).parseFiles(
+    fake.stubAnswer(ODATA_PATH.START, STARTED_SESSION);
+    const session = await new CsvImportWizardService(fake.model).startImport(
       CARD_INSTANCE_ID.SCOTIA_GOLD,
-      [CSV_FILE.JANUARY, CSV_FILE.FEBRUARY],
+      [CSV_FILE.JANUARY],
     );
-    assert.deepEqual(merged.newRows.map(row => row.rowNumber), [1, 2, 5]);
-    assert.deepEqual(merged.potentialDuplicates.map(row => row.rowNumber), [3, 6]);
-    assert.deepEqual(merged.excludedRows.map(row => row.rowNumber), [4, 7]);
+    assert.strictEqual(session.ID, SESSION_ID.STARTED);
+    assert.strictEqual(session.wizardStep, 2);
   });
 
-  /** A corrected Excluded row is re-decoded from its own file, so the merge must remember which file and row it was. */
-  QUnit.test("stamps each excluded row with its file and its row number within that file", async assert => {
+  /** A refused start (a session already open, no format config) must reach the page, which then stays on step 1. */
+  QUnit.test("rejects when the server refuses the start", async assert => {
     const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.PARSE, buildJanuaryParseResult(), buildFebruaryParseResult());
-    const merged = await new CsvImportWizardService(fake.model).parseFiles(
+    fake.stubFailure(ODATA_PATH.START, SERVICE_FAILURE.SESSION_OPEN);
+    const outcome = await new CsvImportWizardService(fake.model)
+      .startImport(CARD_INSTANCE_ID.SCOTIA_GOLD, [CSV_FILE.JANUARY])
+      .then(
+        () => "resolved",
+        (error: Error) => error.message,
+      );
+    assert.strictEqual(outcome, "This card already has an import in progress");
+  });
+});
+
+QUnit.module("CsvImportWizardService — findOpenSession", () => {
+  /** Resume must bind the selected card's open session — never its saved one, never another card's. */
+  QUnit.test("finds the selected card's open session and its wizard step", async assert => {
+    const fake = buildFakeODataModel();
+    fake.stubEntities(ODATA_PATH.IMPORT_SESSIONS, SESSION_ROWS.STORED);
+    const session = await new CsvImportWizardService(fake.model).findOpenSession(
       CARD_INSTANCE_ID.SCOTIA_GOLD,
-      [CSV_FILE.JANUARY, CSV_FILE.FEBRUARY],
     );
+    assert.strictEqual(session?.ID, SESSION_ID.SCOTIA_OPEN);
+    assert.strictEqual(session?.wizardStep, 3);
+  });
+
+  /** A card whose imports were all saved has nothing to resume, so the page starts a new import. */
+  QUnit.test("resolves null when the card has no open session", async assert => {
+    const fake = buildFakeODataModel();
+    fake.stubEntities(ODATA_PATH.IMPORT_SESSIONS, SESSION_ROWS.STORED);
+    const session = await new CsvImportWizardService(fake.model).findOpenSession(
+      CARD_INSTANCE_ID.VISA_INFINITE,
+    );
+    assert.strictEqual(session, null);
+  });
+});
+
+QUnit.module("CsvImportWizardService — updateWizardStep", () => {
+  /** A resumed import reopens at the step it was left on, so every step change is written to the session. */
+  QUnit.test("writes the step to the bound session's wizardStep", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    await new CsvImportWizardService(fake.model).updateWizardStep(session.context, WIZARD_STEP.SAVE);
+    assert.deepEqual(session.propertyWrites, [["wizardStep", 3]]);
+  });
+});
+
+QUnit.module("CsvImportWizardService — refreshReview", () => {
+  /** An edited row can move to the duplicates, so the counts and both row tables must re-read, not the session alone. */
+  QUnit.test("re-reads the session's counts, New rows and duplicate rows", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    await new CsvImportWizardService(fake.model).refreshReview(session.context);
+    assert.deepEqual(session.sideEffectRequests, [["*", "newRows", "duplicateRows"]]);
+  });
+});
+
+QUnit.module("CsvImportWizardService — deleteImport", () => {
+  /** Discard deletes the open session server-side, so the action must be bound to that session and nothing else. */
+  QUnit.test("invokes discard once, bound to the session", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    await new CsvImportWizardService(fake.model).deleteImport(session.context);
     assert.deepEqual(
-      merged.excludedRows.map(row => [row.fileName, row.sourceRowNumber]),
-      [
-        [CSV_FILE.JANUARY.name, 4],
-        [CSV_FILE.FEBRUARY.name, 3],
-      ],
+      fake.operations.map(operation => [operation.path, operation.parent, operation.invokeCount]),
+      [["TransactionService.discard(...)", session.context, 1]],
     );
-  });
-
-  /** Rows filtered out by status are counted across every file for the import log. */
-  QUnit.test("sums the skipped count and keeps the resolved config name", async assert => {
-    const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.PARSE, buildJanuaryParseResult(), buildFebruaryParseResult());
-    const merged = await new CsvImportWizardService(fake.model).parseFiles(
-      CARD_INSTANCE_ID.SCOTIA_GOLD,
-      [CSV_FILE.JANUARY, CSV_FILE.FEBRUARY],
-    );
-    assert.strictEqual(merged.skippedCount, 3);
-    assert.strictEqual(merged.configName, CONFIG_NAME.SCOTIA);
-    assert.strictEqual(merged.configResolved, true);
-  });
-
-  /** No format config for the issuer blocks the import — later files are not parsed. */
-  QUnit.test("stops and reports unresolved when a file's config does not resolve", async assert => {
-    const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.PARSE, UNRESOLVED_RESULT, buildFebruaryParseResult());
-    const merged: ParseResult = await new CsvImportWizardService(fake.model).parseFiles(
-      CARD_INSTANCE_ID.SCOTIA_GOLD,
-      [CSV_FILE.JANUARY, CSV_FILE.FEBRUARY],
-    );
-    assert.strictEqual(merged.configResolved, false);
-    assert.strictEqual(fake.operations.length, 1);
-  });
-});
-
-QUnit.module("CsvImportWizardService — loadMatchedTransactions", () => {
-  /** The side-by-side view needs each matched transaction once, keyed by id. */
-  QUnit.test("reads each distinct matched id once and keys the results by id", async assert => {
-    const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.AMAZON_TRANSACTION, buildMatchedTransaction());
-    fake.stubAnswer(
-      ODATA_PATH.COFFEE_TRANSACTION,
-      buildMatchedTransaction({ ID: MATCHED_ID.COFFEE }),
-    );
-    const matches = await new CsvImportWizardService(fake.model).loadMatchedTransactions([
-      MATCHED_ID.AMAZON,
-      "",
-      MATCHED_ID.COFFEE,
-      MATCHED_ID.AMAZON,
-    ]);
-    assert.deepEqual(
-      fake.operations.map(operation => operation.path),
-      [ODATA_PATH.AMAZON_TRANSACTION, ODATA_PATH.COFFEE_TRANSACTION],
-    );
-    assert.deepEqual(Object.keys(matches), [MATCHED_ID.AMAZON, MATCHED_ID.COFFEE]);
-  });
-
-  /** A match that cannot be read must not break the review — it is simply absent from the map. */
-  QUnit.test("drops a matched id whose transaction cannot be read", async assert => {
-    const fake = buildFakeODataModel();
-    const matches = await new CsvImportWizardService(fake.model).loadMatchedTransactions([
-      MATCHED_ID.UNREADABLE,
-    ]);
-    assert.deepEqual(matches, {});
-  });
-});
-
-QUnit.module("CsvImportWizardService — createReference", () => {
-  /** On-the-fly creation posts the typed name into the chosen entity set. */
-  QUnit.test("creates the named entity in the given set and returns it", async assert => {
-    const fake = buildFakeODataModel();
-    fake.stubAnswer(ODATA_PATH.VENDORS, CREATED_VENDOR);
-    const created = await new CsvImportWizardService(fake.model).createReference(
-      ODATA_PATH.VENDORS,
-      REFERENCE_NAME.TRIMMED,
-    );
-    assert.deepEqual(fake.creates, [
-      { entitySet: ODATA_PATH.VENDORS, data: { name: REFERENCE_NAME.TRIMMED } },
-    ]);
-    assert.deepEqual(created, CREATED_VENDOR);
-  });
-});
-
-QUnit.module("CsvImportWizardService — reclassifyRow", () => {
-  /** Only the server knows the file's columns, so the correction travels with the file and its row number. */
-  QUnit.test("invokes the reclassify action with the file, row and correction", async assert => {
-    const fake = buildFakeODataModel();
-    const classified = buildClassifiedRow();
-    fake.stubAnswer(ODATA_PATH.RECLASSIFY, classified);
-    const row = await new CsvImportWizardService(fake.model).reclassifyRow(
-      CARD_INSTANCE_ID.SCOTIA_GOLD,
-      CSV_FILE.JANUARY,
-      3,
-      "2026-01-15",
-    );
-    assert.deepEqual(fake.operations[0].parameters, {
-      cardInstance_ID: CARD_INSTANCE_ID.SCOTIA_GOLD,
-      fileName: CSV_FILE.JANUARY.name,
-      fileContent: CSV_FILE.JANUARY.content,
-      rowNumber: 3,
-      correctedValue: "2026-01-15",
-    });
-    assert.strictEqual(fake.operations[0].invokeCount, 1);
-    assert.deepEqual(row, classified);
   });
 });
 
 QUnit.module("CsvImportWizardService — saveImport", () => {
-  /** The save carries the reviewed rows plus what the import log records. */
-  QUnit.test("invokes the save action with the card, file label, skipped count and rows", async assert => {
+  /** Save imports what the session holds, so the action must be bound to the session and take no row payload. */
+  QUnit.test("invokes save once, bound to the session, with no parameters", async assert => {
     const fake = buildFakeODataModel();
-    const rows: SaveRow[] = [buildNewRow()];
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
     fake.stubAnswer(ODATA_PATH.SAVE, IMPORT_SUMMARY);
-    await new CsvImportWizardService(fake.model).saveImport(
-      CARD_INSTANCE_ID.SCOTIA_GOLD,
-      CSV_FILE.JANUARY.name,
-      2,
-      rows,
+    await new CsvImportWizardService(fake.model).saveImport(session.context);
+    assert.deepEqual(
+      fake.operations.map(operation => [
+        operation.path,
+        operation.parent,
+        operation.invokeCount,
+        operation.parameters,
+      ]),
+      [["TransactionService.save(...)", session.context, 1, {}]],
     );
-    assert.deepEqual(fake.operations[0].parameters, {
-      cardInstance_ID: CARD_INSTANCE_ID.SCOTIA_GOLD,
-      fileName: CSV_FILE.JANUARY.name,
-      skippedCount: 2,
-      rows,
-    });
-    assert.strictEqual(fake.operations[0].invokeCount, 1);
   });
 
-  /** The summary is the save's answer, and other bound lists must show the new transactions. */
-  QUnit.test("refreshes the model and returns the import summary", async assert => {
+  /** The post-import summary shows the count, total, top vendor and the vendors created during the review. */
+  QUnit.test("resolves with the import summary, new vendor names included", async assert => {
     const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
     fake.stubAnswer(ODATA_PATH.SAVE, IMPORT_SUMMARY);
-    const summary = await new CsvImportWizardService(fake.model).saveImport(
-      CARD_INSTANCE_ID.SCOTIA_GOLD,
-      CSV_FILE.JANUARY.name,
-      0,
-      [],
+    const summary = await new CsvImportWizardService(fake.model).saveImport(session.context);
+    assert.strictEqual(summary.transactionCount, 3);
+    assert.strictEqual(summary.totalAmount, -55);
+    assert.strictEqual(summary.topVendorName, "Amazon");
+    assert.deepEqual(summary.newVendorNames, ["Corner Cafe"]);
+  });
+
+  /** The card table's Import cell and the transaction lists must show the saved import, so the model re-reads once it lands. */
+  QUnit.test("refreshes the model after the save lands", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    fake.stubAnswer(ODATA_PATH.SAVE, IMPORT_SUMMARY);
+    await new CsvImportWizardService(fake.model).saveImport(session.context);
+    assert.deepEqual(fake.events, ["invoke TransactionService.save(...)", "refresh model"]);
+  });
+
+  /** A save refused for undecided duplicates must reach the page with its message, never as an empty summary. */
+  QUnit.test("rejects with the server's message when the save is refused", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    fake.stubFailure(ODATA_PATH.SAVE, SERVICE_FAILURE.UNDECIDED_DUPLICATES);
+    const outcome = await new CsvImportWizardService(fake.model).saveImport(session.context).then(
+      () => "resolved",
+      (error: Error) => error.message,
     );
-    assert.strictEqual(fake.refreshes.count, 1);
-    assert.deepEqual(summary, IMPORT_SUMMARY);
+    assert.strictEqual(outcome, "Decide 2 potential duplicates before saving");
+  });
+});
+
+QUnit.module("CsvImportWizardService — applyCategorization", () => {
+  /** The first selected row is the one whose vendor and categories the others take, so selection order decides source and targets. */
+  QUnit.test("sends the first selected row as the source and the rest as targets", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    await new CsvImportWizardService(fake.model).applyCategorization(session.context, [
+      buildRowContext(ODATA_PATH.STAGING_ROWS, { ID: STAGING_ROW_ID.AMAZON_SECOND }),
+      buildRowContext(ODATA_PATH.STAGING_ROWS, { ID: STAGING_ROW_ID.AMAZON_FIRST }),
+      buildRowContext(ODATA_PATH.STAGING_ROWS, { ID: STAGING_ROW_ID.COFFEE }),
+    ]);
+    assert.deepEqual(
+      fake.operations.map(operation => [operation.path, operation.invokeCount, operation.parameters]),
+      [
+        [
+          "/applyCsvCategorization(...)",
+          1,
+          {
+            sourceRow_ID: STAGING_ROW_ID.AMAZON_SECOND,
+            targetRow_IDs: [STAGING_ROW_ID.AMAZON_FIRST, STAGING_ROW_ID.COFFEE],
+          },
+        ],
+      ],
+    );
+  });
+
+  /** The action declares no side effects, so the New table only shows the copied values if the session is re-read after it. */
+  QUnit.test("refreshes the session after the action lands", async assert => {
+    const fake = buildFakeODataModel();
+    const session = buildFakeSessionContext(fake, SESSION_PATH.SCOTIA_OPEN);
+    await new CsvImportWizardService(fake.model).applyCategorization(session.context, [
+      buildRowContext(ODATA_PATH.STAGING_ROWS, { ID: STAGING_ROW_ID.AMAZON_FIRST }),
+      buildRowContext(ODATA_PATH.STAGING_ROWS, { ID: STAGING_ROW_ID.COFFEE }),
+    ]);
+    assert.deepEqual(fake.events, ["invoke /applyCsvCategorization(...)", "refresh session"]);
+  });
+});
+
+QUnit.module("CsvImportWizardService — createReference", () => {
+  /** A new vendor needs only its name. */
+  QUnit.test("creates a vendor from its name alone", async assert => {
+    const fake = buildFakeODataModel();
+    fake.stubAnswer(ODATA_PATH.VENDORS, CREATED_REFERENCE.VENDOR);
+    const created = await new CsvImportWizardService(fake.model).createReference(
+      ODATA_PATH.VENDORS,
+      REFERENCE_NAME.VENDOR,
+    );
+    assert.deepEqual(fake.creates, [{ entitySet: "/Vendors", data: { name: "Amazon Marketplace" } }]);
+    assert.deepEqual(created, CREATED_REFERENCE.VENDOR);
+  });
+
+  /** A purchase type cannot be stored without its category, so the chosen category travels with the name. */
+  QUnit.test("creates a purchase type with its name and category", async assert => {
+    const fake = buildFakeODataModel();
+    fake.stubAnswer(ODATA_PATH.PURCHASE_TYPES, CREATED_REFERENCE.PURCHASE_TYPE);
+    const created = await new CsvImportWizardService(fake.model).createReference(
+      ODATA_PATH.PURCHASE_TYPES,
+      REFERENCE_NAME.PURCHASE_TYPE,
+      PURCHASE_CATEGORY_ID.SHOPPING,
+    );
+    assert.deepEqual(fake.creates, [
+      {
+        entitySet: "/PurchaseTypes",
+        data: { name: "Online Marketplace", category_ID: PURCHASE_CATEGORY_ID.SHOPPING },
+      },
+    ]);
+    assert.deepEqual(created, CREATED_REFERENCE.PURCHASE_TYPE);
   });
 });

@@ -12,7 +12,6 @@ import {
   SERVICE_FAILURE,
   SPLIT_EXPECTED,
   SPLIT_INPUT,
-  SPLIT_SHARE_REFRESH,
   SUGGESTION,
   SUGGESTION_PAYLOAD,
   TAXONOMY_ID,
@@ -21,7 +20,6 @@ import {
 import {
   buildFakeODataModel,
   buildFakePageContext,
-  buildFakeSplitContext,
 } from "../support/odataModelFakes";
 import type { FakeOperation, ODataModelHarness } from "../support/types";
 
@@ -207,7 +205,7 @@ QUnit.module("TransactionsService — Split", hooks => {
     async assert => {
       const call = state.service.splitTransaction(
         TRANSACTION_ID.PADEL,
-        SPLIT_EXPECTED.PERCENT_FRACTION,
+        SPLIT_EXPECTED.PERCENT,
         null,
         SPLIT_INPUT.PERCENT_SHARE.splitDescription,
         true,
@@ -223,7 +221,7 @@ QUnit.module("TransactionsService — Split", hooks => {
       assert.strictEqual(onlyOperation().invokeCount, 1);
       assert.deepEqual(parametersOf(onlyOperation()), {
         transactionId: TRANSACTION_ID.PADEL,
-        mySharePct: SPLIT_EXPECTED.PERCENT_FRACTION,
+        mySharePct: SPLIT_EXPECTED.PERCENT,
         myShareAmount: null,
         splitDescription: SPLIT_INPUT.PERCENT_SHARE.splitDescription,
         isRecurring: true,
@@ -319,9 +317,9 @@ QUnit.module("TransactionsService — Recurring split suggestion", hooks => {
     },
   );
 
-  /** a percentage template arrives with its Decimals as strings; the dialog needs numbers to convert and save them. */
+  /** a percentage template arrives with its Decimals as strings; the dialog needs the stored 0–100 share as a number, unscaled, to show and save it. */
   QUnit.test(
-    "returns a percentage-based template with its share and amount as numbers",
+    "returns a percentage-based template with its share and amount as numbers, the share unconverted",
     async assert => {
       const call = state.service.findRecurringSplitSuggestion(
         TRANSACTION_ID.PADEL,
@@ -353,21 +351,6 @@ QUnit.module("TransactionsService — Recurring split suggestion", hooks => {
     state.harness.resolveInvokeWith(null);
 
     assert.strictEqual(await call, null);
-  });
-});
-
-QUnit.module("TransactionsService — Split share refresh", hooks => {
-  useFreshService(hooks);
-
-  /** the backend recomputes the dollar share from an edited percentage; without a re-read the page keeps showing the stale amount. */
-  QUnit.test("re-reads the split's dollar share once", async assert => {
-    const context = buildFakeSplitContext();
-
-    await state.service.refreshSplitShare(context as unknown as Context);
-
-    assert.deepEqual(context.requested, [
-      [{ $PropertyPath: SPLIT_SHARE_REFRESH.AMOUNT_PATH }],
-    ]);
   });
 });
 
@@ -422,6 +405,23 @@ QUnit.module("TransactionsService — Refused object-page edits", hooks => {
       assert.deepEqual(context.requested, [
         [...REFUSED_EDIT_REFRESH.SPLIT_SHARES],
       ]);
+    },
+  );
+
+  /** dropping the change in the same tick as the refusal gets the retried PATCH refused again, and the object page loops. */
+  QUnit.test(
+    "waits a tick before dropping the refused change",
+    async assert => {
+      const context = buildFakePageContext();
+      state.service.attachRefusedEditRecovery(context as unknown as Context);
+
+      const pending = context.completePatch(false);
+      await Promise.resolve();
+      const eventsInSameTick = [...context.events];
+      await pending;
+
+      assert.deepEqual(eventsInSameTick, []);
+      assert.deepEqual(context.events, ["reset", "reread"]);
     },
   );
 

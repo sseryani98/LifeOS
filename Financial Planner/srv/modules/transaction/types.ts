@@ -4,7 +4,7 @@
 /** A split request: exactly one of mySharePct / myShareAmount is supplied. */
 export interface SplitCommand {
   transactionId: string;
-  /** Share as a fraction 0–1, or null when a dollar amount is entered. */
+  /** Share as a percentage 0–100, or null when a dollar amount is entered. */
   mySharePct: number | null;
   /** Share in dollars, or null when a percentage is entered. */
   myShareAmount: number | null;
@@ -76,7 +76,7 @@ export interface ReCategorizeResult {
 /** A single-transaction categorization correction (learning trigger). */
 export interface CorrectionCommand {
   transactionId: string;
-  vendor_ID: string | null;
+  vendor_ID: string;
   purchaseType_ID: string | null;
   earningCategory_ID: string | null;
 }

@@ -6,7 +6,6 @@ import type DynamicPage from "sap/f/DynamicPage";
 import type Dialog from "sap/m/Dialog";
 import type Label from "sap/m/Label";
 import type ListItemBase from "sap/m/ListItemBase";
-import type ObjectNumber from "sap/m/ObjectNumber";
 import type ObjectStatus from "sap/m/ObjectStatus";
 import type Icon from "sap/ui/core/Icon";
 import type Form from "sap/ui/layout/form/Form";
@@ -42,7 +41,7 @@ import type {
   DetailsGroupLayout,
   DialogInputLook,
   HeaderStatusLook,
-  ShareInputLook,
+  ShareFieldLook,
   SplitDialogValues,
 } from "../../support/types";
 
@@ -85,14 +84,18 @@ const findSplitIcon = (row: ListItemBase): Icon | undefined =>
   )[0] as Icon | undefined;
 
 /**
- * Finds the object page's editable My Share % input.
+ * Finds the object page draft's editable input bound to a property.
  * @param controls the visible sap.m.Input controls
+ * @param property the bound property
  * @returns the input, or undefined before the draft renders it
  */
-const findSharePercentInput = (controls: UI5Element[]): Input | undefined =>
+const findDraftInput = (
+  controls: UI5Element[],
+  property: string,
+): Input | undefined =>
   controls.find(
     control =>
-      control.getBinding("value")?.getPath() === "mySharePct" &&
+      control.getBinding("value")?.getPath() === property &&
       control.getBindingContext()?.getProperty("IsActiveEntity") === false,
   ) as Input | undefined;
 
@@ -105,27 +108,15 @@ const readFrameHash = (): string =>
   Opa5.getHashChanger().getHash().replace(/^\//, "");
 
 /**
- * Reads the rendered width of FE's My Share Amount edit field.
- * @returns the width in px, or undefined before the draft renders it
+ * Reads what FE's My Share Amount edit field shows.
+ * @returns the shown text, or undefined before the draft renders it
  */
-const readAmountInputWidth = (): number | undefined => {
+const readAmountInputValue = (): string | undefined => {
   const frame = Opa5.getWindow() as unknown as Window;
   const input = frame.document.querySelector(
     `[id$="${JOURNEY_PAGE.AMOUNT_EDIT_INPUT_SUFFIX}"]`,
   );
-  return input ? Math.round(input.getBoundingClientRect().width) : undefined;
-};
-
-/**
- * Reads the computed text alignment of FE's My Share Amount edit input.
- * @returns the CSS text-align, or undefined before the draft renders it
- */
-const readAmountInputAlign = (): string | undefined => {
-  const frame = Opa5.getWindow() as unknown as Window;
-  const input = frame.document.querySelector(
-    `[id$="${JOURNEY_PAGE.AMOUNT_EDIT_INPUT_SUFFIX}"]`,
-  );
-  return input ? frame.getComputedStyle(input).textAlign : undefined;
+  return input ? (input as HTMLInputElement).value : undefined;
 };
 
 /**
@@ -278,6 +269,24 @@ const findFormElement = (
     FormElement | undefined;
 
 /**
+ * Reads how a split field renders: its label, its place in its group, the control
+ * that renders it and the text it shows.
+ * @param element the field's form element
+ * @returns the field's look
+ */
+const readShareFieldLook = (element: FormElement): ShareFieldLook => {
+  const field = element.getFields()[0];
+  return {
+    label: readFormLabel(element),
+    position: (element.getParent() as FormContainer)
+      .getFormElements()
+      .indexOf(element),
+    fieldType: field.getMetadata().getName(),
+    text: field.getDomRef()?.textContent ?? "",
+  };
+};
+
+/**
  * Reads the colour of a field's visible border line: Horizon paints an input's as a gradient, a checkbox's as a border.
  * @param element the DOM node carrying the line
  * @param fromGradient whether the line is the background gradient rather than the border
@@ -424,6 +433,25 @@ Opa5.createPageObjects({
           errorMessage: "The object page Edit action is not pressable",
         });
       },
+      writeSplitSharePercent(this: Opa5, text: string): void {
+        this.waitFor(
+          buildControlsWait(
+            {
+              controlType: "sap.m.Input",
+              check: (controls: UI5Element[]) =>
+                findDraftInput(controls, "mySharePct") !== undefined,
+              errorMessage: "The object page draft renders no My Share input",
+            },
+            (controls: UI5Element[]) => {
+              this.waitFor({
+                id: (findDraftInput(controls, "mySharePct") as Input).getId(),
+                actions: new EnterText({ text, pressEnterKey: true }),
+                errorMessage: "Could not type into My Share",
+              });
+            },
+          ),
+        );
+      },
       navigateToHash(this: Opa5, hash: string): void {
         // Queued, so the hash moves only once the steps before it have settled.
         const moveHash = (): void => Opa5.getHashChanger().setHash(hash);
@@ -540,60 +568,45 @@ Opa5.createPageObjects({
           ),
         );
       },
-      checkSplitSharePercent(this: Opa5, percent: string): void {
+      checkSplitSharePercent(this: Opa5, look: ShareFieldLook): void {
+        const findShown = (controls: UI5Element[]): FormElement | undefined => {
+          const element = findFormElement(controls, look.label);
+          return element && readShareFieldLook(element).text !== ""
+            ? element
+            : undefined;
+        };
         this.waitFor(
           buildControlsWait(
             {
-              controlType: "sap.m.ObjectNumber",
+              controlType: "sap.ui.layout.form.FormElement",
               check: (controls: UI5Element[]) =>
-                controls.some(
-                  control => (control as ObjectNumber).getNumber() === percent,
-                ),
-              errorMessage: `The split section shows no ${percent}% share`,
+                findShown(controls) !== undefined,
+              errorMessage: `The split section shows no "${look.label}" field`,
             },
-            () => {
-              Opa5.assert.ok(
-                true,
-                `The split section shows a ${percent}% share`,
+            (controls: UI5Element[]) => {
+              Opa5.assert.deepEqual(
+                readShareFieldLook(findShown(controls) as FormElement),
+                look,
+                `${look.label} renders first in the split group as an FE field reading "${look.text}"`,
               );
             },
           ),
         );
       },
-      checkSplitSharePercentEmpty(this: Opa5): void {
+      checkSplitShareAmountValue(this: Opa5, value: string): void {
         this.waitFor(
           buildControlsWait(
             {
-              controlType: "sap.m.ObjectNumber",
-              check: (controls: UI5Element[]) =>
-                controls.some(
-                  control =>
-                    control.getBinding("number")?.getPath() === "mySharePct" &&
-                    // A share not yet read also renders empty; wait for the loaded amount.
-                    ![null, undefined].includes(
-                      control.getBindingContext()?.getProperty("myShareAmount"),
-                    ) &&
-                    Boolean(
-                      control
-                        .getDomRef()
-                        ?.textContent?.startsWith(
-                          JOURNEY_LABEL.EMPTY_INDICATOR,
-                        ),
-                    ),
-                ),
-              errorMessage:
-                "The split section's empty percentage does not read as a dash",
+              controlType: "sap.ui.layout.form.FormElement",
+              // The re-read lands after the write; a missing one can only time out.
+              check: () => readAmountInputValue() === value,
+              errorMessage: `My Share Amount never shows ${value} after the My Share edit`,
             },
-            (controls: UI5Element[]) => {
-              const shown = controls.find(
-                control =>
-                  control.getBinding("number")?.getPath() === "mySharePct",
-              );
-              Opa5.assert.notOk(
-                shown
-                  ?.getDomRef()
-                  ?.textContent?.includes(JOURNEY_LABEL.PERCENT_UNIT),
-                "An empty percentage shows a dash, not a bare %",
+            () => {
+              Opa5.assert.strictEqual(
+                readAmountInputValue(),
+                value,
+                `My Share Amount shows ${value}`,
               );
             },
           ),
@@ -748,30 +761,6 @@ Opa5.createPageObjects({
           ),
         );
       },
-      checkSplitShareInputsSameWidth(this: Opa5): void {
-        this.waitFor(
-          buildControlsWait(
-            {
-              controlType: "sap.m.Input",
-              check: (controls: UI5Element[]) =>
-                findSharePercentInput(controls) !== undefined &&
-                readAmountInputWidth() !== undefined,
-              errorMessage: "The object page draft renders no My Share % input",
-            },
-            (controls: UI5Element[]) => {
-              const input = findSharePercentInput(controls) as Input;
-              Opa5.assert.strictEqual(
-                Math.round(
-                  (input.getFocusDomRef() as Element).getBoundingClientRect()
-                    .width,
-                ),
-                readAmountInputWidth(),
-                "My Share % is as wide as My Share Amount",
-              );
-            },
-          ),
-        );
-      },
       checkDialogInputAlign(
         this: Opa5,
         inputId: string,
@@ -919,37 +908,6 @@ Opa5.createPageObjects({
                 },
                 look,
                 `The header of ${transactionId} reads "${look.text}" in ${look.state} with ${look.icon}`,
-              );
-            },
-          ),
-        );
-      },
-      checkSplitSharePercentInput(this: Opa5, look: ShareInputLook): void {
-        this.waitFor(
-          buildControlsWait(
-            {
-              controlType: "sap.m.Input",
-              check: (controls: UI5Element[]) =>
-                findSharePercentInput(controls) !== undefined &&
-                readAmountInputAlign() !== undefined,
-              errorMessage: "The object page draft renders no My Share % input",
-            },
-            (controls: UI5Element[]) => {
-              const input = findSharePercentInput(controls) as Input;
-              const frame = Opa5.getWindow() as unknown as Window;
-              const inner = input.getFocusDomRef() as Element;
-              Opa5.assert.deepEqual(
-                {
-                  textAlign: input.getTextAlign(),
-                  placeholder: input.getPlaceholder(),
-                },
-                look,
-                "The empty My Share % input is end-aligned and shows a dash",
-              );
-              Opa5.assert.strictEqual(
-                frame.getComputedStyle(inner).textAlign,
-                readAmountInputAlign(),
-                "My Share % aligns as My Share Amount does",
               );
             },
           ),

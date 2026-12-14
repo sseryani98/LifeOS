@@ -14,6 +14,7 @@ import {
   JOURNEY_RECORD,
   JOURNEY_RECURRING,
   JOURNEY_SEED,
+  JOURNEY_SHARE_FIELD,
   JOURNEY_SHARE_INPUT,
   JOURNEY_SPLIT_EDIT,
   JOURNEY_SPLIT_INPUT_LOOK,
@@ -250,25 +251,23 @@ opaTest(
   },
 );
 
-/** A stored 0.2 share read "0.2000" beside a dialog that says 20; an empty Transaction Date read as a second, conflicting date. */
+/** My Share is declared, not hand-built: an annotation field first in the split group, showing the stored percent with its unit; an empty Transaction Date read as a second, conflicting date. */
 opaTest(
-  "shows the split share as a percentage and hides an empty transaction date",
+  "shows My Share first in the split group as an annotation field with its percent unit, and hides an empty transaction date",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
     when.onTheTransactionsList.openRowByDescription(
       JOURNEY_SEED.SPLIT_PADEL_DESCRIPTION,
     );
 
-    then.onTheTransactionsList.checkSplitSharePercent(
-      JOURNEY_SEED.SPLIT_PADEL_SHARE_PCT,
-    );
+    then.onTheTransactionsList.checkSplitSharePercent(JOURNEY_SHARE_FIELD.LOOK);
     then.onTheTransactionsList.checkFieldHidden(JOURNEY_LABEL.TRANSACTION_DATE);
     then.iTeardownMyAppFrame();
   },
 );
 
-/** An amount-only split has no percentage; the read view showed a bare "%" under My Share (%) where every other empty field shows a dash. */
+/** A first load of an amount-only split was reported painting its User Corrected header neutral; the header must carry Information and the icon the list shows. */
 opaTest(
-  "shows a dash, not a bare percent sign, for an amount-only split's share",
+  "colours a user-corrected amount-only split's header status as Information, with its icon",
   (given: Opa5, when: JourneyWhen, then: JourneyThen) => {
     given.iStartMyAppInAFrame({
       source: JOURNEY_PAGE.SHELL_ROUTE,
@@ -281,44 +280,18 @@ opaTest(
       JOURNEY_SEED.DOLLAR_SPLIT_PADEL_DESCRIPTION,
     );
 
-    then.onTheTransactionsList.checkSplitSharePercentEmpty();
-  },
-);
-
-/** A first load of an amount-only split was reported painting its User Corrected header neutral; the header must carry Information and the icon the list shows. */
-opaTest(
-  "colours a user-corrected amount-only split's header status as Information, with its icon",
-  (_given: Opa5, _when: JourneyWhen, then: JourneyThen) => {
     then.onTheTransactionsList.checkHeaderStatus(
       JOURNEY_HEADER_STATUS.USER_CORRECTED,
     );
   },
 );
 
-/** In edit the custom % input left-aligned beside FE's right-aligned amount, and its empty state was blank where display shows a dash. */
-opaTest(
-  "edits an amount-only split's share end-aligned, with a dash for the empty percentage",
-  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
-    when.onTheTransactionsList.startObjectPageEdit();
-
-    then.onTheTransactionsList.checkSplitSharePercentInput(
-      JOURNEY_SHARE_INPUT.EMPTY_LOOK,
-    );
-  },
-);
-
-/** The paired either/or shares rendered 113px beside FE's 159px amount in Edit; the Split dialog sizes them alike, so the object page must too. */
-opaTest(
-  "edits the split shares at one width, as the Split dialog does",
-  (_given: Opa5, _when: JourneyWhen, then: JourneyThen) => {
-    then.onTheTransactionsList.checkSplitShareInputsSameWidth();
-  },
-);
-
 /** The Split dialog edits Recurring with a CheckBox; the object page must render the same control, not drift to another. */
 opaTest(
   "edits Recurring on the object page with the Split dialog's control",
-  (_given: Opa5, _when: JourneyWhen, then: JourneyThen) => {
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheTransactionsList.startObjectPageEdit();
+
     then.onTheTransactionsList.checkRecurringControl(
       JOURNEY_RECURRING.CONTROL_TYPE,
       false,
@@ -393,6 +366,20 @@ opaTest(
   "starts the object page's cards at its headings' left edge at 1920px",
   (_given: Opa5, _when: JourneyWhen, then: JourneyThen) => {
     then.onTheTransactionsList.checkObjectPageEdgesAligned();
+  },
+);
+
+/** The server recomputes the amount from an edited percent, and only the declared side effect brings it back; without it the page shows a share the draft no longer holds. */
+opaTest(
+  "re-reads My Share Amount when My Share is edited on the object page",
+  (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheTransactionsList.writeSplitSharePercent(
+      JOURNEY_SHARE_FIELD.EDITED_PCT,
+    );
+
+    then.onTheTransactionsList.checkSplitShareAmountValue(
+      JOURNEY_SHARE_FIELD.REREAD_AMOUNT,
+    );
     then.iTeardownMyAppFrame();
   },
 );

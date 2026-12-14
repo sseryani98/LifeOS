@@ -19,7 +19,10 @@
 | 2026-07-15 | Sandro & Claude | Restructure — project is now an npm workspace package in the Life OS monorepo. §7: shared ESLint config, tsconfig.base.json, and lint + test-report scripts moved to Standards (Technical + Linting)/; shared devDeps and the only lockfile at the workspace root.      |
 | 2026-11-05 | Claude          | refresh-docs: Shared/ lifeos-shared helpers, max-lines, file splits.                                                                                                                                                                                                    |
 | 2026-12-10 | Sandro & Claude | D-339: §8 gains the local-database recreate procedure; `PercentFractionType.ts` removed from the `app/shared/util/` tree. |
+| 2026-12-10 | Claude          | refresh-docs after the FRM-010 build: `srv/admin/` lists calculations and annotations; app tree names `connection-manager/` (FPM page), not `connections/`. |
 | 2026-12-10 | Sandro & Claude | D-341: FRM-003 leaves the freestyle wizards for an FPM custom page over `sap.fe.macros` (diagram, §3 bullet, app tree). |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-001 build: `baseService.ts` holds `_raiseErrors` (no `connectAndRun` exists). |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-003 build: `reference/` holds 30 entities, `ingestion/` names the three staging entities, `transaction/` gains `annotations.cds`, the ingestion tree names the `csvSession*` services. |
 
 ---
 
@@ -169,25 +172,25 @@ Financial Planner/
 │   └── error.log                            ← ERROR entries only
 ├── db/
 │   ├── common/                              ← Shared aspects + enums.cds (all enum types)
-│   ├── reference/schema.cds                 ← 26 reference data entities
+│   ├── reference/schema.cds                 ← 30 reference data entities
 │   ├── cards/schema.cds                     ← MarketCard, Offer, OfferTranche, CardInstance, EarningMultiplier, SoftPerkDefinition, CardPerk
 │   ├── transactions/schema.cds              ← Transaction, TransactionSplit, MerchantPattern, VendorCategoryStats (view)
 │   ├── points/schema.cds                    ← PointsAdjustment, Redemption
 │   ├── budget/schema.cds                    ← BudgetAllocation, RecurrentExpense, Goal, IncomeEntry
 │   ├── financial/schema.cds                 ← FinancialAccount, FinancialSnapshot
-│   ├── ingestion/schema.cds                 ← ProviderConnection, ProviderAccount, ImportLog
+│   ├── ingestion/schema.cds                 ← ProviderConnection, ProviderAccount, ImportLog, ImportSession, ImportSessionFile, ImportStagingRow
 │   ├── alerts/schema.cds                    ← Alert
 │   └── seed/                                ← CSV seed data for CNV-002
 ├── srv/
 │   ├── transaction-service.cds              ← TransactionService shell (members in transaction/)
-│   ├── transaction/                         ← entities, types, actions, calculations .cds
+│   ├── transaction/                         ← entities, types, actions, calculations, annotations .cds
 │   ├── transaction-service.ts               ← TransactionService entry point
 │   ├── churning-service.cds                 ← ChurningService definition
 │   ├── churning-service.ts                  ← ChurningService entry point
 │   ├── budget-service.cds                   ← BudgetService definition
 │   ├── budget-service.ts                    ← BudgetService entry point
 │   ├── admin-service.cds                    ← AdminService shell (members in admin/)
-│   ├── admin/                               ← entities, actions .cds
+│   ├── admin/                               ← entities, calculations, actions, annotations .cds
 │   ├── admin-service.ts                     ← AdminService entry point
 │   ├── _i18n/
 │   │   ├── i18n.properties                  ← CDS field labels (PascalCase)
@@ -196,7 +199,7 @@ Financial Planner/
 │   │   ├── shared/
 │   │   │   ├── constants.ts                 ← App-wide constants
 │   │   │   ├── baseFacade.ts                ← wrapHandler, logging
-│   │   │   ├── baseService.ts               ← connectAndRun pattern
+│   │   │   ├── baseService.ts               ← _raiseErrors: Validator errors → 400s
 │   │   │   ├── logger.ts                    ← Structured logging with file output
 │   │   │   ├── messagingUtility.ts          ← i18n message helper for req.error/reject
 │   │   │   ├── encryptionUtility.ts
@@ -235,6 +238,7 @@ Financial Planner/
 │   │       ├── simpleFinIngestionService.ts     ← INT-001
 │   │       ├── simpleFinAlertService.ts         ← INT-001
 │   │       ├── csvImportService.ts              ← INT-002
+│   │       ├── csvSession*.ts, csvStagingRow*.ts ← FRM-003 import session (D-340)
 │   │       └── schedulingService.ts             ← Cron jobs
 ├── app/
 │   ├── shared/                              ← Shared across freestyle apps (DialogManager, Messaging, I18n: repo-root Shared/app/)
@@ -269,7 +273,7 @@ Financial Planner/
 │   ├── income/                              ← FRM-007 (Fiori Elements)
 │   ├── goals/                               ← FRM-008 (Fiori Elements)
 │   ├── admin-master-data/                   ← FRM-009 (Fiori Elements)
-│   ├── connections/                         ← FRM-010 (Fiori Elements)
+│   ├── connection-manager/                  ← FRM-010 (FPM page)
 │   ├── financial-picture/                   ← FRM-011 (Fiori Elements)
 │   ├── churnboard/                          ← RPT-001 (Freestyle Dashboard)
 │   ├── budget-dashboard/                    ← RPT-002 (Freestyle Dashboard)

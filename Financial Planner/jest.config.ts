@@ -17,6 +17,9 @@ const config: Config = {
     "/@cds-models/",
     "/gen/",
     "Facade\\.ts$",
+    // Builders and fixtures are the harness, not the subject; without this their
+    // helpers' error paths drag the product number.
+    "/test/",
   ],
   coverageThreshold: {
     global: {

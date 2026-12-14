@@ -121,6 +121,22 @@
                             key="MD_REDEMPTION_TYPES"
                         />
                         <tnt:NavigationListItem
+                            text="{i18n>navAlertTypes}"
+                            key="MD_ALERT_TYPES"
+                        />
+                        <tnt:NavigationListItem
+                            text="{i18n>navAlertSeverities}"
+                            key="MD_ALERT_SEVERITIES"
+                        />
+                        <tnt:NavigationListItem
+                            text="{i18n>navPatternSources}"
+                            key="MD_PATTERN_SOURCES"
+                        />
+                        <tnt:NavigationListItem
+                            text="{i18n>navConfidenceLevels}"
+                            key="MD_CONFIDENCE_LEVELS"
+                        />
+                        <tnt:NavigationListItem
                             text="{i18n>navScrapeMappings}"
                             key="MD_SCRAPE_MAPPINGS"
                         />

@@ -1,37 +1,25 @@
 using {
   TransactionService,
-  TransactionService.CsvParseResult,
-  TransactionService.CsvClassifiedRow,
-  TransactionService.CsvSaveRow,
+  TransactionService.CsvImportFile,
   TransactionService.CsvImportSummary,
   TransactionService.SplitResult,
   TransactionService.SplitSuggestion,
   TransactionService.BulkCategorizeResult,
   TransactionService.ReCategorizeResult
 } from './types';
+using {TransactionService.ImportSessions, TransactionService.ImportStagingRows} from './entities';
+using {com.financialplanner.SharePercent, com.financialplanner.ShareAmount} from '../../db/transactions/schema';
 
 extend service TransactionService with {
-  action   parseCsvImport(cardInstance_ID: UUID,
-                          fileName: String,
-                          fileContent: LargeString)               returns CsvParseResult;
+  action   startCsvImport(cardInstance_ID: UUID @mandatory,
+                          files: many CsvImportFile)              returns ImportSessions;
 
-  action   reclassifyCsvRow(cardInstance_ID: UUID,
-                            fileName: String,
-                            fileContent: LargeString,
-                            rowNumber: Integer,
-                            correctedValue: String)               returns CsvClassifiedRow;
+  action   applyCsvCategorization(sourceRow_ID: UUID @mandatory,
+                                  targetRow_IDs: many UUID);
 
-  action   saveCsvImport(cardInstance_ID: UUID,
-                         fileName: String,
-                         skippedCount: Integer,
-                         rows: many CsvSaveRow)                   returns CsvImportSummary;
-
-  action   splitTransaction(transactionId: UUID       @mandatory,
-                            mySharePct: Decimal(5, 4) @assert.range: [
-    0,
-    1
-  ]  @assert.range.message: '{i18n>transaction.split.pctOutOfRange}',
-                            myShareAmount: Decimal(15, 2),
+  action   splitTransaction(transactionId: UUID @mandatory,
+                            mySharePct: SharePercent,
+                            myShareAmount: ShareAmount,
                             splitDescription: String,
                             isRecurring: Boolean)                 returns SplitResult;
 
@@ -49,3 +37,17 @@ extend service TransactionService with {
 
   action   reCategorize(transactionIds: many UUID)                returns ReCategorizeResult;
 }
+
+extend ImportStagingRows with actions {
+  action clear();
+  action undoClear();
+  action clearMatching();
+  action skip();
+  action importAnyway();
+  action moveToNew();
+};
+
+extend ImportSessions with actions {
+  action discard();
+  action save() returns CsvImportSummary;
+};

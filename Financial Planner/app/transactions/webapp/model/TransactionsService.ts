@@ -2,11 +2,11 @@ import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataContextBinding from "sap/ui/model/odata/v4/ODataContextBinding";
 import type { ODataContextBinding$PatchCompletedEvent } from "sap/ui/model/odata/v4/ODataContextBinding";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
+import formatter from "com/financialplanner/shared/util/formatter";
 import {
   EXISTING_SPLIT,
   ODATA_OPERATION,
   REFUSED_EDIT,
-  SPLIT_SHARE,
 } from "com/financialplanner/transactions/constants";
 import type {
   SplitSuggestion,
@@ -14,7 +14,8 @@ import type {
 } from "com/financialplanner/transactions/model/types";
 
 /**
- * Owns every OData V4 action call for the Transactions app.
+ * Owns every OData call the Transactions app makes: its actions, the split read
+ * for a re-split, and refused-edit recovery on the object page.
  */
 export default class TransactionsService {
   private static readonly _watchedBindings = new WeakSet<object>();
@@ -52,6 +53,32 @@ export default class TransactionsService {
   }
 
   /**
+   * Without this, one refused share edit leaves every later edit on the object
+   * page refused. The first edit accepted after a refusal re-reads both shares
+   * too, or the page keeps showing the pre-refusal amount.
+   * @param context the object page's bound context
+   */
+  public attachRefusedEditRecovery(context: Context): void {
+    const binding = context.getBinding() as ODataContextBinding;
+    if (TransactionsService._watchedBindings.has(binding)) {
+      return;
+    }
+    TransactionsService._watchedBindings.add(binding);
+    const state = { refused: false };
+    binding.attachPatchCompleted((event: ODataContextBinding$PatchCompletedEvent) => {
+      if (!event.getParameter("success")) {
+        state.refused = true;
+        return this._resetRefusedEdit(binding, context);
+      }
+      if (state.refused) {
+        state.refused = false;
+        return this._refreshSplitShares(context);
+      }
+      return undefined;
+    });
+  }
+
+  /**
    * Reads the row's own saved split, so a re-split opens on its terms.
    * @param transactionId the transaction the Split dialog opens for
    * @returns the split with numeric shares, or null when the row has none
@@ -84,44 +111,6 @@ export default class TransactionsService {
   }
 
   /**
-   * Re-reads a split's dollar share after an object-page percentage edit, which
-   * the backend recomputes; the custom field is not an FE field, so no
-   * annotated side effect fires for it.
-   * @param context the split row the edit was made on
-   * @returns resolves once the share is re-read
-   */
-  public refreshSplitShare(context: Context): Promise<void> {
-    return context.requestSideEffects([{ $PropertyPath: SPLIT_SHARE.AMOUNT_PATH }]);
-  }
-
-  /**
-   * A refused object-page PATCH stays pending and is re-sent with the next edit,
-   * so every later edit is refused too. Listens once per page binding and, on a
-   * refusal, drops the pending change and re-reads the split shares. FE skips its
-   * side effects on the first edit after a refusal, so that edit re-reads them too.
-   * @param context the object page's bound context
-   */
-  public attachRefusedEditRecovery(context: Context): void {
-    const binding = context.getBinding() as ODataContextBinding;
-    if (TransactionsService._watchedBindings.has(binding)) {
-      return;
-    }
-    TransactionsService._watchedBindings.add(binding);
-    const state = { refused: false };
-    binding.attachPatchCompleted((event: ODataContextBinding$PatchCompletedEvent) => {
-      if (!event.getParameter("success")) {
-        state.refused = true;
-        return this._resetRefusedEdit(binding, context);
-      }
-      if (state.refused) {
-        state.refused = false;
-        return this._refreshSplitShares(context);
-      }
-      return undefined;
-    });
-  }
-
-  /**
    * Re-runs categorization over the selected transactions.
    * @param transactionIds the selected transaction ids
    * @returns resolves once the re-run completes and the model is refreshed
@@ -137,7 +126,7 @@ export default class TransactionsService {
    * Splits a transaction into the user's share. Exactly one of
    * percentage or dollar amount is supplied; the backend computes the other.
    * @param transactionId the transaction to split
-   * @param mySharePct the share as a fraction 0–1, or null
+   * @param mySharePct the share as a percentage 0–100, or null
    * @param myShareAmount the share in dollars, or null
    * @param splitDescription an optional label for the split
    * @param isRecurring whether these terms seed future recurring suggestions
@@ -167,8 +156,7 @@ export default class TransactionsService {
    * @returns resolves once the split shares are re-read
    */
   private async _resetRefusedEdit(binding: ODataContextBinding, context: Context): Promise<void> {
-    // patchCompleted fires while the refused batch is still settling; a reset made
-    // then is lost, so the retried PATCH fails again and loops. Wait it out.
+    // Without the deferral the retried PATCH is refused again and the page loops.
     await new Promise<void>(resolve => {
       setTimeout(resolve, 0);
     });
@@ -186,13 +174,13 @@ export default class TransactionsService {
   }
 
   /**
-   * Turns split terms read off the wire (Decimals as strings) into numbers.
+   * Turns split terms as read into the numbers the Split dialog works with.
    * @param payload the split terms as read
    * @returns the terms with numeric shares; a null percentage stays null
    */
   private _toSplitTerms(payload: SplitSuggestionPayload): SplitSuggestion {
     return {
-      mySharePct: payload.mySharePct === null ? null : Number(payload.mySharePct),
+      mySharePct: formatter.toNumber(payload.mySharePct?.toString()),
       myShareAmount: Number(payload.myShareAmount),
       splitDescription: payload.splitDescription,
       isRecurring: payload.isRecurring,

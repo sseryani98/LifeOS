@@ -14,6 +14,40 @@ export const ENTITIES = {
   CSV_FORMAT_CONFIG: "com.financialplanner.CsvFormatConfig",
   IMPORT_LOG: "com.financialplanner.ImportLog",
   VENDOR: "com.financialplanner.Vendor",
+  IMPORT_SESSION: "com.financialplanner.ImportSession",
+  IMPORT_SESSION_FILE: "com.financialplanner.ImportSessionFile",
+  IMPORT_STAGING_ROW: "com.financialplanner.ImportStagingRow",
+  /** The served session view: the only place the review's counts are computed. */
+  IMPORT_SESSION_VIEW: "TransactionService.ImportSessions",
+} as const;
+
+/** Staged-import vocabulary: states, buckets, decisions and what a PATCH may write. */
+export const STAGING = {
+  STATE: { OPEN: "open", SAVED: "saved" },
+  BUCKET: { NEW: "new", DUPLICATE: "duplicate", EXCLUDED: "excluded" },
+  DECISION: { UNDECIDED: "undecided", SKIP: "skip", IMPORT: "import" },
+  /** The review step a started session opens at. */
+  REVIEW_STEP: 2,
+  /** Joins an excluded row's cells into the line the Excluded table shows. */
+  CELL_SEPARATOR: ", ",
+  /** Joins the uploaded file names into the Import Log's file name. */
+  FILE_NAME_SEPARATOR: ", ",
+  /** Elements a PATCH may write, per bucket of an uncleared row in an open session. */
+  EDITABLE: {
+    new: ["postedAt", "amount", "rawDescription", "cardInstance_ID", "vendor_ID", "purchaseType_ID", "earningCategory_ID"],
+    duplicate: [],
+    excluded: ["correctedValue"],
+  } as Record<string, readonly string[]>,
+  /** Elements whose edit re-runs dedup and categorization for the row. */
+  REEVALUATE: ["postedAt", "amount", "rawDescription", "cardInstance_ID"] as readonly string[],
+  /** Request keys that are never the user's edit: the key and the managed stamps. */
+  NOT_EDITS: ["ID", "createdAt", "createdBy", "modifiedAt", "modifiedBy"] as readonly string[],
+  /** Each categorization value and the flag that protects it from re-evaluation. */
+  USER_SET_FLAGS: {
+    vendor_ID: "vendorUserSet",
+    purchaseType_ID: "purchaseTypeUserSet",
+    earningCategory_ID: "earningCategoryUserSet",
+  } as Record<string, string>,
 } as const;
 
 /** AlertType / AlertSeverity display names (seeded reference data). */

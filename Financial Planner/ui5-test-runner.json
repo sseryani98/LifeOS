@@ -5,7 +5,8 @@
     "http://localhost:4104/shell/test/testsuite.qunit.html",
     "http://localhost:4104/transactions/webapp/test/testsuite.qunit.html",
     "http://localhost:4104/connection-manager/webapp/test/testsuite.qunit.html",
-    "http://localhost:4104/csv-import-wizard/webapp/test/testsuite.qunit.html"
+    "http://localhost:4104/csv-import-wizard/webapp/test/testsuite.qunit.html",
+    "http://localhost:4104/admin-master-data/webapp/test/testsuite.qunit.html"
   ],
   "start": "node --import tsx ../node_modules/@sap/cds/bin/serve.js",
   "startTimeout": 60000,

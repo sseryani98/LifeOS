@@ -16,7 +16,10 @@
 | 2026-02-20 | Claude          | Status → Approved. Step 12 complete — all 21 specs approved.                                                                                                                                         |
 | 2026-02-21 | Sandro & Claude | §6 (D-60) amended by TH-001. Custom brand palette (Warm Charcoal `#3D3A38`) replaces "no custom accent." Semantic colors unchanged. See [THEME.md](THEME.md) for full override spec.                 |
 | 2026-12-10 | Sandro & Claude | Status-to-Component Mapping: the Sync Status rows render as a Criticality DataField over the `SyncStatusType` code list, not an ObjectStatus (D-338). |
+| 2026-12-10 | Claude          | refresh-docs after the FRM-010 build: §2 Status Indicators, §8 Components and the closing note name the Criticality DataField beside ObjectStatus; §6 Sync — Never Synced reads None with no icon, as FE renders criticality 0 (D-338, SPEC-01 BR-45). |
 | 2026-12-10 | Sandro & Claude | FRM-003 is an FPM custom page over `sap.fe.macros`, no longer a freestyle wizard flow (D-341); Status-to-Component Mapping gains the Duplicate Decision, Card Import and Excluded Field rows (D-343, D-344). |
+| 2026-12-13 | Claude          | refresh-docs: Categorization rows are a Criticality DataField (3/5/2), as built in `transactions.cds` over `statusCriticality`. |
+| 2026-12-13 | Sandro & Claude | Status indicators are annotation-rendered everywhere (D-349): Card Lifecycle, Bonus Tranche and Budget Amount move from ObjectStatus/ObjectNumber to Criticality DataField/DataPoint; object page header uses a DataPoint. |
 
 ---
 
@@ -30,7 +33,7 @@
 | **Dashboard Layout**  | `sap.f.GridContainer` — 2-column base grid                                                   |
 | **Colors**            | Warm Charcoal brand (`#3D3A38`) + standard Horizon semantic colors. See [TH-001](THEME.md).  |
 | **Charts**            | VizFrame primary, ApexCharts fallback. Domain-mapped colors for issuers.                     |
-| **Status Indicators** | `ObjectStatus` / `ObjectNumber` with Horizon semantic states                                 |
+| **Status Indicators** | Criticality DataField (tables, forms) or Criticality DataPoint (object page header) with Horizon semantic states; no hand-built `ObjectStatus` / `ObjectNumber` (D-338, D-349) |
 | **Page Patterns**     | Fiori Elements (scrolling object pages) + Freestyle (GridContainer dashboards, Wizard flows). FRM-003's wizard is an FPM custom page over `sap.fe.macros` (D-341) |
 | **Empty States**      | Standard `noDataText` — no illustrated empty states in V1                                    |
 
@@ -139,7 +142,7 @@ Standard Horizon semantic colors only. No custom brand accent or custom CSS over
 | Categorization — Uncategorized  | Warning (orange)   |
 | Sync — Success                  | Success (green)    |
 | Sync — Error                    | Error (red)        |
-| Sync — Never Synced             | Neutral (grey)     |
+| Sync — Never Synced             | None — default text, no icon (criticality 0, D-338) |
 | Budget — Under/on track         | Positive (green)   |
 | Budget — Near limit (80-100%)   | Warning (orange)   |
 | Budget — Over budget            | Critical (red)     |
@@ -200,24 +203,25 @@ If a specific dashboard needs richer interaction, it requests it explicitly in i
 
 | Component                   | Purpose                                                                          |
 | --------------------------- | -------------------------------------------------------------------------------- |
-| `ObjectStatus`              | Colored text + optional icon for state display in tables and object headers      |
-| `ObjectNumber` with `state` | Colored number for amounts with semantic meaning (budget amounts, profitability) |
+| Criticality DataField       | Annotation-rendered status in a `macros:Table` or form: text from a code list, colour and icon from a criticality column (D-338) |
+| Criticality DataPoint       | The same status or a coloured amount in an object page header, rendered by `macros:Field` (D-349) |
+| Criticality on an amount    | A `macros:Field` / DataField over the amount with a criticality column, for amounts with semantic meaning (budget, profitability) (D-349) |
 
 ### Status-to-Component Mapping
 
 | Domain         | Value          | Component    | State       | Icon                      |
 | -------------- | -------------- | ------------ | ----------- | ------------------------- |
-| Card Lifecycle | Focus          | ObjectStatus | Information | `sap-icon://target-group` |
-| Card Lifecycle | Active         | ObjectStatus | Success     | `sap-icon://accept`       |
-| Card Lifecycle | To Cancel      | ObjectStatus | Warning     | `sap-icon://alert`        |
-| Card Lifecycle | Closed         | ObjectStatus | None        | `sap-icon://decline`      |
-| Bonus Tranche  | Met            | ObjectStatus | Success     | `sap-icon://accept`       |
-| Bonus Tranche  | In Progress    | ObjectStatus | Information | `sap-icon://process`      |
-| Bonus Tranche  | Pending        | ObjectStatus | None        | `sap-icon://pending`      |
-| Bonus Tranche  | Missed         | ObjectStatus | Error       | `sap-icon://decline`      |
-| Categorization | Auto           | ObjectStatus | Success     | —                         |
-| Categorization | User Corrected | ObjectStatus | Information | —                         |
-| Categorization | Uncategorized  | ObjectStatus | Warning     | —                         |
+| Card Lifecycle | Focus | Criticality DataField (5) | Information | FE criticality icon |
+| Card Lifecycle | Active | Criticality DataField (3) | Success | FE criticality icon |
+| Card Lifecycle | To Cancel | Criticality DataField (2) | Warning | FE criticality icon |
+| Card Lifecycle | Closed | Criticality DataField (0) | None | none |
+| Bonus Tranche | Met | Criticality DataField (3) | Success | FE criticality icon |
+| Bonus Tranche | In Progress | Criticality DataField (5) | Information | FE criticality icon |
+| Bonus Tranche | Pending | Criticality DataField (0) | None | none |
+| Bonus Tranche | Missed | Criticality DataField (1) | Error | FE criticality icon |
+| Categorization | Auto           | Criticality DataField (3) | Success | FE criticality icon |
+| Categorization | User Corrected | Criticality DataField (5) | Information | FE criticality icon |
+| Categorization | Uncategorized  | Criticality DataField (2) | Warning | FE criticality icon |
 | Sync Status    | Connected      | Criticality DataField (3) | Success | FE criticality icon |
 | Sync Status    | Error          | Criticality DataField (1) | Error   | FE criticality icon |
 | Sync Status    | Never Synced   | Criticality DataField (0) | None    | none (D-338)        |
@@ -226,11 +230,11 @@ If a specific dashboard needs richer interaction, it requests it explicitly in i
 | Duplicate Decision | Import Anyway | Criticality DataField (3) | Success | FE criticality icon (D-343) |
 | Card Import    | In Progress    | Criticality DataField (2) | Warning | FE criticality icon (D-342) |
 | Excluded Row   | Error field    | Criticality DataField (1) | Error   | FE criticality icon (D-344) |
-| Budget Amount  | Under/on track | ObjectNumber | Success     | —                         |
-| Budget Amount  | Near limit     | ObjectNumber | Warning     | —                         |
-| Budget Amount  | Over budget    | ObjectNumber | Error       | —                         |
+| Budget Amount  | Under/on track | Criticality on the amount (3) | Success | — |
+| Budget Amount  | Near limit | Criticality on the amount (2) | Warning | — |
+| Budget Amount  | Over budget | Criticality on the amount (1) | Error | — |
 
-Icon assignments can be refined during functional specs. The pattern (ObjectStatus for states, ObjectNumber for amounts) is the standard.
+Every status renders from annotations: a Criticality DataField in tables and forms, a Criticality DataPoint in an object page header, and a criticality column on an amount; hand-built `ObjectStatus` and `ObjectNumber` fail `lint:banned-controls` (D-349). FE draws the criticality's own icon, so the custom icons once listed for Card Lifecycle and Bonus Tranche are dropped; `macros:Status` (UI5 1.143) may bring them back.
 
 ---
 
@@ -245,7 +249,7 @@ Icon assignments can be refined during functional specs. The pattern (ObjectStat
 | List Report default view | Table (compact rows)                                                                                                                                                                             |
 | Filter bar               | Collapsed by default, adapt-filters enabled. Every visible table column has a matching selection field. Filter order matches column order.                                                       |
 | Table selection mode     | Single select with row navigation to object page                                                                                                                                                 |
-| Object page header       | Dynamic header — key attributes + ObjectStatus for lifecycle/state                                                                                                                               |
+| Object page header       | Dynamic header — key attributes + a Criticality DataPoint for lifecycle/state (D-349)                                                                                                                               |
 | Object page sections     | Scrolling sections with anchor bar navigation (standard Fiori). Always use **Collection Facets** — every collection facet has a title. Tables are **Reference Facets** inside collection facets. |
 | Draft handling           | Off. Single user — save on explicit action only.                                                                                                                                                 |
 | Variant management       | On for list reports. Saved filter/sort/column configurations.                                                                                                                                    |
@@ -307,7 +311,7 @@ Decisions made during design system definition (Step 8):
 | D-59 | Dashboard Grid Layout              | `sap.f.GridContainer` with 2-column base. Half-width and full-width cards. Vertical scroll.                                                                     |
 | D-60 | Standard Semantic Colors           | Horizon semantic colors only (green/orange/red/blue/grey). No custom brand accent. Domain states mapped to semantic tokens.                                     |
 | D-61 | Chart Conventions                  | Domain-mapped colors for 4 issuers, auto-assigned for dynamic sets. Chart type defaults by data shape. VizFrame-default interactions only.                      |
-| D-62 | Page Standards & Status Indicators | Scrolling object pages, compact tables, variant management on. ObjectStatus for states, ObjectNumber for amounts. Standard empty states.                        |
+| D-62 | Page Standards & Status Indicators | Scrolling object pages, compact tables, variant management on. ObjectStatus for states, ObjectNumber for amounts (superseded by D-349). Standard empty states. |
 
 ---
 

@@ -18,6 +18,8 @@
 | 2026-12-10 | Sandro & Claude | D-338: §6.3 Prompt 4 reworks FRM-010 (sync status from annotations), run before Prompt 3; §6.2 Prompt 2's ObjectStatus line struck; §7 row added, 32 → 33 prompts. |
 | 2026-12-10 | Sandro & Claude | D-339: §6.3 Prompt 5 reworks ENH-009 + FRM-001 (My Share % as a percent), run after Prompt 4 and before Prompt 3; §7 row added, 33 → 34 prompts. |
 | 2026-12-10 | Sandro & Claude | D-340 … D-345: §6.3 Prompt 6 reworks FRM-003 (CSV Import Wizard on staging rows, FPM page), run after Prompt 5 and before Prompt 3; §6.2 Prompt 3's freestyle line struck; §7 row added, 34 → 35 prompts. |
+| 2026-12-11 | Claude          | refresh-docs after the FRM-003 build: Architecture frontend line strikes the 14-app freestyle count to 13 (D-341), as TECHNICAL_STANDARDS §11.2. |
+| 2026-12-13 | Claude          | refresh-docs: Prompt 6 counts ten operations in `actions.cds`, as SPEC-01 §4.4. |
 
 ---
 
@@ -181,7 +183,7 @@ Personal financial management system for a Canadian credit card churner. TypeScr
 ## Architecture
 
 - **Backend:** CAP with @cap-js/postgres — 4 CDS services (Transaction, Churning, Budget, Admin)
-- **Frontend:** SAPUI5 — Fiori Elements for CRUD (8 apps), Freestyle for dashboards/wizards (14 apps)
+- **Frontend:** SAPUI5 — Fiori Elements for CRUD (8 apps), Freestyle for dashboards/wizards (~~14 apps~~ 13; FRM-003 is an FPM custom page, D-341)
 - **API:** OData V4 auto-generated from CDS
 - **Theme:** sap_horizon + custom overrides in `app/shared/css/theme-overrides.css`
 - **Background jobs:** node-cron inside CAP process via `cds.spawn()`
@@ -1518,7 +1520,7 @@ Registered as one story, FRM-003 (W1-S3 Backlog row). INT-002's `parseFile` is k
 Create:
 - `db/ingestion/schema.cds` — `ImportSession`, `ImportSessionFile`, `ImportStagingRow` (BR-47, DATA_MODEL §5.12 … §5.14)
 - `db/common/enums.cds` — `ImportSessionState`, `ImportBucket`, `DuplicateDecision`; `db/reference/schema.cds` — `ImportSessionStateType`, `ImportBucketType`, `DuplicateDecisionType`; their `db/data/com.financialplanner-<Name>.csv` seeds (BR-48)
-- `srv/transaction/entities.cds`, `types.cds`, `actions.cds`, `calculations.cds`, `annotations.cds` — exposure, `CsvImportFile`, the nine operations, the calculated columns, `@Core.OperationAvailable` and `@Common.SideEffects` (BR-49, BR-50, BR-61, §4.4 server contract)
+- `srv/transaction/entities.cds`, `types.cds`, `actions.cds`, `calculations.cds`, `annotations.cds` — exposure, `CsvImportFile`, the ten operations, the calculated columns, `@Core.OperationAvailable` and `@Common.SideEffects` (BR-49, BR-50, BR-61, §4.4 server contract)
 - Under `srv/modules/ingestion/`: a Facade, Service, DataService, Validator and Mapper per staging job (start, row review, save), split by job at the 300-line cap
 - `srv/_i18n/messages.properties` — `ingestion.csv.noFormatConfig`, `sessionOpen`, `sessionNotOpen`, `actionNotAvailable`, `rowNotEditable`, `undecidedDuplicates`, `applyNeedsTwoRows`, `reviewFailed` (§6)
 Modify:

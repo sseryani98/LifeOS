@@ -1,6 +1,6 @@
-// Runs CSV save against the real in-memory DB: Transaction FKs, derived status and
-// the Import Log round-trip the schema, and the saveCsvImport action binds. Each
-// spec reads back only its own file name / descriptions. Custom logic only.
+// Runs the CSV save engine against the real in-memory DB: Transaction FKs, the
+// derived status and the Import Log round-trip the schema. Each spec reads back
+// only its own file name / descriptions. Custom logic only.
 
 import cds from "@sap/cds";
 
@@ -8,17 +8,11 @@ import { CsvImportDataService } from "../../../../srv/modules/ingestion/csvImpor
 
 import { MISSING_ID } from "../../../shared/data/ingestion/simplefin.js";
 import {
-  SAVE_ODATA_NO_ROWS,
-  SAVE_ODATA_PAYLOAD,
   SAVE_REQUEST_INTEGRATION,
   SAVE_REQUEST_LOG,
   SAVE_REQUEST_PERSIST,
   SAVE_REQUEST_PERSIST_DESCRIPTIONS,
 } from "../data/csvImportSave.js";
-import {
-  buildCsvImportActions,
-  registerCsvImportHandlers,
-} from "../support/csvImport.js";
 import {
   buildCsvImportSaveService,
   readCsvTransactionsByDescriptions,
@@ -26,10 +20,8 @@ import {
   seedCsvImportSave,
 } from "../support/csvImportSave.js";
 
-const { POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
-const { postSaveCsvImport } = buildCsvImportActions(POST);
+const { expect } = cds.test("serve", "--with-mocks", "--in-memory");
 
-beforeAll(registerCsvImportHandlers);
 beforeAll(seedCsvImportSave);
 
 describe("CSV save against SQLite", () => {
@@ -55,7 +47,9 @@ describe("CSV save against SQLite", () => {
 
     await service.writeImport(SAVE_REQUEST_LOG);
 
-    const logs = await readImportLogsByFileName(SAVE_REQUEST_LOG.fileName as string);
+    const logs = await readImportLogsByFileName(
+      SAVE_REQUEST_LOG.fileName as string,
+    );
     expect(logs).to.have.length(1);
     expect(logs[0].transactionCount).to.equal(2);
     expect(Number(logs[0].totalAmount)).to.equal(-24.99);
@@ -80,29 +74,5 @@ describe("CSV save against SQLite", () => {
     const data = new CsvImportDataService();
 
     expect(await data.getVendorName(MISSING_ID)).to.equal(null);
-  });
-
-  describe("saveCsvImport over OData", () => {
-    /** The wizard's Save posts this action; a renamed parameter or a broken `many CsvSaveRow` mapping would fail every real save while the engine tests stay green. */
-    it("saves the reviewed rows through the action signature", async () => {
-      const response = await postSaveCsvImport({ ...SAVE_ODATA_PAYLOAD });
-
-      expect(response.status).to.equal(200);
-      expect(response.data.transactionCount).to.equal(2);
-      expect(response.data.topVendorName).to.equal("Amazon");
-      const logs = await readImportLogsByFileName(SAVE_ODATA_PAYLOAD.fileName as string);
-      expect(logs).to.have.length(1);
-    });
-
-    /** An empty batch must come back a 400 the wizard can show, and write no import log. */
-    it("rejects a save with no rows with a 400", async () => {
-      const response = await postSaveCsvImport({ ...SAVE_ODATA_NO_ROWS }).catch(
-        (error: { status: number }) => error,
-      );
-
-      expect(response.status).to.equal(400);
-      const logs = await readImportLogsByFileName(SAVE_ODATA_NO_ROWS.fileName);
-      expect(logs).to.have.length(0);
-    });
   });
 });

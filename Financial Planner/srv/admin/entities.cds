@@ -43,6 +43,7 @@ extend service AdminService with {
   entity CardNetworks @readonly     as projection on fp.CardNetwork;
   entity PatternSources @readonly   as projection on fp.PatternSource;
   entity ConfidenceLevels @readonly as projection on fp.ConfidenceLevel;
+  entity SyncStatusTypes @readonly  as projection on fp.SyncStatusType;
 
   @odata.draft.enabled
   entity ProgramTiers               as projection on fp.ProgramTier;
@@ -70,7 +71,13 @@ extend service AdminService with {
   @odata.draft.enabled
   entity RecurrentExpenses          as projection on fp.RecurrentExpense;
 
-  entity ProviderConnections        as projection on fp.ProviderConnection;
+  // The access URL is a bank credential: only the sync engine, on the db
+  // entity, may read it, so the browser never receives its ciphertext.
+  entity ProviderConnections        as
+    projection on fp.ProviderConnection
+    excluding {
+      accessUrlEnc
+    };
 
   entity ProviderAccounts           as projection on fp.ProviderAccount;
   entity Alerts                     as projection on fp.Alert;

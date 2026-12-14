@@ -43,11 +43,26 @@ entity Transaction : cuid, managed {
                                    on split.transaction = $self;
 }
 
+// A split share as entered, 0–100; the split column, the Split action and its
+// results all carry it, so its range and refusal text are declared once.
+type SharePercent : Decimal(5, 2)  @assert.range: [
+    0,
+    100
+]  @assert.range.message: '{i18n>transaction.split.pctOutOfRange}';
+
+// The dollar share, never negative; declared once for the same reason, so the
+// Split dialog and an object-page edit refuse the same values.
+type ShareAmount  : Decimal(15, 2)  @assert.range: [
+    0,
+    _
+]  @assert.range.message: '{i18n>transaction.split.amountNegative}';
+
 // The user's "my share" of a shared expense. At most one per Transaction.
+@assert.unique.oneSplitPerTransaction: [transaction]
 entity TransactionSplit : cuid, managed {
     transaction      : Association to Transaction not null  @mandatory  @Common.Label: '{i18n>TransactionSplit.transaction}';
-    mySharePct       : Decimal(5, 4)                        @Common.Label: '{i18n>TransactionSplit.mySharePct}';
-    myShareAmount    : Decimal(15, 2) not null              @mandatory  @Common.Label: '{i18n>TransactionSplit.myShareAmount}';
+    mySharePct       : SharePercent                         @Common.Label: '{i18n>TransactionSplit.mySharePct}';
+    myShareAmount    : ShareAmount not null                 @mandatory  @Common.Label: '{i18n>TransactionSplit.myShareAmount}';
     splitDescription : String(500)                          @Common.Label: '{i18n>TransactionSplit.splitDescription}';
     isRecurring      : Boolean not null default false       @mandatory  @Common.Label: '{i18n>TransactionSplit.isRecurring}';
     notes            : String(1000)                         @Common.Label: '{i18n>TransactionSplit.notes}';

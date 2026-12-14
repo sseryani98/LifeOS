@@ -5,9 +5,10 @@
     xmlns:f="sap.f"
     xmlns:core="sap.ui.core"
     xmlns:u="sap.ui.unified"
-    xmlns:l="sap.ui.layout"
+    xmlns:macros="sap.fe.macros"
+    xmlns:mtable="sap.fe.macros.table"
     displayBlock="true"
-    core:require="{ formatter: 'com/financialplanner/csvimportwizard/model/formatter', sharedFormatter: 'com/financialplanner/shared/util/formatter', formatMessage: 'sap/base/strings/formatMessage' }"
+    core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
 >
     <f:DynamicPage
         id="idWizardDynamicPage"
@@ -24,13 +25,25 @@
             </f:DynamicPageTitle>
         </f:title>
         <f:content>
-            <Wizard id="idImportWizard">
+            <Wizard
+                id="idImportWizard"
+                showNextButton="false"
+                navigationChange=".onWizardImportNavigationChange"
+            >
                 <WizardStep
                     id="idUploadWizardStep"
                     title="{i18n>step1Title}"
                     icon="sap-icon://upload-to-cloud"
-                    validated="{ui>/parsed}"
                 >
+                    <macros:Table
+                        id="idImportCardsTable"
+                        contextPath="/CardInstances"
+                        metaPath="@com.sap.vocabularies.UI.v1.SelectionPresentationVariant#ImportCards"
+                        header="{i18n>cardsTitle}"
+                        selectionMode="ForceSingle"
+                        personalization="Column,Sort,Group"
+                        selectionChange=".onTableImportCardsSelectionChange"
+                    />
                     <VBox
                         id="idDropZoneVBox"
                         class="sapUiMediumMargin sapUiContentPadding"
@@ -49,66 +62,29 @@
                         />
                         <u:FileUploader
                             id="idCsvFileUploader"
-                            fileType="csv"
-                            multiple="true"
                             buttonText="{i18n>chooseFiles}"
                             placeholder="{i18n>noFileChosen}"
+                            fileType="csv"
+                            multiple="true"
+                            sameFilenameAllowed="true"
                             change=".onFileUploaderChange"
                             class="sapUiSmallMarginTop"
                         />
                     </VBox>
-
-                    <l:Grid
-                        id="idUploadGrid"
-                        defaultSpan="XL6 L6 M12 S12"
-                        class="sapUiSmallMarginTop"
-                    >
-                        <VBox id="idSelectedFilesVBox">
-                            <Label
-                                id="idSelectedFilesLabel"
-                                text="{i18n>selectedFiles}"
-                            />
-                            <Text
-                                id="idFileNamesText"
-                                text="{ui>/fileNames}"
-                            />
-                        </VBox>
-                        <VBox id="idCardSelectVBox">
-                            <Label
-                                id="idCardSelectLabel"
-                                text="{i18n>selectCard}"
-                                required="true"
-                            />
-                            <ComboBox
-                                id="idCardInstancesComboBox"
-                                selectedKey="{ui>/selectedCard}"
-                                placeholder="{i18n>selectCardPlaceholder}"
-                                items="{
-                                    path: '/CardInstances',
-                                    parameters: { $expand: 'marketCard' },
-                                    filters: [ { path: 'lifecycleState', operator: 'NE', value1: 'closed' } ]
-                                }"
-                            >
-                                <core:ListItem
-                                    key="{ID}"
-                                    text="{marketCard/name}"
-                                    additionalText="{cardholderName}"
-                                />
-                            </ComboBox>
-                        </VBox>
-                    </l:Grid>
-
+                    <MessageStrip
+                        id="idFileNamesMessageStrip"
+                        text="{ui>/fileNames}"
+                        visible="{= !!${ui>/fileNames} }"
+                        class="sapUiSmallMarginBottom"
+                    />
                     <Button
                         id="idParseReviewButton"
                         text="{i18n>parseAndReview}"
                         type="Emphasized"
-                        icon="sap-icon://begin"
-                        enabled="{ui>/canParse}"
-                        press=".onButtonParseFilesPress"
-                        class="sapUiSmallMarginTop"
+                        enabled="{= !!${ui>/cardId} &amp;&amp; ${ui>/files}.length > 0 &amp;&amp; !${ui>/openImport} }"
+                        press=".onButtonParseReviewPress"
                     />
                 </WizardStep>
-
                 <WizardStep
                     id="idReviewWizardStep"
                     title="{i18n>step2Title}"
@@ -117,520 +93,348 @@
                     <IconTabBar
                         id="idReviewIconTabBar"
                         expandable="false"
-                        selectedKey="new"
                     >
                         <items>
                             <IconTabFilter
                                 id="idNewIconTabFilter"
                                 key="new"
                                 text="{i18n>tabNew}"
-                                count="{ui>/newCount}"
+                                count="{newCount}"
                             >
-                                <OverflowToolbar id="idNewOverflowToolbar">
-                                    <Text
-                                        id="idProgressText"
-                                        text="{ parts: [ 'i18n>progressCleared', 'ui>/clearedCount', 'ui>/newCount' ], formatter: 'formatMessage' }"
-                                    />
-                                    <ProgressIndicator
-                                        id="idClearedProgressIndicator"
-                                        percentValue="{ui>/progressPercent}"
-                                        showValue="false"
-                                        width="10rem"
-                                        state="Success"
-                                    />
-                                    <ToolbarSpacer id="idNewToolbarSpacer" />
-                                    <Text
-                                        id="idRunningTotalText"
-                                        text="{ parts: [ 'i18n>runningTotal', { path: 'ui>/totalAmount', formatter: 'sharedFormatter.formatAmount' } ], formatter: 'formatMessage' }"
-                                    />
-                                    <Button
-                                        id="idApplyToSelectedButton"
-                                        text="{i18n>applySelected}"
-                                        icon="sap-icon://multiselect-all"
-                                        press=".onButtonApplySelectedPress"
-                                    />
-                                    <Button
-                                        id="idNewVendorButton"
-                                        text="{i18n>newVendor}"
-                                        icon="sap-icon://add"
-                                        press=".onButtonNewVendorPress"
-                                    />
-                                    <Button
-                                        id="idNewEarningCategoryButton"
-                                        text="{i18n>newEarningCategory}"
-                                        icon="sap-icon://add"
-                                        press=".onButtonNewEarningCategoryPress"
-                                    />
-                                </OverflowToolbar>
-
-                                <Table
-                                    id="idNewRowsTable"
-                                    mode="MultiSelect"
-                                    items="{ui>/newRows}"
-                                    growing="true"
-                                    growingThreshold="50"
+                                <HBox
+                                    id="idClearedTotalsHBox"
+                                    alignItems="Center"
+                                    class="sapUiSmallMarginBottom"
                                 >
-                                    <columns>
-                                        <Column
-                                            id="idNewDateColumn"
+                                    <Label
+                                        id="idClearedLabel"
+                                        text="{i18n>clearedLabel}"
+                                        class="sapUiTinyMarginEnd"
+                                    />
+                                    <macros:Field
+                                        id="idClearedCountField"
+                                        metaPath="clearedCount"
+                                        readOnly="true"
+                                    />
+                                    <Label
+                                        id="idOfLabel"
+                                        text="{i18n>clearedOf}"
+                                        class="sapUiTinyMarginBeginEnd"
+                                    />
+                                    <macros:Field
+                                        id="idNewCountField"
+                                        metaPath="newCount"
+                                        readOnly="true"
+                                    />
+                                    <Label
+                                        id="idClearedTotalLabel"
+                                        text="{i18n>clearedTotal}"
+                                        class="sapUiMediumMarginBegin sapUiTinyMarginEnd"
+                                    />
+                                    <macros:Field
+                                        id="idClearedAmountField"
+                                        metaPath="clearedAmount"
+                                        readOnly="true"
+                                    />
+                                </HBox>
+                                <ProgressIndicator
+                                    id="idProgressPercentProgressIndicator"
+                                    percentValue="{progressPercent}"
+                                    displayValue="{ parts: ['i18n>progressCleared', 'clearedCount', 'newCount'], formatter: 'formatMessage' }"
+                                    state="Success"
+                                />
+                                <macros:Table
+                                    id="idNewRowsTable"
+                                    contextPath="/ImportSessions"
+                                    metaPath="newRows/@com.sap.vocabularies.UI.v1.PresentationVariant#New"
+                                    header="{i18n>tabNew}"
+                                    selectionMode="Multi"
+                                    personalization="Column,Sort,Group"
+                                    selectionChange=".onTableNewRowsSelectionChange"
+                                >
+                                    <macros:actions>
+                                        <mtable:Action
+                                            key="applySelected"
+                                            text="{i18n>applySelected}"
+                                            press=".onActionApplySelectedPress"
+                                            requiresSelection="true"
+                                        />
+                                        <mtable:Action
+                                            key="newVendor"
+                                            text="{i18n>newVendor}"
+                                            press=".onActionNewVendorPress"
+                                        />
+                                        <mtable:Action
+                                            key="newPurchaseType"
+                                            text="{i18n>newPurchaseType}"
+                                            press=".onActionNewPurchaseTypePress"
+                                        />
+                                        <mtable:Action
+                                            key="newEarningCategory"
+                                            text="{i18n>newEarningCategory}"
+                                            press=".onActionNewEarningCategoryPress"
+                                        />
+                                    </macros:actions>
+                                    <macros:columns>
+                                        <mtable:Column
+                                            key="dateColumn"
+                                            properties="postedAt"
+                                            header="{i18n>colDate}"
+                                            width="7rem"
+                                            importance="Low"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <Input
+                                                value="{postedAt}"
+                                                editable="{= !${isCleared} }"
+                                                change=".onInputRowValueChange"
+                                            />
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="descriptionColumn"
+                                            properties="rawDescription"
+                                            header="{i18n>colDescription}"
+                                            width="11rem"
+                                            importance="High"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <Input
+                                                value="{rawDescription}"
+                                                editable="{= !${isCleared} }"
+                                                change=".onInputRowValueChange"
+                                            />
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="amountColumn"
+                                            properties="amount"
+                                            header="{i18n>colAmount}"
+                                            width="6.5rem"
+                                            importance="High"
+                                            horizontalAlign="End"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <Input
+                                                value="{amount}"
+                                                textAlign="End"
+                                                editable="{= !${isCleared} }"
+                                                change=".onInputRowValueChange"
+                                            />
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="vendorColumn"
+                                            properties="vendor_ID"
+                                            header="{i18n>colVendor}"
                                             width="8rem"
+                                            importance="High"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
                                         >
-                                            <Text
-                                                id="idDateNewHeaderText"
-                                                text="{i18n>colDate}"
-                                            />
-                                        </Column>
-                                        <Column id="idNewDescColumn">
-                                            <Text
-                                                id="idDescriptionNewHeaderText"
-                                                text="{i18n>colDescription}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewAmountColumn"
-                                            width="7rem"
-                                            hAlign="End"
-                                        >
-                                            <Text
-                                                id="idAmountNewHeaderText"
-                                                text="{i18n>colAmount}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewVendorColumn"
-                                            width="11rem"
-                                        >
-                                            <Text
-                                                id="idVendorNewHeaderText"
-                                                text="{i18n>colVendor}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewTypeColumn"
-                                            width="11rem"
-                                        >
-                                            <Text
-                                                id="idPurchaseTypeNewHeaderText"
-                                                text="{i18n>colPurchaseType}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewEarnColumn"
-                                            width="11rem"
-                                        >
-                                            <Text
-                                                id="idEarningCategoryNewHeaderText"
-                                                text="{i18n>colEarningCategory}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewYieldColumn"
-                                            width="7rem"
-                                            hAlign="End"
-                                        >
-                                            <Text
-                                                id="idEarningYieldNewHeaderText"
-                                                text="{i18n>colEarningYield}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewCardColumn"
-                                            width="11rem"
-                                            visible="{ui>/hasSuppCards}"
-                                        >
-                                            <Text
-                                                id="idCardNewHeaderText"
-                                                text="{i18n>colCard}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idNewActionColumn"
-                                            width="13rem"
-                                        >
-                                            <Text
-                                                id="idActionsNewHeaderText"
-                                                text="{i18n>colActions}"
-                                            />
-                                        </Column>
-                                    </columns>
-                                    <items>
-                                        <ColumnListItem
-                                            id="idNewColumnListItem"
-                                        >
-                                            <cells>
-                                                <Input
-                                                    id="idPostedAtRowInput"
-                                                    value="{ui>postedAt}"
-                                                    editable="{= !${ui>cleared} }"
+                                            <ComboBox
+                                                selectedKey="{vendor_ID}"
+                                                editable="{= !${isCleared} }"
+                                                items="{ path: '/Vendors', parameters: { $$sharedRequest: true, $orderby: 'name' }, length: 1000, templateShareable: false }"
+                                            >
+                                                <core:Item
+                                                    key="{ID}"
+                                                    text="{name}"
                                                 />
-                                                <Input
-                                                    id="idRawDescriptionRowInput"
-                                                    value="{ui>rawDescription}"
-                                                    editable="{= !${ui>cleared} }"
+                                            </ComboBox>
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="purchaseTypeColumn"
+                                            properties="purchaseType_ID"
+                                            header="{i18n>colPurchaseType}"
+                                            width="8rem"
+                                            importance="High"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <ComboBox
+                                                selectedKey="{purchaseType_ID}"
+                                                editable="{= !${isCleared} }"
+                                                items="{ path: '/PurchaseTypes', parameters: { $$sharedRequest: true, $orderby: 'name' }, length: 1000, templateShareable: false }"
+                                            >
+                                                <core:Item
+                                                    key="{ID}"
+                                                    text="{name}"
                                                 />
-                                                <Input
-                                                    id="idAmountRowInput"
-                                                    value="{ui>amount}"
-                                                    textAlign="End"
-                                                    editable="{= !${ui>cleared} }"
+                                            </ComboBox>
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="earningCategoryColumn"
+                                            properties="earningCategory_ID"
+                                            header="{i18n>colEarningCategory}"
+                                            width="9rem"
+                                            importance="Low"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <ComboBox
+                                                selectedKey="{earningCategory_ID}"
+                                                editable="{= !${isCleared} }"
+                                                items="{ path: '/EarningCategories', parameters: { $$sharedRequest: true, $orderby: 'name' }, length: 1000, templateShareable: false }"
+                                            >
+                                                <core:Item
+                                                    key="{ID}"
+                                                    text="{name}"
                                                 />
-                                                <ComboBox
-                                                    id="idVendorsRowComboBox"
-                                                    selectedKey="{ui>vendor_ID}"
-                                                    enabled="{= !${ui>cleared} }"
-                                                    items="{ path: '/Vendors', templateShareable: false }"
-                                                >
-                                                    <core:Item
-                                                        id="idNameRowVendorItem"
-                                                        key="{ID}"
-                                                        text="{name}"
-                                                    />
-                                                </ComboBox>
-                                                <ComboBox
-                                                    id="idPurchaseTypesRowComboBox"
-                                                    selectedKey="{ui>purchaseType_ID}"
-                                                    enabled="{= !${ui>cleared} }"
-                                                    items="{ path: '/PurchaseTypes', templateShareable: false }"
-                                                >
-                                                    <core:Item
-                                                        id="idNameRowTypeItem"
-                                                        key="{ID}"
-                                                        text="{name}"
-                                                    />
-                                                </ComboBox>
-                                                <ComboBox
-                                                    id="idEarningCategoriesRowComboBox"
-                                                    selectedKey="{ui>earningCategory_ID}"
-                                                    enabled="{= !${ui>cleared} }"
-                                                    items="{ path: '/EarningCategories', templateShareable: false }"
-                                                >
-                                                    <core:Item
-                                                        id="idNameRowEarnItem"
-                                                        key="{ID}"
-                                                        text="{name}"
-                                                    />
-                                                </ComboBox>
-                                                <Text
-                                                    id="idRowYieldText"
-                                                    text="{i18n>yieldDeferred}"
+                                            </ComboBox>
+                                        </mtable:Column>
+                                        <mtable:Column
+                                            key="cardColumn"
+                                            properties="cardInstance_ID"
+                                            header="{i18n>colCard}"
+                                            width="12rem"
+                                            importance="Low"
+                                            anchor="DataFieldForAction::TransactionService.clear"
+                                            placement="Before"
+                                        >
+                                            <ComboBox
+                                                selectedKey="{cardInstance_ID}"
+                                                editable="{= !${isCleared} }"
+                                                change=".onComboBoxCardChange"
+                                                items="{ path: 'session/attributionCards', parameters: { $expand: 'marketCard' }, templateShareable: false }"
+                                            >
+                                                <core:Item
+                                                    key="{ID}"
+                                                    text="{ parts: ['i18n>cardOption', 'marketCard/name', 'cardholderName'], formatter: 'formatMessage' }"
                                                 />
-                                                <ComboBox
-                                                    id="idCardInstancesRowComboBox"
-                                                    selectedKey="{ui>cardInstance_ID}"
-                                                    enabled="{= !${ui>cleared} }"
-                                                    visible="{ui>/hasSuppCards}"
-                                                    items="{ path: '/CardInstances', parameters: { $expand: 'marketCard' }, templateShareable: false }"
-                                                >
-                                                    <core:ListItem
-                                                        id="idNameRowCardListItem"
-                                                        key="{ID}"
-                                                        text="{marketCard/name}"
-                                                        additionalText="{cardholderName}"
-                                                    />
-                                                </ComboBox>
-                                                <HBox id="idRowActionHBox">
-                                                    <Button
-                                                        id="idClearRowButton"
-                                                        text="{i18n>clear}"
-                                                        type="Transparent"
-                                                        press=".onButtonClearRowPress"
-                                                        visible="{= !${ui>cleared} }"
-                                                    />
-                                                    <Button
-                                                        id="idRowClearMatchingButton"
-                                                        icon="sap-icon://multi-select"
-                                                        tooltip="{i18n>clearMatching}"
-                                                        type="Transparent"
-                                                        press=".onButtonClearMatchingPress"
-                                                        visible="{= !${ui>cleared} }"
-                                                    />
-                                                    <Button
-                                                        id="idUndoRowButton"
-                                                        text="{i18n>undo}"
-                                                        type="Transparent"
-                                                        press=".onButtonUndoRowPress"
-                                                        visible="{ui>cleared}"
-                                                    />
-                                                </HBox>
-                                            </cells>
-                                        </ColumnListItem>
-                                    </items>
-                                </Table>
+                                            </ComboBox>
+                                        </mtable:Column>
+                                    </macros:columns>
+                                </macros:Table>
                             </IconTabFilter>
-
                             <IconTabFilter
                                 id="idPotentialDuplicatesIconTabFilter"
-                                key="duplicates"
+                                key="duplicate"
                                 text="{i18n>tabDuplicates}"
-                                count="{ui>/duplicateCount}"
+                                count="{duplicateCount}"
                             >
-                                <Table
+                                <macros:Table
                                     id="idDuplicateRowsTable"
-                                    items="{ui>/duplicateRows}"
-                                >
-                                    <columns>
-                                        <Column id="idDupCsvDateColumn">
-                                            <Text
-                                                id="idCSVDateDupHeaderText"
-                                                text="{i18n>colCsvDate}"
-                                            />
-                                        </Column>
-                                        <Column id="idDupCsvDescColumn">
-                                            <Text
-                                                id="idCSVDescriptionDupHeaderText"
-                                                text="{i18n>colCsvDescription}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idDupCsvAmountColumn"
-                                            hAlign="End"
-                                        >
-                                            <Text
-                                                id="idCSVAmountDupHeaderText"
-                                                text="{i18n>colCsvAmount}"
-                                            />
-                                        </Column>
-                                        <Column id="idDupExDateColumn">
-                                            <Text
-                                                id="idExistingDateDupHeaderText"
-                                                text="{i18n>colExistingDate}"
-                                            />
-                                        </Column>
-                                        <Column id="idDupExDescColumn">
-                                            <Text
-                                                id="idExistingDescriptionDupHeaderText"
-                                                text="{i18n>colExistingDescription}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idDupExAmountColumn"
-                                            hAlign="End"
-                                        >
-                                            <Text
-                                                id="idExistingAmountDupHeaderText"
-                                                text="{i18n>colExistingAmount}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idDupDecisionColumn"
-                                            width="14rem"
-                                        >
-                                            <Text
-                                                id="idDecisionDupHeaderText"
-                                                text="{i18n>colDecision}"
-                                            />
-                                        </Column>
-                                    </columns>
-                                    <items>
-                                        <ColumnListItem
-                                            id="idDupColumnListItem"
-                                        >
-                                            <cells>
-                                                <Text
-                                                    id="idPostedAtDupText"
-                                                    text="{ui>csv/postedAt}"
-                                                />
-                                                <Text
-                                                    id="idRawDescriptionDupText"
-                                                    text="{ui>csv/rawDescription}"
-                                                />
-                                                <Text
-                                                    id="idAmountDupText"
-                                                    text="{ path: 'ui>csv/amount', formatter: 'sharedFormatter.formatAmount' }"
-                                                />
-                                                <Text
-                                                    id="idExistingPostedAtDupText"
-                                                    text="{ui>existingPostedAt}"
-                                                />
-                                                <Text
-                                                    id="idExistingDescriptionDupText"
-                                                    text="{ui>existingDescription}"
-                                                />
-                                                <Text
-                                                    id="idExistingAmountDupText"
-                                                    text="{ path: 'ui>existingAmount', formatter: 'sharedFormatter.formatAmount' }"
-                                                />
-                                                <HBox id="idDupActionHBox">
-                                                    <Button
-                                                        id="idSkipDupButton"
-                                                        text="{i18n>skip}"
-                                                        type="Transparent"
-                                                        press=".onButtonSkipDuplicatePress"
-                                                    />
-                                                    <Button
-                                                        id="idImportAnywayDupButton"
-                                                        text="{i18n>importAnyway}"
-                                                        type="Transparent"
-                                                        press=".onButtonImportDuplicatePress"
-                                                    />
-                                                    <ObjectStatus
-                                                        id="idDecisionDupObjectStatus"
-                                                        text="{ui>decision}"
-                                                        class="sapUiTinyMarginBegin"
-                                                    />
-                                                </HBox>
-                                            </cells>
-                                        </ColumnListItem>
-                                    </items>
-                                </Table>
+                                    contextPath="/ImportSessions"
+                                    metaPath="duplicateRows/@com.sap.vocabularies.UI.v1.PresentationVariant#Duplicate"
+                                    header="{i18n>tabDuplicates}"
+                                    selectionMode="None"
+                                    personalization="Column,Sort,Group"
+                                />
                             </IconTabFilter>
-
                             <IconTabFilter
                                 id="idExcludedIconTabFilter"
                                 key="excluded"
                                 text="{i18n>tabExcluded}"
-                                count="{ui>/excludedCount}"
+                                count="{excludedCount}"
                             >
-                                <Table
+                                <macros:Table
                                     id="idExcludedRowsTable"
-                                    items="{ui>/excludedRows}"
+                                    contextPath="/ImportSessions"
+                                    metaPath="excludedRows/@com.sap.vocabularies.UI.v1.PresentationVariant#Excluded"
+                                    header="{i18n>tabExcluded}"
+                                    selectionMode="None"
+                                    personalization="Column,Sort,Group"
                                 >
-                                    <columns>
-                                        <Column
-                                            id="idExRowColumn"
-                                            width="5rem"
-                                        >
-                                            <Text
-                                                id="idRowExHeaderText"
-                                                text="{i18n>colRow}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idExFieldColumn"
-                                            width="8rem"
-                                        >
-                                            <Text
-                                                id="idFieldExHeaderText"
-                                                text="{i18n>colField}"
-                                            />
-                                        </Column>
-                                        <Column id="idExRawColumn">
-                                            <Text
-                                                id="idRawCellsExHeaderText"
-                                                text="{i18n>colRawCells}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idExValueColumn"
+                                    <macros:columns>
+                                        <mtable:Column
+                                            key="correctedValueColumn"
+                                            header="{i18n>colCorrectedValue}"
                                             width="12rem"
+                                            anchor="DataFieldForAction::TransactionService.moveToNew"
+                                            placement="Before"
                                         >
-                                            <Text
-                                                id="idCorrectedValueExHeaderText"
-                                                text="{i18n>colCorrectedValue}"
-                                            />
-                                        </Column>
-                                        <Column
-                                            id="idExActionColumn"
-                                            width="10rem"
-                                        >
-                                            <Text
-                                                id="idActionsExHeaderText"
-                                                text="{i18n>colActions}"
-                                            />
-                                        </Column>
-                                    </columns>
-                                    <items>
-                                        <ColumnListItem id="idExColumnListItem">
-                                            <cells>
-                                                <Text
-                                                    id="idRowNumberExText"
-                                                    text="{ui>rowNumber}"
-                                                />
-                                                <ObjectStatus
-                                                    id="idErrorFieldExObjectStatus"
-                                                    text="{ui>errorField}"
-                                                    state="Error"
-                                                />
-                                                <Text
-                                                    id="idRawJoinedExText"
-                                                    text="{ui>rawJoined}"
-                                                />
-                                                <Input
-                                                    id="idEditedValueExInput"
-                                                    value="{ui>editedValue}"
-                                                />
-                                                <Button
-                                                    id="idMoveToNewExButton"
-                                                    text="{i18n>moveToNew}"
-                                                    type="Transparent"
-                                                    press=".onButtonMoveToNewPress"
-                                                />
-                                            </cells>
-                                        </ColumnListItem>
-                                    </items>
-                                </Table>
+                                            <Input value="{correctedValue}" />
+                                        </mtable:Column>
+                                    </macros:columns>
+                                </macros:Table>
                             </IconTabFilter>
                         </items>
                     </IconTabBar>
+                    <Button
+                        id="idContinueButton"
+                        text="{i18n>continueToConfirm}"
+                        type="Emphasized"
+                        press=".onButtonContinueReviewPress"
+                    />
                 </WizardStep>
-
                 <WizardStep
                     id="idConfirmWizardStep"
                     title="{i18n>step3Title}"
-                    icon="sap-icon://accept"
+                    icon="sap-icon://save"
                 >
-                    <l:Grid
-                        id="idConfirmGrid"
-                        defaultSpan="XL4 L4 M6 S12"
+                    <HBox
+                        id="idConfirmCountsHBox"
+                        wrap="Wrap"
+                        class="sapUiSmallMarginBottom"
                     >
                         <VBox
-                            id="idConfirmNewVBox"
-                            class="sapUiSmallMargin"
+                            id="idToImportVBox"
+                            class="sapUiMediumMarginEnd"
                         >
                             <Label
-                                id="idToImportConfirmLabel"
+                                id="idToImportLabel"
                                 text="{i18n>confirmToImport}"
                             />
-                            <ObjectNumber
-                                id="idClearedCountConfirmObjectNumber"
-                                number="{ui>/clearedCount}"
+                            <macros:Field
+                                id="idToImportCountField"
+                                metaPath="toImportCount"
+                                readOnly="true"
                             />
                         </VBox>
                         <VBox
-                            id="idConfirmSkippedVBox"
-                            class="sapUiSmallMargin"
+                            id="idDuplicatesSkippedVBox"
+                            class="sapUiMediumMarginEnd"
                         >
                             <Label
-                                id="idSkippedPendingConfirmLabel"
-                                text="{i18n>confirmSkipped}"
+                                id="idDuplicatesSkippedLabel"
+                                text="{i18n>confirmDuplicatesSkipped}"
                             />
-                            <ObjectNumber
-                                id="idSkippedCountConfirmObjectNumber"
-                                number="{ui>/skippedCount}"
+                            <macros:Field
+                                id="idDuplicatesSkippedCountField"
+                                metaPath="duplicatesSkippedCount"
+                                readOnly="true"
                             />
                         </VBox>
                         <VBox
-                            id="idConfirmExcludedVBox"
-                            class="sapUiSmallMargin"
+                            id="idExcludedVBox"
+                            class="sapUiMediumMarginEnd"
                         >
                             <Label
-                                id="idExcludedConfirmLabel"
+                                id="idExcludedLabel"
                                 text="{i18n>confirmExcluded}"
                             />
-                            <ObjectNumber
-                                id="idExcludedCountConfirmObjectNumber"
-                                number="{ui>/excludedCount}"
+                            <macros:Field
+                                id="idExcludedCountField"
+                                metaPath="excludedCount"
+                                readOnly="true"
                             />
                         </VBox>
-                    </l:Grid>
-
+                        <VBox id="idPendingSkippedVBox">
+                            <Label
+                                id="idSkippedPendingLabel"
+                                text="{i18n>confirmSkipped}"
+                            />
+                            <macros:Field
+                                id="idPendingSkippedCountField"
+                                metaPath="pendingSkippedCount"
+                                readOnly="true"
+                            />
+                        </VBox>
+                    </HBox>
                     <Button
                         id="idSaveImportButton"
                         text="{i18n>saveImport}"
                         type="Emphasized"
-                        icon="sap-icon://save"
-                        enabled="{= !${ui>/saving} }"
                         press=".onButtonSaveImportPress"
-                        class="sapUiSmallMargin"
+                        class="sapUiSmallMarginBottom"
                     />
-
                     <MessageStrip
                         id="idSummaryMessageStrip"
-                        text="{ parts: [ 'i18n>summaryImported', 'ui>/summary/transactionCount', { path: 'ui>/summary/totalAmount', formatter: 'sharedFormatter.formatAmount' }, { path: 'ui>/summary/topVendorName', formatter: 'formatter.formatVendorName' } ], formatter: 'formatMessage' }"
                         type="Success"
                         showIcon="true"
                         visible="{= !!${ui>/summary} }"
-                        class="sapUiSmallMargin"
+                        text="{ parts: ['i18n>summaryImported', 'ui>/summary/transactionCount', 'ui>/summary/totalAmount', 'ui>/summary/topVendorName', 'ui>/summary/newVendorNames'], formatter: 'formatMessage' }"
                     />
                 </WizardStep>
             </Wizard>

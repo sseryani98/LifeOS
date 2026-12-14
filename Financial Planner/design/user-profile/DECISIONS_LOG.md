@@ -2385,3 +2385,31 @@ All decisions made during the discovery and design phases. Each decision is refe
 - **Decision:** The FRM-003 build's last step adds `"lint:banned-controls"`, with Project Tracker's command form, to `Financial Planner/package.json` and to the end of its `lint` chain. It rewrites the root `CLAUDE.md` §The Shared Lint Suite sentence and the `CODING_STANDARDS.md` macros bullet to say both modules enforce it. The chain-wiring test is `test/script/tests/bannedControlsChain.test.ts` with `data/` and `support/` siblings. The planner has no `test/script/` yet; this mirrors Project Tracker, and `lint:test-structure` accepts any `tests/` role folder.
 - **Rationale:** A linter no chain runs enforces nothing, and the claim in the shared standards becomes true for both modules.
 - **Consequences:** SPEC-01 BR-65, FUT-032, FUT-033. `lint:doc-claims` turns green in the planner.
+
+## D-346: CSV Import Side Effects Target the Session Entity Set; Table Personalization Persists Locally
+
+- **Context:** 2026-12-11, FRM-003 build. BR-57 and BR-61 named `in/session`, `in/session/newRows`, `…/duplicateRows`, `…/excludedRows` as side-effect targets. At UI5 1.136.16 `newRows` is a filtered association with no `Partner` in `$metadata`, so a row's side effect re-reads only that row's own `session` expand: after Clear the server had the row cleared while the page kept `clearedCount=0` and the row editable — contradicting BR-61's "counts move without a reload". Separately, hiding the Card column (BR-63) makes FE write a flex change; with no connector configured flex POSTs to LRep, which 404s, and `setPresentationVariant` rejects.
+- **Decision:** (1) Row actions and `#Reevaluate` target the absolute entity set `/TransactionService.EntityContainer/ImportSessions`; one batch re-reads the session and its three tables. (2) The shell sets `data-sap-ui-flexibility-services` to `LocalStorageConnector`, so table personalization persists in the browser across restarts.
+- **Rationale:** The outcome — counts and tables move without a reload — is the requirement; the path list was a mechanism that cannot deliver it at the pinned UI5. Single user, local deployment: permanent personalization matches DESIGN_SYSTEM's "Saved filter/sort/column configurations".
+- **Consequences:** SPEC-01 BR-57, BR-61 amended. The connector is shell-wide: every FE table's personalization now persists in localStorage.
+
+## D-347: FRM-003 Test Findings Ruled: Empty Files, Foreign Cards, Card Labels, Action Widths
+
+- **Context:** 2026-12-11, FRM-003 functional and UX tests. An empty or garbage file opened an `open` session with 0 rows that then blocked the card until discarded. A row PATCH could set a card outside the session's attribution cards. The Card dropdown showed the same market-card name for the main and supplementary cards. The Potential Duplicates action columns (6% each) cut off "Import Anyway" and "Move to New".
+- **Decision:** (1) Files that together parse to no row are refused as `csv.fileRequired`, creating nothing. (2) A `cardInstance_ID` outside `attributionCards` is refused, 400, `csv.rowCardNotAttributable`. (3) Each Card dropdown entry carries its cardholder's name. (4) The action columns are widened until their labels fit; §4.4's widths are amended to the built values, still totalling 100%.
+- **Rationale:** Sandro, 2026-12-11, on the recommendations. Each closes a gap the spec left open or a width the labels cannot fit.
+- **Consequences:** SPEC-01 BR-52, BR-56, BR-63, §4.4. New message key `csv.rowCardNotAttributable`.
+
+## D-348: CSV Review Tables Rank Columns by Importance on Narrow Screens
+
+- **Context:** 2026-12-11, FRM-003. Every LineItem width is a percentage (D-347, CODING_STANDARDS §Annotation UX). The mdc responsive table counts each percentage column as 8rem toward popin, so at 1440px (a 63.7rem table in the shell) New's ten and Duplicates' ten columns cannot all stay in the row, and the actions — rightmost — popped in first, leaving no Clear button on a laptop.
+- **Decision:** Keep percentage widths. Mark each table's key columns and its row actions `@UI.Importance: #High` and the rest `#Low` (SPEC-01 §4.4 lists them), so low columns give way first: Fiori Elements hides them behind the table's Show Details toggle. The laptop journeys assert the actions and High columns stay in the row, not every column. Rejected: `rem` widths, which would change the cross-module annotation standard and still only just fit Duplicates.
+- **Rationale:** Sandro, 2026-12-11. Annotation-only, standards unchanged, and the core action stays reachable at every width.
+- **Consequences:** SPEC-01 §4.4. The two laptop journeys in `CsvImportWizardJourney.qunit.ts` are re-scoped.
+
+## D-349: Status Indicators Render from Annotations Only
+
+- **Context:** 2026-12-13. DESIGN_SYSTEM §8 still prescribed `ObjectStatus` for Card Lifecycle and Bonus Tranche, `ObjectNumber` for Budget Amount, and ObjectStatus in the object page header (D-62). Both controls are banned on pages (Project Tracker D-282), and the planner's `lint` chain now runs `lint:banned-controls` (D-345). Those pages are not yet built.
+- **Decision:** Every status is annotation-rendered: a Criticality DataField in tables and forms, a Criticality DataPoint in an object page header, and a criticality column on a semantically coloured amount. The custom icons listed for Card Lifecycle and Bonus Tranche are dropped in favour of FE's criticality icon. Supersedes the ObjectStatus/ObjectNumber half of D-62.
+- **Rationale:** Sandro, 2026-12-13. Fixing the design before those pages are built avoids designing to a control the build gate rejects.
+- **Consequences:** DESIGN_SYSTEM §2, §8 Components and Status-to-Component Mapping, §9 Object page header.

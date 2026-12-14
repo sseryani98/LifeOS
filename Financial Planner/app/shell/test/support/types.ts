@@ -1,5 +1,3 @@
-// Shapes of the shell App controller unit-test fakes.
-
 import type App from "com/financialplanner/shell/controller/App.controller";
 import type ComponentContainer from "sap/ui/core/ComponentContainer";
 import type JSONModel from "sap/ui/model/json/JSONModel";

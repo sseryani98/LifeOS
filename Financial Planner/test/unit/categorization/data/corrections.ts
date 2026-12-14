@@ -1,5 +1,3 @@
-// Named test data for categorization corrections (the learning flow).
-
 import {
   ICLOUD_VENDOR_ID,
   NETFLIX_VENDOR_ID,

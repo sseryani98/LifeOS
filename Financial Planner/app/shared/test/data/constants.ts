@@ -1,5 +1,3 @@
-// Named inputs and expected outputs for the shared-library unit tests.
-
 /** Amounts as the review tables and import summary receive them. */
 export const AMOUNT = {
   NUMBER: 12.5,
@@ -38,19 +36,6 @@ export const SHARE_INPUT = {
   PERCENT: "25",
   PERCENT_NUMBER: 25,
   ZERO: "0",
-} as const;
-
-/** A stored 0–1 share fraction (OData V4 sends Edm.Decimal as text) and its 0–100 rendering. */
-export const SHARE_FRACTION = {
-  STORED: "0.5000",
-  SHOWN: "50",
-  STORED_THIRD: "0.3333",
-  SHOWN_THIRD: "33.33",
-  ENTERED: "20",
-  PARSED: "0.2",
-  ENTERED_FINE: "12.345",
-  PARSED_FINE: "0.1235",
-  NOT_A_NUMBER: "half",
 } as const;
 
 /** An i18n key, its resolved text, and the model name the helpers must read. */

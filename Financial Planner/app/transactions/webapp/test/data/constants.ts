@@ -1,6 +1,4 @@
-// Named inputs for the CategorizationActions and SplitActions unit tests: selected-row ids and the
-// values a user enters in the Apply Categories and Split dialogs. Dialog inputs
-// are strings because the fragments bind `type="Number"` Inputs, which yield text.
+// Dialog inputs are strings, as the Split and Apply Categories dialogs hand them over.
 
 /** Transaction row ids the fake ListReport selection returns. */
 export const TRANSACTION_ID = {
@@ -112,6 +110,12 @@ export const SPLIT_INPUT = {
     splitDescription: "",
     isRecurring: false,
   },
+  CLEARED_PERCENT: {
+    mySharePct: "",
+    myShareAmount: 30,
+    splitDescription: "Padel with friends",
+    isRecurring: true,
+  },
 } as const;
 
 /**
@@ -131,23 +135,22 @@ export const FIELD_STATE = {
   NONE: "None",
 } as const;
 
-/** What the Split dialog's entries must reach the backend as. */
-/** Every two-decimal percentage the dialog accepts, in hundredths (0.01–100.00), and the fraction shape Decimal(5,4) takes. */
+/** Every two-decimal percentage the dialog accepts, in hundredths (0.01–100.00). */
 export const PERCENT_SWEEP = {
   FIRST_HUNDREDTHS: 1,
   LAST_HUNDREDTHS: 10000,
   HUNDREDTHS_PER_PERCENT: 100,
-  FRACTION_SHAPE: /^\d(\.\d{1,4})?$/,
 } as const;
 
+/** What the Split dialog's entries must reach the backend as: a percentage stays the 0–100 value typed. */
 export const SPLIT_EXPECTED = {
-  PERCENT_FRACTION: 0.25,
+  PERCENT: 25,
   AMOUNT: 12.5,
   EDITED_AMOUNT: 30,
-  EDITED_PERCENT_FRACTION: 0.3,
+  EDITED_PERCENT: 30,
   AMOUNT_AT_EDITED_PERCENT: 36,
   AMOUNT_AT_PERCENT_SHARE: 30,
-  SUGGESTED_PERCENT_FRACTION: 0.2,
+  SUGGESTED_PERCENT: 20,
 } as const;
 
 /** The rejection a failed OData action surfaces to the caller. */
@@ -168,7 +171,7 @@ export const SELECTION: { COFFEE_AND_GROCERIES: string[] } = {
  */
 export const SUGGESTION_PAYLOAD = {
   PERCENT_BASED: {
-    mySharePct: "0.2000",
+    mySharePct: "20.00",
     myShareAmount: "24.00",
     splitDescription: "Padel with friends",
     isRecurring: true,
@@ -184,7 +187,7 @@ export const SUGGESTION_PAYLOAD = {
 /** The same templates once the service has turned the Decimals into numbers. */
 export const SUGGESTION = {
   PERCENT_BASED: {
-    mySharePct: 0.2,
+    mySharePct: 20,
     myShareAmount: 24,
     splitDescription: "Padel with friends",
     isRecurring: true,
@@ -195,15 +198,9 @@ export const SUGGESTION = {
     splitDescription: "Court booking share",
     isRecurring: true,
   },
-  PERCENT_FLOAT_NOISE: {
-    mySharePct: 0.07,
-    myShareAmount: 8.4,
-    splitDescription: "Padel with friends",
-    isRecurring: true,
-  },
 } as const;
 
-/** What the Split dialog's model must open with for each suggestion; the % field takes 0–100. */
+/** What the Split dialog's model must open with for each suggestion: the stored 0–100 share, unconverted. */
 export const SUGGESTED_SEED = {
   PERCENT_BASED: {
     mySharePct: 20,
@@ -217,17 +214,11 @@ export const SUGGESTED_SEED = {
     splitDescription: "Court booking share",
     isRecurring: true,
   },
-  PERCENT_FLOAT_NOISE: {
-    mySharePct: 7,
-    myShareAmount: 8.4,
-    splitDescription: "Padel with friends",
-    isRecurring: true,
-  },
 } as const;
 
 /** A suggestion confirmed untouched reaches the backend as the template's own terms. */
 export const SUGGESTED_SPLIT_EXPECTED = {
-  PERCENT_FRACTION: 0.2,
+  PERCENT: 20,
   AMOUNT: 15,
 } as const;
 
@@ -271,7 +262,6 @@ export const JOURNEY_DIALOG = {
 export const JOURNEY_SEED = {
   NEW_PADEL_DESCRIPTION: "PADEL HAUS TORONTO NOV",
   SPLIT_PADEL_DESCRIPTION: "PADEL HAUS TORONTO OCT",
-  SPLIT_PADEL_SHARE_PCT: "20",
   DOLLAR_SPLIT_PADEL_DESCRIPTION: "PADEL HAUS TORONTO SEP",
   SUGGESTED_PCT: "20",
   SUGGESTED_AMOUNT: "24.00",
@@ -302,7 +292,6 @@ export const JOURNEY_LABEL = {
   SAVE_SPLIT: "Save Split",
   VENDOR: "Vendor",
   EMPTY_INDICATOR: "–",
-  PERCENT_UNIT: "%",
   DATE_COLUMN: "Date",
   TRANSACTION_DATE: "Transaction Date",
   SPLIT_ICON: "sap-icon://split",
@@ -310,10 +299,25 @@ export const JOURNEY_LABEL = {
   BUTTON_TYPE: "sap.m.Button",
 } as const;
 
-/** How a numeric share input must look on both surfaces: aligned as FE aligns My Share Amount, dashed when empty. */
+/** How a Split dialog share input must align: as FE aligns My Share Amount on the object page. */
 export const JOURNEY_SHARE_INPUT = {
   TEXT_ALIGN: "End",
-  EMPTY_LOOK: { textAlign: "End", placeholder: JOURNEY_LABEL.EMPTY_INDICATOR },
+} as const;
+
+/**
+ * The OCT split's My Share on the object page: the first field of the split group,
+ * an annotation-rendered field reading the stored 20 with its % unit. Edited to 25
+ * on the $110 charge, the server's recomputed share must reach the page.
+ */
+export const JOURNEY_SHARE_FIELD = {
+  LOOK: {
+    label: "My Share",
+    position: 0,
+    fieldType: "sap.fe.macros.Field",
+    text: "20.00 %",
+  },
+  EDITED_PCT: "25",
+  REREAD_AMOUNT: "27.50",
 } as const;
 
 /**
@@ -372,14 +376,9 @@ export const JOURNEY_RECORD = {
     "Transactions(ID=7e5d0002-0000-4000-8000-000000000001,IsActiveEntity=true)",
 } as const;
 
-/** The share property an object-page My Share % edit must re-read: the backend recomputes it. */
-export const SPLIT_SHARE_REFRESH = {
-  AMOUNT_PATH: "myShareAmount",
-} as const;
-
 /** The row's own split as the active entity's split navigation returns it (Decimals as strings): one-off, with a description. */
 export const EXISTING_SPLIT_PAYLOAD = {
-  mySharePct: "0.2000",
+  mySharePct: "20.00",
   myShareAmount: "22.00",
   splitDescription: "Padel with friends",
   isRecurring: false,
@@ -388,7 +387,7 @@ export const EXISTING_SPLIT_PAYLOAD = {
 /** The row's own split once the service has turned the Decimals into numbers. */
 export const EXISTING_SPLIT = {
   PERCENT_BASED: {
-    mySharePct: 0.2,
+    mySharePct: 20,
     myShareAmount: 22,
     splitDescription: "Padel with friends",
     isRecurring: false,

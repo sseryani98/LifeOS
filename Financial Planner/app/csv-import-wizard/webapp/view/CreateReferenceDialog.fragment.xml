@@ -4,7 +4,7 @@
 >
     <Dialog
         id="idCreateReferenceDialog"
-        title="{ui>/createDialogTitle}"
+        title="{create>/title}"
         contentWidth="24rem"
     >
         <content>
@@ -16,13 +16,32 @@
                     id="idNameReferenceLabel"
                     text="{i18n>referenceName}"
                     required="true"
-                    labelFor="idNewRefNameInput"
+                    labelFor="idNameInput"
                 />
                 <Input
-                    id="idNewRefNameInput"
-                    value="{ui>/newRefName}"
+                    id="idNameInput"
+                    value="{create>/name}"
                     placeholder="{i18n>referenceNamePlaceholder}"
                 />
+                <Label
+                    id="idCategoryLabel"
+                    text="{i18n>referenceCategory}"
+                    required="true"
+                    labelFor="idPurchaseCategoriesComboBox"
+                    visible="{create>/needsCategory}"
+                />
+                <ComboBox
+                    id="idPurchaseCategoriesComboBox"
+                    selectedKey="{create>/categoryId}"
+                    visible="{create>/needsCategory}"
+                    width="100%"
+                    items="{ path: '/PurchaseCategories', parameters: { $orderby: 'name' }, templateShareable: false }"
+                >
+                    <core:Item
+                        key="{ID}"
+                        text="{name}"
+                    />
+                </ComboBox>
             </VBox>
         </content>
         <beginButton>

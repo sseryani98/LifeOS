@@ -179,13 +179,21 @@ export const stubCollaborators = (): CollaboratorStubs => {
       ? Promise.resolve(suggestion.result)
       : Promise.reject(new Error(suggestion.failure));
   };
-  const existing: { split: SplitSuggestion | null } = { split: null };
+  const existing: { split: SplitSuggestion | null; failure: string | null } = {
+    split: null,
+    failure: null,
+  };
   service.findExistingSplit = (transactionId: string) => {
     calls.existingSplits.push(transactionId);
-    return Promise.resolve(existing.split);
+    return existing.failure === null
+      ? Promise.resolve(existing.split)
+      : Promise.reject(new Error(existing.failure));
   };
   return {
     calls,
+    rejectExistingSplit: message => {
+      existing.failure = message;
+    },
     rejectNextServiceCall: (message, target) => {
       failure.message = message;
       failure.target = target;

@@ -26,7 +26,9 @@ import {
 import {
   BACKFILL_ACCOUNT_SEED,
   BACKFILL_ORPHAN_TRANSACTION,
+  CLAIM_VALID_PAYLOAD,
   CONNECTION_INACTIVE_SEED,
+  CONNECTION_INACTIVE_SYNC_SEED,
   CONNECTION_STALE_SEED,
   MAP_TO_COBALT_PAYLOAD,
   NATURAL_KEY_TRANSACTION,
@@ -35,11 +37,13 @@ import {
   REMAP_ACCOUNT_SEED,
   REMAP_INGESTED_TRANSACTION,
   REMAP_TARGET_CARD_INSTANCE,
+  RESPONSE_INACTIVE_SYNC,
   RESPONSE_REMAP_RESYNC,
   RESPONSE_RESYNC,
   RESYNC_STORED_TRANSACTION,
   STALE_CHECK_NOW,
   TX_BACKFILL,
+  TX_INACTIVE_SYNC,
   TX_NATURAL_KEY,
   TX_PATCH_BACKFILL,
   TX_REMAP,
@@ -52,6 +56,7 @@ import {
   buildSimpleFinService,
   httpReturning,
   mapAccountToCard,
+  readAccountsForConnection,
   readAccountByExternalId,
   readAlertsWithTypeForConnection,
   readConnection,
@@ -64,7 +69,11 @@ import {
   seedSyncedTransaction,
 } from "../support/simplefinSync.js";
 
-const { PATCH, POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
+const { PATCH, POST, expect } = cds.test(
+  "serve",
+  "--with-mocks",
+  "--in-memory",
+);
 const { patchProviderAccount, postClaimSetupToken, postSyncNow } =
   buildSimpleFinActions(POST, PATCH);
 
@@ -105,7 +114,9 @@ describe("SimpleFIN sync against SQLite", () => {
 
     expect(result.duplicates).to.equal(1);
     expect(result.created).to.equal(1);
-    expect(await readTransactionsByExternalId(TX_RESYNC_EXISTING)).to.have.length(1);
+    expect(
+      await readTransactionsByExternalId(TX_RESYNC_EXISTING),
+    ).to.have.length(1);
     expect(await readTransactionsByExternalId(TX_RESYNC_NEW)).to.have.length(1);
   });
 
@@ -173,7 +184,10 @@ describe("SimpleFIN sync against SQLite", () => {
       REMAP_ACCOUNT_SEED,
       REMAP_INGESTED_TRANSACTION,
     );
-    await mapAccountToCard(REMAP_ACCOUNT_SEED.ID, REMAP_TARGET_CARD_INSTANCE.ID);
+    await mapAccountToCard(
+      REMAP_ACCOUNT_SEED.ID,
+      REMAP_TARGET_CARD_INSTANCE.ID,
+    );
     const service = buildSimpleFinService(httpReturning(RESPONSE_REMAP_RESYNC));
 
     const result = await service.syncConnection(CONNECTION_ID);
@@ -211,9 +225,34 @@ describe("SimpleFIN sync against SQLite", () => {
     expect(inactiveAlerts).to.have.length(0);
   });
 
+  /** A connection switched off with the Active toggle must be left alone by the nightly run; dropping the isActive filter would write its transactions and overwrite its sync status unnoticed. */
+  it("daily sync skips a deactivated connection", async () => {
+    await seedConnections([{ ...CONNECTION_INACTIVE_SYNC_SEED }]);
+    const service = buildSimpleFinService(
+      httpReturning(RESPONSE_INACTIVE_SYNC),
+    );
+
+    await service.syncAllActive();
+
+    const inactive = await readConnection(CONNECTION_INACTIVE_SYNC_SEED.ID);
+    expect(new Date(String(inactive.lastSyncAt)).toISOString()).to.equal(
+      CONNECTION_INACTIVE_SYNC_SEED.lastSyncAt,
+    );
+    expect(inactive.lastSyncStatus).to.equal(
+      CONNECTION_INACTIVE_SYNC_SEED.lastSyncStatus,
+    );
+    expect(
+      await readAccountsForConnection(CONNECTION_INACTIVE_SYNC_SEED.ID),
+    ).to.have.length(0);
+    expect(await readTransactionsByExternalId(TX_INACTIVE_SYNC)).to.not.be
+      .empty;
+  });
+
   /** AdminService builds the engine with no encryption seam; the default factory must decrypt what was stored encrypted, or every production sync throws before reaching the bank. */
   it("decrypts the stored access URL through the default encryption factory", async () => {
-    const service = buildDefaultWiredSimpleFinService(httpReturning(EMPTY_RESPONSE));
+    const service = buildDefaultWiredSimpleFinService(
+      httpReturning(EMPTY_RESPONSE),
+    );
 
     const result = await service.syncConnection(CONNECTION_ID);
 
@@ -245,7 +284,10 @@ describe("SimpleFIN sync against SQLite", () => {
 
     /** Mapping an account in the UI is a PATCH; the after-UPDATE hook must resolve the account key from req.params and backfill its null-card rows, or newly mapped spend stays unattributed. */
     it("backfills null-card rows when an account is mapped over OData", async () => {
-      await seedAccountWithTransaction(PATCH_ACCOUNT_SEED, PATCH_ORPHAN_TRANSACTION);
+      await seedAccountWithTransaction(
+        PATCH_ACCOUNT_SEED,
+        PATCH_ORPHAN_TRANSACTION,
+      );
 
       const response = await patchProviderAccount(
         PATCH_ACCOUNT_SEED.ID,
@@ -264,6 +306,18 @@ describe("SimpleFIN sync against SQLite", () => {
       }).catch((error: { status: number }) => error);
 
       expect(response.status).to.equal(400);
+    });
+
+    /** claimSetupToken is the only way to create a connection; the facade must pass req.data through and return the new key, stored encrypted and never synced. */
+    it("claims a setup token over OData and returns the new connection id", async () => {
+      const response = await postClaimSetupToken({ ...CLAIM_VALID_PAYLOAD });
+
+      expect(response.status).to.equal(200);
+      const created = await readConnection(response.data.value);
+      expect(created.displayName).to.equal(CLAIM_VALID_PAYLOAD.displayName);
+      expect(created.lastSyncStatus).to.equal("never_synced");
+      expect(created.accessUrlEnc).to.not.contain(ACCESS_URL_PLAINTEXT);
+      expect(created.accessUrlEnc).to.match(/^[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
     });
   });
 

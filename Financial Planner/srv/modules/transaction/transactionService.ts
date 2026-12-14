@@ -17,7 +17,6 @@ import type {
   BulkCategorizeResult,
   CategoryReferences,
   ReCategorizeResult,
-  TransactionValidationError,
 } from "./types.js";
 
 /**
@@ -62,8 +61,8 @@ export class TransactionService extends BaseService {
     if (!(await this._checkReferencesExist(req, command))) {
       return undefined;
     }
-    // validateBulkCategorize guarantees a vendor above. A field left empty in the
-    // dialog keeps each row's own value, so null becomes "absent".
+    // @mandatory on the action's vendor param guarantees a vendor. A field left
+    // empty in the dialog keeps each row's own value, so null becomes "absent".
     const vendorId = command.vendor_ID as string;
     const purchaseTypeId = command.purchaseType_ID ?? undefined;
     const earningCategoryId = command.earningCategory_ID ?? undefined;
@@ -89,25 +88,15 @@ export class TransactionService extends BaseService {
    * Applies a single categorization correction, delegating the write and the
    * pattern learning to the categorization engine.
    * @param req Request carrying the transaction and the assignments.
-   * @returns Resolves once the correction completes, undefined on validation or not-found error.
+   * @returns Resolves once the correction completes; an unknown reference or missing transaction is reported on req.
    */
   async correctCategorization(req: cds.Request): Promise<void> {
     const command = TransactionMapper.toCorrectionCommand(req.data);
-    const errors = TransactionValidator.validateCorrection(command);
-    if (errors.length > 0) {
-      this._raiseErrors(req, errors);
-      return;
-    }
     if (!(await this._checkReferencesExist(req, command))) {
       return;
     }
-    // validateCorrection guarantees a transaction and vendor above.
-    const written = await this.categorizationService.correctCategorization({
-      transactionId: command.transactionId,
-      vendor_ID: command.vendor_ID as string,
-      purchaseType_ID: command.purchaseType_ID,
-      earningCategory_ID: command.earningCategory_ID,
-    });
+    const written =
+      await this.categorizationService.correctCategorization(command);
     if (!written) {
       req.error({
         code: CORRECT_MESSAGE.TRANSACTION_NOT_FOUND,
@@ -119,15 +108,22 @@ export class TransactionService extends BaseService {
   }
 
   /**
-   * An object-page save that changes the vendor, purchase type or earning
-   * category is a human correction, so the row is stamped `user_corrected`.
+   * An object-page save that carries a vendor and changes the vendor, purchase
+   * type or earning category is a human correction, so the row is stamped
+   * `user_corrected`.
    * Pattern learning keys on the vendor, so it fires only when the vendor moved.
    * @param req The SAVE request carrying the activated row.
    * @returns Resolves once any pattern is learned.
    */
   async applyInlineEditLearning(req: cds.Request): Promise<void> {
     const data = req.data as Record<string, unknown>;
-    const vendorId = data.vendor_ID as string | null | undefined;
+    // Checked before the vendor gate: a vendorless save with a dangling
+    // purchase type would otherwise activate and fail on the foreign key.
+    const references = TransactionMapper.toCategoryReferences(data);
+    if (!(await this._checkReferencesExist(req, references))) {
+      return;
+    }
+    const vendorId = references.vendor_ID;
     if (!vendorId) {
       return;
     }
@@ -139,10 +135,6 @@ export class TransactionService extends BaseService {
       await this.dataService.loadStoredCategorization(transactionId);
     const vendorChanged = stored?.vendor_ID !== vendorId;
     if (!vendorChanged && !this._hasTaxonomyChanged(data, stored)) {
-      return;
-    }
-    const references = TransactionMapper.toCategoryReferences(data);
-    if (!(await this._checkReferencesExist(req, references))) {
       return;
     }
     data.categorizationStatus = CATEGORIZATION_STATUS.USER_CORRECTED;
@@ -290,8 +282,8 @@ export class TransactionService extends BaseService {
   }
 
   /**
-   * Pulls the transaction id from an UPDATE request's key.
-   * @param req The UPDATE request.
+   * Pulls the transaction id from a draft PATCH or SAVE request's key, falling back to the payload ID.
+   * @param req The UPDATE or SAVE request.
    * @returns The transaction id, or null when it cannot be resolved.
    */
   private _resolveTransactionKey(req: cds.Request): string | null {
@@ -305,24 +297,5 @@ export class TransactionService extends BaseService {
     }
     const dataId = (req.data as Record<string, unknown>).ID;
     return typeof dataId === "string" ? dataId : null;
-  }
-
-  /**
-   * Reports each validation error against its field target.
-   * @param req Request to accumulate errors on.
-   * @param errors Validation errors to report.
-   */
-  private _raiseErrors(
-    req: cds.Request,
-    errors: TransactionValidationError[],
-  ): void {
-    for (const error of errors) {
-      req.error({
-        code: error.messageKey,
-        message: MessagingUtility.getText(error.messageKey),
-        target: error.field,
-        status: 400,
-      });
-    }
   }
 }

@@ -1,6 +1,3 @@
-// Named test data for the transaction-processing module (splits, bulk
-// categorize, corrections). UPPER_SNAKE_CASE constants — no inline payloads.
-
 import type { MerchantPatternRecord } from "../../../../srv/modules/categorization/types.js";
 import type {
   BulkCategorizeCommand,
@@ -35,6 +32,10 @@ export const EXCEEDS_SHARE = 999;
 export const FULL_PADEL_SHARE = 110;
 /** $85 — a share equal to the whole $85 charge (the upper boundary). */
 export const FULL_RESTAURANT_SHARE = 85;
+/** 20% of $120 = $24.00 — PERCENTAGE_SPLIT applied to PADEL_120_TRANSACTION_ROW. */
+export const PADEL_120_PCT_SHARE = 24;
+/** 35% of $85 = $29.75 — 85 × (35 ÷ 100) is 29.749999999999996 before cents rounding. */
+export const DRIFTING_PCT_SHARE = 29.75;
 
 /** A $110 charge — the percentage-split fixture (20% → $22.00). */
 export const PADEL_TRANSACTION_ROW: TransactionAmountRow = {
@@ -42,10 +43,22 @@ export const PADEL_TRANSACTION_ROW: TransactionAmountRow = {
   amount: -110,
 };
 
-/** 20% of a $110 charge — expects myShareAmount $22.00, recurring. */
+/** A $120 charge — the spec's worked example (20% → $24.00). */
+export const PADEL_120_TRANSACTION_ROW: TransactionAmountRow = {
+  ID: PADEL_TXN_ID,
+  amount: -120,
+};
+
+/** An $85 charge — the drift case DRIFTING_PCT_SPLIT splits (35% → $29.75). */
+export const RESTAURANT_TRANSACTION_ROW: TransactionAmountRow = {
+  ID: RESTAURANT_TXN_ID,
+  amount: -85,
+};
+
+/** 20% of a $110 charge — a 0–100 percent, expects myShareAmount $22.00, recurring. */
 export const PERCENTAGE_SPLIT: SplitCommand = {
   transactionId: PADEL_TXN_ID,
-  mySharePct: 0.2,
+  mySharePct: 20,
   myShareAmount: null,
   splitDescription: "Padel with friends",
   isRecurring: true,
@@ -72,7 +85,7 @@ export const REIMBURSED_SPLIT: SplitCommand = {
 /** Both inputs supplied — the either/or rule must reject it. */
 export const BOTH_INPUTS_SPLIT: SplitCommand = {
   transactionId: PADEL_TXN_ID,
-  mySharePct: 0.2,
+  mySharePct: 20,
   myShareAmount: 22,
   splitDescription: null,
   isRecurring: false,
@@ -108,7 +121,7 @@ export const NEGATIVE_DOLLAR_SPLIT: SplitCommand = {
 /** The upper percentage boundary — a 100% share of the charge is legal. */
 export const FULL_PCT_SPLIT: SplitCommand = {
   transactionId: PADEL_TXN_ID,
-  mySharePct: 1,
+  mySharePct: 100,
   myShareAmount: null,
   splitDescription: null,
   isRecurring: false,
@@ -123,10 +136,10 @@ export const FULL_DOLLAR_SPLIT: SplitCommand = {
   isRecurring: false,
 };
 
-/** 35% of an $85 charge — 85 × 0.35 drifts to 29.749999999999996 in IEEE-754. */
+/** 35% of an $85 charge — 85 × (35 ÷ 100) drifts to 29.749999999999996 in IEEE-754. */
 export const DRIFTING_PCT_SPLIT: SplitCommand = {
   transactionId: RESTAURANT_TXN_ID,
-  mySharePct: 0.35,
+  mySharePct: 35,
   myShareAmount: null,
   splitDescription: null,
   isRecurring: false,
@@ -168,6 +181,13 @@ export const PURCHASE_TYPE_ONLY_SAVE: Record<string, unknown> = {
   ...STORED_AUTO_CATEGORIZATION,
   purchaseType_ID: OTHER_PURCHASE_TYPE_ID,
   categorizationStatus: "auto",
+};
+
+/** A vendorless row saved with a purchase type picked on the object page. */
+export const VENDORLESS_PURCHASE_TYPE_SAVE: Record<string, unknown> = {
+  vendor_ID: null,
+  purchaseType_ID: OTHER_PURCHASE_TYPE_ID,
+  earningCategory_ID: null,
 };
 
 /** An object-page save of that row that swaps only the earning category. */
@@ -235,22 +255,6 @@ export const VALID_CORRECTION: CorrectionCommand = {
   earningCategory_ID: EARNING_CATEGORY_ID,
 };
 
-/** A correction missing its vendor anchor. */
-export const MISSING_VENDOR_CORRECTION: CorrectionCommand = {
-  transactionId: TXN_A_ID,
-  vendor_ID: null,
-  purchaseType_ID: PURCHASE_TYPE_ID,
-  earningCategory_ID: EARNING_CATEGORY_ID,
-};
-
-/** A correction with no target transaction. */
-export const MISSING_TXN_CORRECTION: CorrectionCommand = {
-  transactionId: "",
-  vendor_ID: VENDOR_ID,
-  purchaseType_ID: PURCHASE_TYPE_ID,
-  earningCategory_ID: EARNING_CATEGORY_ID,
-};
-
 export const PADEL_VENDOR_ID = "ca5e0003-0000-0000-0000-000000000002";
 export const PADEL_NEW_TXN_ID = "ca5e0001-0000-0000-0000-000000000004";
 
@@ -277,14 +281,14 @@ export const NO_VENDOR_SUGGESTION_ROW = {
 
 /** The last recurring Padel split: 20%, so a $120 charge suggests $24.00. */
 export const PCT_RECURRING_TEMPLATE = {
-  mySharePct: 0.2,
+  mySharePct: 20,
   myShareAmount: 22,
   splitDescription: "Padel with friends",
 };
 
 /** A recurring 35% template — exercises the cents rounding on the new amount. */
 export const DRIFTING_PCT_RECURRING_TEMPLATE = {
-  mySharePct: 0.35,
+  mySharePct: 35,
   myShareAmount: 35,
   splitDescription: "Court rental",
 };
@@ -303,9 +307,9 @@ export const REIMBURSED_RECURRING_TEMPLATE = {
   splitDescription: "Paid for a friend",
 };
 
-/** A percentage template as Postgres returns it — Decimal(5,4) and Decimal(15,2) arrive as strings. */
+/** A percentage template as Postgres returns it — Decimal(5,2) and Decimal(15,2) arrive as strings. */
 export const PG_PCT_TEMPLATE_ROW = {
-  mySharePct: "0.2000",
+  mySharePct: "20.00",
   myShareAmount: "22.00",
   splitDescription: "Padel with friends",
 };
@@ -368,13 +372,13 @@ export const UBER_EATS_PATTERN_RECORD: MerchantPatternRecord = {
 };
 
 /** The object page's My Share % edit on a split draft: 20%. */
-export const SHARE_PCT_PATCH = { mySharePct: 0.2 };
+export const SHARE_PCT_PATCH = { mySharePct: 20 };
 
 /** The object page's My Share Amount edit on a split draft: $42.50. */
 export const SHARE_AMOUNT_PATCH = { myShareAmount: 42.5 };
 
 /** Both share inputs in one draft patch — BR-12 allows one. */
-export const SHARE_BOTH_PATCH = { mySharePct: 0.2, myShareAmount: 42.5 };
+export const SHARE_BOTH_PATCH = { mySharePct: 20, myShareAmount: 42.5 };
 
 /** A split-draft patch that touches neither share input. */
 export const SHARE_DESCRIPTION_PATCH = { splitDescription: "Court fees" };
@@ -382,8 +386,11 @@ export const SHARE_DESCRIPTION_PATCH = { splitDescription: "Court fees" };
 /** The object page's My Share Amount cleared on a split draft — the field is optional (BR-12). */
 export const SHARE_AMOUNT_CLEAR_PATCH = { myShareAmount: null };
 
+/** A new 30% typed in the same patch that clears My Share Amount: the typed percentage, not the stored one, sets the share. */
+export const SHARE_PCT_WITH_AMOUNT_CLEAR_PATCH = { mySharePct: 30, myShareAmount: null };
+
 /** The draft split's stored percentage when it is 20%-based, and when it is dollar-based. */
 export const DRAFT_SPLIT_PCT = {
-  PERCENT_BASED: 0.2,
+  PERCENT_BASED: 20,
   DOLLAR_BASED: null,
 } as const;

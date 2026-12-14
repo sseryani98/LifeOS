@@ -12,22 +12,6 @@ import type {
  */
 export class CsvImportSaveMapper {
   /**
-   * Maps the raw action payload to a typed save request.
-   * @param data The action request's data block.
-   * @returns The typed save request.
-   */
-  static toSaveRequest(
-    data: Record<string, unknown> | undefined,
-  ): CsvSaveRequest {
-    return {
-      cardInstance_ID: (data?.cardInstance_ID ?? null) as string | null,
-      fileName: (data?.fileName ?? null) as string | null,
-      skippedCount: (data?.skippedCount ?? 0) as number,
-      rows: (data?.rows ?? []) as CsvSaveRow[],
-    };
-  }
-
-  /**
    * Maps a validated request plus the run's computed totals to an import-log row.
    * @param id Generated import-log id.
    * @param request Validated save request.

@@ -12,8 +12,6 @@ import {
   FULL_PADEL_SHARE,
   FULL_PCT_SPLIT,
   FULL_RESTAURANT_SHARE,
-  MISSING_TXN_CORRECTION,
-  MISSING_VENDOR_CORRECTION,
   NEGATIVE_DOLLAR_SPLIT,
   NEGATIVE_SHARE,
   NEITHER_INPUT_SPLIT,
@@ -24,7 +22,6 @@ import {
   REIMBURSED_SPLIT,
   RESTAURANT_ABS_AMOUNT,
   RESTAURANT_DOLLAR_SHARE,
-  VALID_CORRECTION,
   ZERO_SHARE,
 } from "../data/splits.js";
 
@@ -162,33 +159,6 @@ describe("TransactionValidator", () => {
         TransactionValidator.validateReCategorize(EMPTY_RECATEGORIZE);
 
       expect(errors[0].messageKey).toBe("transaction.recategorize.noSelection");
-    });
-  });
-
-  describe("validateCorrection", () => {
-    /** A complete correction must pass so single-row edits are accepted. */
-    it("accepts a correction with a transaction and vendor", () => {
-      const errors = TransactionValidator.validateCorrection(VALID_CORRECTION);
-
-      expect(errors).toHaveLength(0);
-    });
-
-    /** A correction without a vendor must fail — the vendor anchors the learned pattern. */
-    it("rejects a correction missing its vendor", () => {
-      const errors =
-        TransactionValidator.validateCorrection(MISSING_VENDOR_CORRECTION);
-
-      expect(errors[0].messageKey).toBe("transaction.correct.vendorRequired");
-    });
-
-    /** A correction with no target transaction must fail — there is nothing to correct. */
-    it("rejects a correction missing its transaction", () => {
-      const errors =
-        TransactionValidator.validateCorrection(MISSING_TXN_CORRECTION);
-
-      expect(errors[0].messageKey).toBe(
-        "transaction.correct.transactionRequired",
-      );
     });
   });
 });

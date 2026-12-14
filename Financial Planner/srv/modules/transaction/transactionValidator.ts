@@ -1,22 +1,21 @@
-import { BULK_MESSAGE, CORRECT_MESSAGE, SPLIT_MESSAGE } from "./constants.js";
+import { BULK_MESSAGE, SPLIT_MESSAGE } from "./constants.js";
 import type {
   BulkCategorizeCommand,
-  CorrectionCommand,
   ReCategorizeCommand,
   SplitCommand,
   TransactionValidationError,
 } from "./types.js";
 
 /**
- * Validates transaction-processing inputs: split share rules (either/or,
- * percentage range, share ≤ transaction total) and bulk categorization
- * selection.
+ * Validates transaction-processing inputs: split share rules (either/or, and a
+ * share within 0 and the transaction total) and a non-empty selection for bulk
+ * categorize and re-categorize.
  */
 export class TransactionValidator {
   /**
    * Validates a split request against the transaction's absolute amount. The
    * user supplies exactly one of percentage or dollar share, and the resulting
-   * share must fall within 0 and the full amount. The percentage's own 0–1
+   * share must fall within 0 and the full amount. The percentage's own 0–100
    * range is enforced by @assert.range on the action parameter.
    * @param command The split request.
    * @param absAmount The transaction amount's absolute value (the ceiling).
@@ -90,31 +89,6 @@ export class TransactionValidator {
       errors.push({
         field: "transactionIds",
         messageKey: BULK_MESSAGE.NO_SELECTION,
-      });
-    }
-    return errors;
-  }
-
-  /**
-   * Validates a single-transaction correction: a target transaction and the
-   * vendor being assigned (the anchor for the learned pattern).
-   * @param command The correction request.
-   * @returns Validation errors, empty when the correction is valid.
-   */
-  static validateCorrection(
-    command: CorrectionCommand,
-  ): TransactionValidationError[] {
-    const errors: TransactionValidationError[] = [];
-    if (!command.transactionId) {
-      errors.push({
-        field: "transactionId",
-        messageKey: CORRECT_MESSAGE.TRANSACTION_REQUIRED,
-      });
-    }
-    if (!command.vendor_ID) {
-      errors.push({
-        field: "vendor_ID",
-        messageKey: CORRECT_MESSAGE.VENDOR_REQUIRED,
       });
     }
     return errors;

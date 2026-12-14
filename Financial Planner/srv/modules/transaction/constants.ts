@@ -20,6 +20,11 @@ export const SPLIT_MESSAGE = {
   TRANSACTION_NOT_FOUND: "transaction.split.transactionNotFound",
 } as const;
 
+/** A split percentage is stored as entered, 0–100; the dollar share divides it back to a ratio. */
+export const SPLIT_PERCENT = {
+  DIVISOR: 100,
+} as const;
+
 /** i18n message keys for the bulk categorization / re-categorization actions. */
 export const BULK_MESSAGE = {
   NO_SELECTION: "transaction.recategorize.noSelection",
@@ -32,8 +37,6 @@ export const CATEGORIZE_MESSAGE = {
 
 /** i18n message keys for a single-transaction categorization correction. */
 export const CORRECT_MESSAGE = {
-  TRANSACTION_REQUIRED: "transaction.correct.transactionRequired",
-  VENDOR_REQUIRED: "transaction.correct.vendorRequired",
   TRANSACTION_NOT_FOUND: "transaction.correct.transactionNotFound",
 } as const;
 

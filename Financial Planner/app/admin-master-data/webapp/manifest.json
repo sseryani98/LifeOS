@@ -194,6 +194,26 @@
           "target": "RedemptionTypesDetail"
         },
         {
+          "pattern": "AlertTypesList:?query:",
+          "name": "AlertTypesList",
+          "target": "AlertTypesList"
+        },
+        {
+          "pattern": "AlertSeveritiesList:?query:",
+          "name": "AlertSeveritiesList",
+          "target": "AlertSeveritiesList"
+        },
+        {
+          "pattern": "PatternSourcesList:?query:",
+          "name": "PatternSourcesList",
+          "target": "PatternSourcesList"
+        },
+        {
+          "pattern": "ConfidenceLevelsList:?query:",
+          "name": "ConfidenceLevelsList",
+          "target": "ConfidenceLevelsList"
+        },
+        {
           "pattern": "ScrapeMappingsList:?query:",
           "name": "ScrapeMappingsList",
           "target": "ScrapeMappingsList"
@@ -622,6 +642,58 @@
             "settings": {
               "contextPath": "/RedemptionTypes",
               "editableHeaderContent": true
+            }
+          }
+        },
+        "AlertTypesList": {
+          "type": "Component",
+          "id": "AlertTypesList",
+          "name": "sap.fe.templates.ListReport",
+          "contextPattern": "",
+          "options": {
+            "settings": {
+              "contextPath": "/AlertTypes",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled"
+            }
+          }
+        },
+        "AlertSeveritiesList": {
+          "type": "Component",
+          "id": "AlertSeveritiesList",
+          "name": "sap.fe.templates.ListReport",
+          "contextPattern": "",
+          "options": {
+            "settings": {
+              "contextPath": "/AlertSeverities",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled"
+            }
+          }
+        },
+        "PatternSourcesList": {
+          "type": "Component",
+          "id": "PatternSourcesList",
+          "name": "sap.fe.templates.ListReport",
+          "contextPattern": "",
+          "options": {
+            "settings": {
+              "contextPath": "/PatternSources",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled"
+            }
+          }
+        },
+        "ConfidenceLevelsList": {
+          "type": "Component",
+          "id": "ConfidenceLevelsList",
+          "name": "sap.fe.templates.ListReport",
+          "contextPattern": "",
+          "options": {
+            "settings": {
+              "contextPath": "/ConfidenceLevels",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled"
             }
           }
         },

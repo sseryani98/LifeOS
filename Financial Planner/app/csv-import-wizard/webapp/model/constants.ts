@@ -1,58 +1,58 @@
-/** Dedup outcomes the parse action tags each classified row with. */
-export const DEDUP_OUTCOME = {
-  NEW: "new",
-  POTENTIAL_DUPLICATE: "potential_duplicate",
+/** OData V4 operation and entity-set paths the CsvImportWizardService binds. */
+export const ODATA_PATH = {
+  START: "/startCsvImport(...)",
+  APPLY_CATEGORIZATION: "/applyCsvCategorization(...)",
+  DISCARD: "TransactionService.discard(...)",
+  SAVE: "TransactionService.save(...)",
+  IMPORT_SESSIONS: "/ImportSessions",
 } as const;
 
-/** Per-row decision on a potential duplicate (Potential Duplicates tab). */
-export const DUPLICATE_DECISION = {
-  SKIP: "skip",
-  IMPORT: "import",
+/** The session state a card's resumable import is in. */
+export const SESSION_STATE = {
+  OPEN: "open",
 } as const;
 
-/** Lifecycle states a card instance can be in — the picker excludes closed ones. */
-export const CARD_LIFECYCLE = {
-  CLOSED: "closed",
+/** The wizard's steps, as the session's wizardStep stores them. */
+export const WIZARD_STEP = {
+  UPLOAD: 1,
+  REVIEW: 2,
+  CONFIRM: 3,
 } as const;
 
-/** The three review tabs and the keys their badge counts bind to. */
-export const REVIEW_TAB = {
-  NEW: "new",
-  DUPLICATES: "duplicates",
-  EXCLUDED: "excluded",
+/** The New table's Card column as its presentation variant names it. */
+export const NEW_TABLE = {
+  CARD_ENTRY: "CustomColumn::cardColumn",
+  ACTION_PREFIX: "DataFieldForAction::",
 } as const;
 
-/** i18n keys for on-the-fly creation dialogs, keyed by the entity created. */
+/** The create dialog per reference entity: its entity set and title. */
 export const CREATE_DIALOG = {
-  VENDOR: {
-    ENTITY_SET: "/Vendors",
-    TITLE_KEY: "newVendorTitle",
-  },
+  VENDOR: { ENTITY_SET: "/Vendors", TITLE_KEY: "newVendorTitle", NEEDS_CATEGORY: false },
+  PURCHASE_TYPE: { ENTITY_SET: "/PurchaseTypes", TITLE_KEY: "newPurchaseTypeTitle", NEEDS_CATEGORY: true },
   EARNING_CATEGORY: {
     ENTITY_SET: "/EarningCategories",
     TITLE_KEY: "newEarningCategoryTitle",
+    NEEDS_CATEGORY: false,
   },
 } as const;
 
-/** Stable control ids the controller resolves via byId for structural DOM ops. */
-export const CONTROL_ID = {
-  CREATE_DIALOG: "idCreateReferenceDialog",
-  NEW_TABLE: "idNewRowsTable",
-  WIZARD: "idImportWizard",
-  DROP_ZONE: "idDropZoneVBox",
+/** Dialog fragments and the ids the controller closes them by. */
+export const DIALOG = {
+  CREATE: {
+    FRAGMENT: "com.financialplanner.csvimportwizard.view.CreateReferenceDialog",
+    ID: "idCreateReferenceDialog",
+    MODEL: "create",
+  },
+  RESUME: {
+    FRAGMENT: "com.financialplanner.csvimportwizard.view.ResumeImportDialog",
+    ID: "idResumeImportDialog",
+  },
 } as const;
 
-/** The create-reference dialog fragment, loaded on demand. */
-export const CREATE_DIALOG_FRAGMENT =
-  "com.financialplanner.csvimportwizard.view.CreateReferenceDialog";
-
-/** Full-progress percentage for the clear-progress indicator. */
-export const PERCENT_MAX = 100;
-
-/** OData V4 operation and entity-set paths the CsvImportWizardService calls. */
-export const ODATA_PATH = {
-  PARSE_OPERATION: "/parseCsvImport(...)",
-  RECLASSIFY_OPERATION: "/reclassifyCsvRow(...)",
-  SAVE_OPERATION: "/saveCsvImport(...)",
-  TRANSACTIONS: "/Transactions",
+/** Controls the controller reaches for structural work: wizard paging, the drop zone, the New table's variant. */
+export const CONTROL_ID = {
+  WIZARD: "idImportWizard",
+  DROP_ZONE: "idDropZoneVBox",
+  NEW_TABLE: "idNewRowsTable",
+  STEPS: ["idUploadWizardStep", "idReviewWizardStep", "idConfirmWizardStep"],
 } as const;

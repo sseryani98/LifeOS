@@ -5,7 +5,6 @@ import type {
   FakeODataModel,
   FakeOperation,
   FakePageContext,
-  FakeSplitContext,
   ODataModelHarness,
 } from "./types";
 
@@ -74,20 +73,6 @@ export const buildFakeODataModel = (): ODataModelHarness => {
       pending.resolve();
     },
   };
-};
-
-/**
- * Builds a split-row binding context that records every side-effects request.
- * @returns the fake context
- */
-export const buildFakeSplitContext = (): FakeSplitContext => {
-  const context = { requested: [] } as unknown as FakeSplitContext;
-  // Assigned, not declared, because the verb-first method-name rule rejects the V4 API's name.
-  context.requestSideEffects = (paths: unknown[]) => {
-    context.requested.push(paths);
-    return Promise.resolve();
-  };
-  return context;
 };
 
 /**

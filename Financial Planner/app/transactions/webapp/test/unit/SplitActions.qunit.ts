@@ -153,9 +153,9 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
-  /** A percentage template is offered as its 0–100 share beside the amount recomputed on this row, recurring kept on. */
+  /** The template already stores a 0–100 percent, so it shows as stored; a leftover scaling would open a 20% template as 2000, beside the amount recomputed on this row. */
   QUnit.test(
-    "opens pre-populated with a percentage-based recurring suggestion",
+    "opens pre-populated with a percentage-based recurring suggestion, its percentage unconverted",
     async assert => {
       state.stubs.setSuggestion({ ...SUGGESTION.PERCENT_BASED });
 
@@ -163,20 +163,6 @@ QUnit.module("SplitActions — Split", hooks => {
 
       assert.deepEqual(dialog.getModel("splitModel")?.getData(), {
         ...SUGGESTED_SEED.PERCENT_BASED,
-      });
-    },
-  );
-
-  /** A Decimal(5,4) share such as 0.07 times 100 is 7.000000000000001 in floating point; unrounded, that noise shows in the field and is saved back. */
-  QUnit.test(
-    "rounds a suggested percentage to two decimals when seeding the dialog",
-    async assert => {
-      state.stubs.setSuggestion({ ...SUGGESTION.PERCENT_FLOAT_NOISE });
-
-      const dialog = await openSplitDialogFor(TRANSACTION_ID.PADEL);
-
-      assert.deepEqual(dialog.getModel("splitModel")?.getData(), {
-        ...SUGGESTED_SEED.PERCENT_FLOAT_NOISE,
       });
     },
   );
@@ -214,6 +200,22 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
+  /** Reading the row's own split is optional too; a failed read must fall back to the suggestion, never keep the dialog shut. */
+  QUnit.test(
+    "opens on the suggestion when the existing-split read fails",
+    async assert => {
+      state.stubs.rejectExistingSplit(SERVICE_FAILURE.MESSAGE);
+      state.stubs.setSuggestion({ ...SUGGESTION.DOLLAR_BASED });
+
+      const dialog = await openSplitDialogFor(TRANSACTION_ID.PADEL);
+
+      assert.strictEqual(dialog.openCount, 1);
+      assert.deepEqual(dialog.getModel("splitModel")?.getData(), {
+        ...SUGGESTED_SEED.DOLLAR_BASED,
+      });
+    },
+  );
+
   /** A re-split opened blank and its save replaced the row, silently dropping the description and the recurring flag; the row's own terms come first. */
   QUnit.test(
     "opens a re-split pre-populated with the row's existing split, ahead of any suggestion",
@@ -242,7 +244,7 @@ QUnit.module("SplitActions — Split", hooks => {
       await state.actions.onButtonSplitConfirmPress(buildPressInside(dialog));
 
       assert.deepEqual(state.stubs.calls.splits, [
-        [TRANSACTION_ID.PADEL, 0.2, null, "Padel with friends", false],
+        [TRANSACTION_ID.PADEL, 20, null, "Padel with friends", false],
       ]);
     },
   );
@@ -273,7 +275,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SUGGESTED_SPLIT_EXPECTED.PERCENT_FRACTION,
+          SUGGESTED_SPLIT_EXPECTED.PERCENT,
           null,
           "Padel with friends",
           true,
@@ -408,6 +410,44 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
+  /** A cleared percentage yields no amount; deriving one from it would show 0.00 and confirm a zero-dollar split nobody typed. */
+  QUnit.test(
+    "keeps the amount and flags nothing when the percentage is cleared",
+    async assert => {
+      const dialog = await openSplitDialogFor(TRANSACTION_ID.PADEL);
+      enterDialogInput(dialog, "splitModel", SPLIT_INPUT.PERCENT_SHARE);
+      state.actions.onInputSplitPercentChange(buildPressInside(dialog));
+      enterDialogInput(dialog, "splitModel", SPLIT_INPUT.CLEARED_PERCENT);
+
+      state.actions.onInputSplitPercentChange(buildPressInside(dialog));
+
+      assert.strictEqual(
+        dialog.getModel("splitModel")?.getProperty("/myShareAmount"),
+        SPLIT_EXPECTED.AMOUNT_AT_PERCENT_SHARE,
+      );
+      assert.strictEqual(
+        readFieldState(dialog, "splitModel", "mySharePct").state,
+        FIELD_STATE.NONE,
+      );
+    },
+  );
+
+  /** With no row amount loaded there is nothing to derive from; computing anyway would show a 0.00 share in place of an empty one. */
+  QUnit.test(
+    "leaves the amount empty when the row's amount has not loaded",
+    async assert => {
+      const dialog = await openSplitDialogFor(TRANSACTION_ID.COFFEE);
+      enterDialogInput(dialog, "splitModel", SPLIT_INPUT.PERCENT_SHARE);
+
+      state.actions.onInputSplitPercentChange(buildPressInside(dialog));
+
+      assert.strictEqual(
+        dialog.getModel("splitModel")?.getProperty("/myShareAmount"),
+        null,
+      );
+    },
+  );
+
   /** The recomputed amount is derived, not a second share form; sending it beside the percentage would be refused as both. */
   QUnit.test(
     "confirming an edited percentage on a percentage suggestion saves the new percentage alone",
@@ -426,7 +466,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SPLIT_EXPECTED.EDITED_PERCENT_FRACTION,
+          SPLIT_EXPECTED.EDITED_PERCENT,
           null,
           "Padel with friends",
           true,
@@ -448,7 +488,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SPLIT_EXPECTED.PERCENT_FRACTION,
+          SPLIT_EXPECTED.PERCENT,
           null,
           "Padel with friends",
           true,
@@ -474,7 +514,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SPLIT_EXPECTED.SUGGESTED_PERCENT_FRACTION,
+          SPLIT_EXPECTED.SUGGESTED_PERCENT,
           SPLIT_EXPECTED.EDITED_AMOUNT,
           "Padel with friends",
           true,
@@ -505,7 +545,7 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
-  /** The share column is Decimal(5,4), so a % past two decimals reached CAP and came back as its raw type error; the dialog refuses it in the user's words. */
+  /** The share column is Decimal(5,2), so a % past two decimals reached CAP and came back as its raw type error; the dialog refuses it in the user's words. */
   QUnit.test(
     "refuses a percentage with more than two decimals with a warning, saving nothing",
     async assert => {
@@ -639,7 +679,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SPLIT_EXPECTED.PERCENT_FRACTION,
+          SPLIT_EXPECTED.PERCENT,
           SPLIT_EXPECTED.AMOUNT,
           null,
           false,
@@ -648,9 +688,9 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
-  /** The user types 0–100; the backend stores a 0–1 fraction, so 25 must arrive as 0.25. */
+  /** The backend stores the 0–100 percent the user typed; a leftover fraction conversion would save 25 as 0.25, a quarter of one percent. */
   QUnit.test(
-    "saves an entered percentage share as a fraction of the selected row",
+    "saves an entered percentage share as typed, unconverted",
     async assert => {
       const dialog = await openSplitDialogFor(TRANSACTION_ID.PADEL);
       enterDialogInput(dialog, "splitModel", SPLIT_INPUT.PERCENT_SHARE);
@@ -660,7 +700,7 @@ QUnit.module("SplitActions — Split", hooks => {
       assert.deepEqual(state.stubs.calls.splits, [
         [
           TRANSACTION_ID.PADEL,
-          SPLIT_EXPECTED.PERCENT_FRACTION,
+          SPLIT_EXPECTED.PERCENT,
           null,
           "Padel with friends",
           true,
@@ -669,13 +709,14 @@ QUnit.module("SplitActions — Split", hooks => {
     },
   );
 
-  /** 66.67 / 100 is 0.6667000000000001 in floating point, which Decimal(5,4) refuses with CAP's raw text; every two-decimal % must save. */
+  /** No layer converts the share, so any scaling or rounding on the way out shows here as a percentage saved other than the one typed. */
   QUnit.test(
-    "sends every two-decimal percentage as a fraction of at most four decimals",
+    "sends every two-decimal percentage exactly as typed",
     async assert => {
       const dialog = await openSplitDialogFor(TRANSACTION_ID.PADEL);
+      const percents = buildTwoDecimalPercents();
 
-      for (const percent of buildTwoDecimalPercents()) {
+      for (const percent of percents) {
         enterDialogInput(dialog, "splitModel", {
           ...SPLIT_INPUT.ZERO_PERCENT_SHARE,
           mySharePct: percent,
@@ -683,14 +724,14 @@ QUnit.module("SplitActions — Split", hooks => {
         await state.actions.onButtonSplitConfirmPress(buildPressInside(dialog));
       }
 
-      const malformed = state.stubs.calls.splits
-        .map(split => String(split[1]))
-        .filter(fraction => !PERCENT_SWEEP.FRACTION_SHAPE.test(fraction));
+      const altered = state.stubs.calls.splits
+        .map(split => split[1])
+        .filter((sent, index) => sent !== Number(percents[index]));
       assert.strictEqual(
         state.stubs.calls.splits.length,
         PERCENT_SWEEP.LAST_HUNDREDTHS,
       );
-      assert.deepEqual(malformed, []);
+      assert.deepEqual(altered, []);
     },
   );
 

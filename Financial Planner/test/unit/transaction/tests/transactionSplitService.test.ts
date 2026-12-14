@@ -2,9 +2,12 @@ import {
   DOLLAR_RECURRING_TEMPLATE,
   DOLLAR_SPLIT,
   DRIFTING_PCT_RECURRING_TEMPLATE,
+  DRIFTING_PCT_SHARE,
   DRIFTING_PCT_SPLIT,
   NEITHER_INPUT_SPLIT,
   NO_VENDOR_SUGGESTION_ROW,
+  PADEL_120_PCT_SHARE,
+  PADEL_120_TRANSACTION_ROW,
   PADEL_DRIFTING_SUGGESTION_ROW,
   PADEL_NEW_SUGGESTION_ROW,
   PADEL_NEW_TXN_ID,
@@ -17,11 +20,13 @@ import {
   REIMBURSED_RECURRING_TEMPLATE,
   REIMBURSED_SPLIT,
   RESTAURANT_DOLLAR_SHARE,
+  RESTAURANT_TRANSACTION_ROW,
   RESTAURANT_TXN_ID,
   SHARE_AMOUNT_CLEAR_PATCH,
   SHARE_AMOUNT_PATCH,
   SHARE_BOTH_PATCH,
   SHARE_DESCRIPTION_PATCH,
+  SHARE_PCT_WITH_AMOUNT_CLEAR_PATCH,
   DRAFT_SPLIT_PCT,
   SHARE_PCT_PATCH,
 } from "../data/splits.js";
@@ -32,7 +37,7 @@ import {
 
 describe("TransactionSplitService", () => {
   describe("splitTransaction", () => {
-    /** A percentage split must store myShareAmount = amount × pct so the budget reads the computed share. */
+    /** A percentage split must store myShareAmount = amount × (pct ÷ 100) so the budget reads the computed share. */
     it("computes and stores the dollar share from a percentage", async () => {
       const mocks = buildTransactionMocks();
       mocks.data.loadTransactionAmount.mockResolvedValue(PADEL_TRANSACTION_ROW);
@@ -42,7 +47,7 @@ describe("TransactionSplitService", () => {
       );
 
       expect(result?.myShareAmount).toBe(22);
-      expect(result?.mySharePct).toBe(0.2);
+      expect(result?.mySharePct).toBe(20);
       const inserted = mocks.data.insertSplit.mock.calls[0][1];
       expect(inserted.myShareAmount).toBe(22);
     });
@@ -78,19 +83,36 @@ describe("TransactionSplitService", () => {
       expect(result?.myShareAmount).toBe(0);
     });
 
-    /** 85 × 0.35 drifts to 29.749999999999996 — the share must round to cents or the budget stores a fractional-cent share that never reconciles against the parent amount. */
+    /** 85 × (35 ÷ 100) drifts to 29.749999999999996 — the share must round to cents or the budget stores a fractional-cent share that never reconciles against the parent amount. */
     it("rounds a percentage share that drifts in floating point", async () => {
       const mocks = buildTransactionMocks();
-      mocks.data.loadTransactionAmount.mockResolvedValue({
-        ID: RESTAURANT_TXN_ID,
-        amount: -85,
-      });
+      mocks.data.loadTransactionAmount.mockResolvedValue(RESTAURANT_TRANSACTION_ROW);
 
       const result = await mocks.splitService.splitTransaction(
         requestOf(DRIFTING_PCT_SPLIT) as never,
       );
 
-      expect(result?.myShareAmount).toBe(29.75);
+      expect(result?.myShareAmount).toBe(DRIFTING_PCT_SHARE);
+      expect(result?.mySharePct).toBe(35);
+      const inserted = mocks.data.insertSplit.mock.calls[0][1];
+      expect(inserted.myShareAmount).toBe(DRIFTING_PCT_SHARE);
+      expect(inserted.mySharePct).toBe(35);
+    });
+
+    /** The percent is stored as entered and divided by 100 only to price the share; a layer that scales it either way books 100 times too much or too little. */
+    it("stores a 20 percent share of a $120 charge as 20 and $24.00", async () => {
+      const mocks = buildTransactionMocks();
+      mocks.data.loadTransactionAmount.mockResolvedValue(PADEL_120_TRANSACTION_ROW);
+
+      const result = await mocks.splitService.splitTransaction(
+        requestOf(PERCENTAGE_SPLIT) as never,
+      );
+
+      expect(result?.myShareAmount).toBe(PADEL_120_PCT_SHARE);
+      expect(result?.mySharePct).toBe(20);
+      const inserted = mocks.data.insertSplit.mock.calls[0][1];
+      expect(inserted.myShareAmount).toBe(PADEL_120_PCT_SHARE);
+      expect(inserted.mySharePct).toBe(20);
     });
 
     /** Neither input still runs the share computation before validation rejects it — the myShareAmount default must resolve to 0, never NaN. */
@@ -145,7 +167,7 @@ describe("TransactionSplitService", () => {
       mocks.data.loadTransactionAmount.mockResolvedValue(PADEL_TRANSACTION_ROW);
       const request = requestOf({
         transactionId: PADEL_TXN_ID,
-        mySharePct: 0.2,
+        mySharePct: 20,
         myShareAmount: 22,
         isRecurring: false,
       });
@@ -174,7 +196,7 @@ describe("TransactionSplitService", () => {
 
       await mocks.splitService.applySplitShareEdit(request as never);
 
-      expect(request.data).toEqual({ mySharePct: 0.2, myShareAmount: PADEL_PCT_SHARE });
+      expect(request.data).toEqual({ mySharePct: 20, myShareAmount: PADEL_PCT_SHARE });
     });
 
     /** A dollar entry makes the split dollar-based, as the Split action stores it; a kept percentage would contradict it. */
@@ -237,7 +259,21 @@ describe("TransactionSplitService", () => {
 
       await mocks.splitService.applySplitShareEdit(request as never);
 
-      expect(request.data).toEqual({ mySharePct: 0.2, myShareAmount: PADEL_PCT_SHARE });
+      expect(request.data).toEqual({ mySharePct: 20, myShareAmount: PADEL_PCT_SHARE });
+    });
+
+    /** A percentage typed with the cleared amount is the user's new share; falling back to the stored one would silently save the old split. */
+    it("recomputes a cleared dollar share from a percentage sent in the same patch", async () => {
+      const mocks = buildTransactionMocks();
+      mocks.data.loadDraftSplitTransactionId.mockResolvedValue(PADEL_TXN_ID);
+      mocks.data.loadDraftSplitPct.mockResolvedValue(DRAFT_SPLIT_PCT.PERCENT_BASED);
+      mocks.data.loadTransactionAmount.mockResolvedValue(PADEL_TRANSACTION_ROW);
+      const request = requestOf({ ...SHARE_PCT_WITH_AMOUNT_CLEAR_PATCH });
+
+      await mocks.splitService.applySplitShareEdit(request as never);
+
+      expect(request.data).toEqual({ mySharePct: 30, myShareAmount: 33 });
+      expect(mocks.data.loadDraftSplitPct).not.toHaveBeenCalled();
     });
 
     /** With no percentage behind it, a cleared dollar share leaves the split with no input at all; the runtime check must still refuse it. */
@@ -270,14 +306,14 @@ describe("TransactionSplitService", () => {
       );
 
       expect(result).toEqual({
-        mySharePct: 0.2,
+        mySharePct: 20,
         myShareAmount: 24,
         splitDescription: "Padel with friends",
         isRecurring: true,
       });
     });
 
-    /** The recalculated share is a pre-filled dollar value — 85 × 0.35 must round to cents or the dialog shows 29.749999999999996. */
+    /** The recalculated share is a pre-filled dollar value — 85 × (35 ÷ 100) must round to cents or the dialog shows 29.749999999999996. */
     it("rounds a recalculated percentage share to cents", async () => {
       const mocks = buildTransactionMocks();
       mocks.data.loadTransactionForSuggestion.mockResolvedValue(
@@ -292,7 +328,7 @@ describe("TransactionSplitService", () => {
       );
 
       expect(result?.myShareAmount).toBe(29.75);
-      expect(result?.mySharePct).toBe(0.35);
+      expect(result?.mySharePct).toBe(35);
     });
 
     /** A dollar template keeps its fixed share whatever the new charge is, and its null percentage must stay null so the dialog opens in dollar mode. */

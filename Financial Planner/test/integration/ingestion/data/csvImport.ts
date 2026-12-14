@@ -7,7 +7,6 @@ import {
 } from "../../../shared/data/cards.js";
 import {
   AMEX_CSV,
-  CIBC_CSV,
   P1_SUPP_ID,
   P2_SUPP_ID,
 } from "../../../shared/data/ingestion/csv.js";
@@ -151,32 +150,4 @@ export const AMEX_PARSE_REQUEST = {
   cardInstance_ID: AMEX_COBALT_INSTANCE.ID,
   fileName: "amex.csv",
   fileContent: AMEX_CSV,
-} as const;
-
-/** The parseCsvImport body the wizard posts for a CIBC upload. */
-export const PARSE_CSV_ODATA_PAYLOAD = {
-  cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
-  fileName: "cibc.csv",
-  fileContent: CIBC_CSV,
-} as const;
-
-/** A CIBC upload whose second row has a malformed date. */
-export const CIBC_BAD_DATE_CSV = [
-  "2025-11-20,PAYMENT THANK YOU,,1.00,4500********0000",
-  "2025-07-xx,PURCHASE INTEREST,1.12,,4500********0000",
-].join("\n");
-
-/** The reclassifyCsvRow body the wizard posts after the user fixes that date. */
-export const RECLASSIFY_CSV_ODATA_PAYLOAD = {
-  cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
-  fileName: "cibc.csv",
-  fileContent: CIBC_BAD_DATE_CSV,
-  rowNumber: 2,
-  correctedValue: "2025-07-24",
-} as const;
-
-/** The same body with fileContent omitted — must be a 400, not a crash. */
-export const PARSE_CSV_ODATA_NO_CONTENT = {
-  cardInstance_ID: TO_CANCEL_CARD_INSTANCE.ID,
-  fileName: "cibc.csv",
 } as const;

@@ -2,7 +2,20 @@ import cds from "@sap/cds";
 
 import {
   buildDraftHelpers,
+  postConnectionStatus,
+  readAccountConnectionPayload,
+  readAdminAnnotationBlock,
+  readAdminEntitySetCapabilities,
+  readAdminLineItem,
+  readConnectionCollection,
+  readLastSyncStatusEnumCodes,
+  readSyncStatusLabel,
+  readSyncStatusRow,
+  readConnectionPayload,
+  readSyncStatusTypes,
   seedAdmin,
+  seedGuardedConnection,
+  seedSyncStatusConnections,
 } from "../support/adminService.js";
 
 import {
@@ -34,9 +47,14 @@ import {
   ISSUER_MISSING_SHORT_NAME,
   PROGRAM_MISSING_CURRENCY,
   RECURRENT_EXPENSE_MISSING_NAME,
+  SYNC_STATUS_CONNECTION_ID,
+  GUARDED_CONNECTION,
+  GUARDED_ACCOUNT,
+  CLIENT_CREATED_CONNECTION,
+  ADMIN_METADATA_TARGET,
 } from "../data/admin.js";
 
-const { POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
+const { GET, POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
 
 const { createViaDraft, createViaDraftExpectError } = buildDraftHelpers(POST);
 
@@ -298,6 +316,184 @@ describe("AdminService", () => {
         RECURRENT_EXPENSE_MISSING_NAME,
       );
       expect(res.status).to.be.oneOf([400, 409, 422]);
+    });
+  });
+
+  describe("connection sync status", () => {
+    beforeAll(seedSyncStatusConnections);
+
+    /** A healthy bridge must read green in the Status column; a different score would colour a working connection as a problem. */
+    it("scores a successful sync as positive", async () => {
+      const row = await readSyncStatusRow(GET, SYNC_STATUS_CONNECTION_ID.SUCCESS);
+
+      expect(row).to.deep.equal({
+        lastSyncStatus: "success",
+        lastSyncStatusCriticality: 3,
+      });
+    });
+
+    /** A failed sync is the one state the user must act on (re-authenticate), so it alone reads red. */
+    it("scores a failed sync as negative", async () => {
+      const row = await readSyncStatusRow(GET, SYNC_STATUS_CONNECTION_ID.ERROR);
+
+      expect(row).to.deep.equal({
+        lastSyncStatus: "error",
+        lastSyncStatusCriticality: 1,
+      });
+    });
+
+    /** A connection that has never synced is neutral, not a warning; a null score would leave the cell's colour undefined. */
+    it("scores a never-synced connection as neutral, never null", async () => {
+      const row = await readSyncStatusRow(
+        GET,
+        SYNC_STATUS_CONNECTION_ID.NEVER_SYNCED,
+      );
+
+      expect(row).to.deep.equal({
+        lastSyncStatus: "never_synced",
+        lastSyncStatusCriticality: 0,
+      });
+    });
+
+    /** The Status cell shows the person-facing label; reading the raw code ("never_synced") would put a snake_case token on the page. */
+    it("labels each sync status through its code list", async () => {
+      const labels = [
+        await readSyncStatusLabel(GET, SYNC_STATUS_CONNECTION_ID.SUCCESS),
+        await readSyncStatusLabel(GET, SYNC_STATUS_CONNECTION_ID.ERROR),
+        await readSyncStatusLabel(GET, SYNC_STATUS_CONNECTION_ID.NEVER_SYNCED),
+      ];
+
+      expect(labels).to.deep.equal(["Connected", "Error", "Never Synced"]);
+    });
+
+    /** The code list must cover exactly the codes the LastSyncStatus enum lets sync store; an enum value with no row leaves its connection unlabelled and uncoloured. */
+    it("serves one sync status label per stored status code", async () => {
+      const types = await readSyncStatusTypes(GET);
+
+      expect(types.map(type => type.code)).to.deep.equal(readLastSyncStatusEnumCodes());
+      expect(types).to.deep.equal([
+        { code: "error", name: "Error" },
+        { code: "never_synced", name: "Never Synced" },
+        { code: "success", name: "Connected" },
+      ]);
+    });
+
+    /** Without a text-only Text on the status property the column renders the raw code instead of its label. */
+    it("shows the status code's label in place of the code", async () => {
+      const block = await readAdminAnnotationBlock(
+        GET,
+        ADMIN_METADATA_TARGET.LAST_SYNC_STATUS,
+      );
+
+      expect(block).to.match(
+        /Term="Common.Text" Path="lastSyncStatusType\/name">\s*<Annotation Term="UI.TextArrangement" EnumMember="UI.TextArrangementType\/TextOnly"\/>/,
+      );
+    });
+
+    /** A filter token or value-help row reads its label from the code list's own Text; without it the raw code shows there. */
+    it("gives the sync status code list's key its display text and hides it", async () => {
+      const block = await readAdminAnnotationBlock(
+        GET,
+        ADMIN_METADATA_TARGET.SYNC_STATUS_CODE,
+      );
+
+      expect(block).to.include('Term="UI.Hidden" Bool="true"');
+      expect(block).to.match(
+        /Term="Common.Text" Path="name">\s*<Annotation Term="UI.TextArrangement" EnumMember="UI.TextArrangementType\/TextOnly"\/>/,
+      );
+    });
+
+    /** The criticality score only colours the Status cell; offered as its own column it would show a bare integer. */
+    it("hides the criticality score from the column picker", async () => {
+      const block = await readAdminAnnotationBlock(
+        GET,
+        ADMIN_METADATA_TARGET.LAST_SYNC_STATUS_CRITICALITY,
+      );
+
+      expect(block).to.include('Term="UI.Hidden" Bool="true"');
+    });
+
+    /** The status column replaces the hand-built one: third, coloured by its criticality, with widths that still fill the table. */
+    it("declares the status column third, coloured by its criticality", () => {
+      const columns = readAdminLineItem(ADMIN_METADATA_TARGET.CONNECTIONS);
+
+      expect(columns).to.deep.equal([
+        { value: "displayName", criticality: null, width: "30%" },
+        { value: "lastSyncAt", criticality: null, width: "20%" },
+        {
+          value: "lastSyncStatus",
+          criticality: "lastSyncStatusCriticality",
+          width: "15%",
+        },
+        { value: "lastErrorMessage", criticality: null, width: "35%" },
+      ]);
+    });
+  });
+
+  describe("connection field guard", () => {
+    beforeAll(seedGuardedConnection);
+
+    /** The encrypted access URL is a bank credential; served to the browser it could be lifted and replayed against SimpleFIN. */
+    it("never serves the encrypted access URL", async () => {
+      const payload = await readConnectionPayload(GET, GUARDED_CONNECTION.ID);
+
+      expect(payload).to.have.property("displayName", GUARDED_CONNECTION.displayName);
+      expect(payload).to.not.have.property("accessUrlEnc");
+    });
+
+    /** The connections table reads the collection, not a key; a list path serving the ciphertext would leak every bridge's credential at once. */
+    it("never serves the encrypted access URL in the connection list", async () => {
+      const rows = await readConnectionCollection(GET);
+
+      expect(rows.map(row => row.ID)).to.include(GUARDED_CONNECTION.ID);
+      for (const row of rows) {
+        expect(row).to.not.have.property("accessUrlEnc");
+      }
+    });
+
+    /** An account's connection is reached by $expand; redirected to a projection that keeps the column, it would serve the ciphertext again. */
+    it("never serves the encrypted access URL through an account's connection", async () => {
+      const connection = await readAccountConnectionPayload(GET, GUARDED_ACCOUNT.ID);
+
+      expect(connection).to.have.property("displayName", GUARDED_CONNECTION.displayName);
+      expect(connection).to.not.have.property("accessUrlEnc");
+    });
+
+    /** Sync columns are the engine's record of the last run; left client-editable, a PATCH could paint a broken bridge green. */
+    it("declares the sync-engine columns server-owned", async () => {
+      const blocks = [
+        await readAdminAnnotationBlock(GET, ADMIN_METADATA_TARGET.LAST_SYNC_AT),
+        await readAdminAnnotationBlock(GET, ADMIN_METADATA_TARGET.LAST_SYNC_STATUS),
+        await readAdminAnnotationBlock(GET, ADMIN_METADATA_TARGET.LAST_ERROR_MESSAGE),
+      ];
+
+      for (const block of blocks) {
+        expect(block).to.include('Term="Core.Computed" Bool="true"');
+      }
+    });
+
+    /** The Active switch is the one connection field the person edits; marked server-owned it would render read-only. */
+    it("leaves the Active toggle client-editable", async () => {
+      const block = await readAdminAnnotationBlock(GET, ADMIN_METADATA_TARGET.IS_ACTIVE);
+
+      expect(block).to.include("Term=");
+      expect(block).to.not.include('Term="Core.Computed"');
+    });
+
+    /** Deactivating a connection is a PATCH on the set; an entity-level readonly or Updatable false would lock the Active switch with every field still editable. */
+    it("keeps the connections set updatable while refusing inserts", () => {
+      const capabilities = readAdminEntitySetCapabilities(
+        ADMIN_METADATA_TARGET.CONNECTIONS_SET,
+      );
+
+      expect(capabilities).to.deep.equal({ insertable: false, updatable: true });
+    });
+
+    /** Connections are born only from a claimed setup token; a client POST would hit the not-null credential column and leak its name in a raw 500. */
+    it("refuses a client-created connection with 405", async () => {
+      const status = await postConnectionStatus(POST, CLIENT_CREATED_CONNECTION);
+
+      expect(status).to.equal(405);
     });
   });
 });

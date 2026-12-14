@@ -4,11 +4,9 @@
 
 import ConnectionManager from "com/financialplanner/connectionmanager/controller/ConnectionManager.controller";
 import ConnectionService from "com/financialplanner/connectionmanager/model/ConnectionService";
-import formatter from "com/financialplanner/connectionmanager/model/formatter";
 import Messaging from "com/lifeos/shared/Messaging";
 import PageController from "sap/fe/core/PageController";
 import type { Table$SelectionChangeEvent } from "sap/fe/macros/table/Table";
-import type ManagedObject from "sap/ui/base/ManagedObject";
 import type UI5Element from "sap/ui/core/Element";
 import type JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
@@ -88,24 +86,6 @@ export const buildSelectionEvent = (
     getParameters: () =>
       selectedContexts === undefined ? {} : { selectedContexts },
   }) as unknown as Table$SelectionChangeEvent;
-
-/**
- * Runs formatStatusText as the view does — bound to the formatted control — on a
- * control whose i18n bundle echoes the key, so the chosen key is observable.
- * @param status the sync status code to format
- * @returns the i18n key the formatter resolved
- */
-export const formatStatusTextKey = (status: string): string => {
-  const control = {
-    getModel: () => ({
-      getResourceBundle: () => ({ getText: (key: string) => key }),
-    }),
-  } as unknown as ManagedObject;
-  const boundControl = Object.assign(control, {
-    formatStatusText: formatter.formatStatusText,
-  });
-  return boundControl.formatStatusText(status);
-};
 
 /**
  * Builds the page controller on a fake view and a recording loadFragment, then runs its init.

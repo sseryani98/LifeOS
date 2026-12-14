@@ -1,13 +1,10 @@
 import Papa from "papaparse";
-import cds from "@sap/cds";
 
 import { BaseService } from "../shared/baseService.js";
-import { MessagingUtility } from "../shared/messagingUtility.js";
 import type { CategorizationContext } from "../categorization/categorizationContextService.js";
 import type { CategorizationService } from "../categorization/categorizationService.js";
 
 import { CsvImportMapper } from "./csvImportMapper.js";
-import { CsvImportValidator } from "./csvImportValidator.js";
 import { CsvRowReaderService } from "./csvRowReaderService.js";
 import type { CsvImportDataService } from "./csvImportDataService.js";
 import type { DeduplicationService } from "./deduplicationService.js";
@@ -18,7 +15,6 @@ import type {
   CsvParseResult,
   CsvReclassifyRequest,
   CsvRowDecodeResult,
-  CsvValidationError,
   ParsedCsvFields,
   RowBuckets,
 } from "./types.js";
@@ -53,34 +49,14 @@ export class CsvImportService extends BaseService {
   }
 
   /**
-   * Action entry point — validates the request then parses the file.
-   * @param req Request carrying cardInstance_ID, fileName, and fileContent.
-   * @returns The parse result, or undefined when validation fails.
-   */
-  async parse(req: cds.Request): Promise<CsvParseResult | undefined> {
-    const request: CsvParseRequest = {
-      cardInstance_ID: (req.data?.cardInstance_ID ?? null) as string | null,
-      fileName: (req.data?.fileName ?? null) as string | null,
-      fileContent: (req.data?.fileContent ?? null) as string | null,
-    };
-    const errors = CsvImportValidator.validateParseRequest(request);
-    if (errors.length > 0) {
-      this._raiseErrors(req, errors);
-      return undefined;
-    }
-    return this.parseFile(request);
-  }
-
-  /**
    * Parses and classifies a CSV file for the selected card.
    * @param request Validated parse request (card + file).
-   * @returns Classified rows plus counts; `configResolved:false` blocks the import.
+   * @returns Classified rows plus counts; empty, with no config name, when no config resolves.
    */
   async parseFile(request: CsvParseRequest): Promise<CsvParseResult> {
     const session = await this._openFile(request);
     if (!session) {
       return {
-        configResolved: false,
         configName: null,
         newRows: [],
         potentialDuplicates: [],
@@ -89,44 +65,29 @@ export class CsvImportService extends BaseService {
       };
     }
     const buckets = await this._processRows(session);
-    return {
-      configResolved: true,
-      configName: session.configName,
-      ...buckets,
-    };
+    return { configName: session.configName, ...buckets };
   }
 
   /**
-   * Action entry point — re-decodes one Excluded row with the user's correction
-   * in the cell that failed, then dedups and categorizes it like any parsed row.
-   * The client cannot do this itself: only the config knows the columns and sign.
-   * @param req Request carrying the parse inputs plus rowNumber and correctedValue.
-   * @returns The classified row, or undefined when validation or the re-decode fails.
+   * Re-decodes one Excluded row's line with the user's correction in the cell
+   * that failed. Only the config knows the columns and sign, so the page cannot.
+   * @param request The card, the file's text, the row's line and the correction.
+   * @returns The decode result, or null when no config resolves or the line is past the file's end.
    */
-  async reclassify(req: cds.Request): Promise<CsvClassifiedRow | undefined> {
-    const request = CsvImportMapper.toReclassifyRequest(req.data);
-    const errors = CsvImportValidator.validateReclassifyRequest(request);
-    if (errors.length > 0) {
-      this._raiseErrors(req, errors);
-      return undefined;
-    }
+  async decodeCorrectedRow(request: CsvReclassifyRequest): Promise<CsvRowDecodeResult | null> {
     const session = await this._openFile(request);
-    const decoded = session ? this._decodeCorrectedRow(session, request) : null;
-    if (!session || !decoded) {
-      this._raiseErrors(req, [{ field: "rowNumber", messageKey: "csv.rowNumberInvalid" }]);
-      return undefined;
-    }
-    if (!decoded.ok) {
-      const messageKey = this._resolveParseErrorKey(decoded.field);
-      req.error({
-        code: messageKey,
-        message: MessagingUtility.getText(messageKey, [decoded.rawValue]),
-        target: "correctedValue",
-        status: 400,
-      });
-      return undefined;
-    }
-    return this._classifyRow(request.rowNumber as number, decoded.fields, session.categorization);
+    return session ? this._decodeCorrectedLine(session, request) : null;
+  }
+
+  /**
+   * Maps the decoder's failed field to the user-facing parse-error message key.
+   * @param field Field whose parse failed.
+   * @returns The i18n key for that field's parse error.
+   */
+  resolveParseErrorKey(field: "date" | "amount"): string {
+    return field === "date"
+      ? "ingestion.csv.parseErrorDate"
+      : "ingestion.csv.parseErrorAmount";
   }
 
   /**
@@ -158,7 +119,7 @@ export class CsvImportService extends BaseService {
    * @param request Validated reclassify request.
    * @returns The decode result, or null when the row number is past the file's end.
    */
-  private _decodeCorrectedRow(
+  private _decodeCorrectedLine(
     session: CsvFileSession,
     request: CsvReclassifyRequest,
   ): CsvRowDecodeResult | null {
@@ -294,36 +255,9 @@ export class CsvImportService extends BaseService {
     field: "date" | "amount",
     rawValue: string,
   ): void {
-    const messageKey = this._resolveParseErrorKey(field);
+    const messageKey = this.resolveParseErrorKey(field);
     buckets.excludedRows.push(
       CsvImportMapper.toExcludedRow(rowNumber, cells, field, messageKey, rawValue),
     );
-  }
-
-  /**
-   * Raises each validation error on the request as a 400.
-   * @param req Request to raise the errors on.
-   * @param errors Validation errors to raise.
-   */
-  private _raiseErrors(req: cds.Request, errors: CsvValidationError[]): void {
-    for (const error of errors) {
-      req.error({
-        code: error.messageKey,
-        message: MessagingUtility.getText(error.messageKey),
-        target: error.field,
-        status: 400,
-      });
-    }
-  }
-
-  /**
-   * Maps the decoder's failed field to the user-facing parse-error message key.
-   * @param field Field whose parse failed.
-   * @returns The i18n key for that field's parse error.
-   */
-  private _resolveParseErrorKey(field: "date" | "amount"): string {
-    return field === "date"
-      ? "ingestion.csv.parseErrorDate"
-      : "ingestion.csv.parseErrorAmount";
   }
 }

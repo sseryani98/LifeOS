@@ -55,7 +55,7 @@ export class TransactionDataService {
   /**
    * Reads the percentage a draft split holds before the patch applies.
    * @param subject The draft split row the PATCH targets.
-   * @returns The stored 0–1 fraction as read, or null when the split is dollar-based.
+   * @returns The stored 0–100 percentage as read, or null when the split is dollar-based.
    */
   async loadDraftSplitPct(
     subject: cds.Request["subject"],

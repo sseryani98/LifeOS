@@ -1,5 +1,3 @@
-// Named test data for the re-categorize batch (a re-run over a selection).
-
 import type { TransactionRecategorizationRow } from "../../../../srv/modules/categorization/types.js";
 
 import {

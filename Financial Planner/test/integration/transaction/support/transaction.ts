@@ -22,7 +22,10 @@ import {
   CORRECTION_TRANSACTION,
   EXISTING_SPLIT,
   INLINE_EDIT_TRANSACTION,
+  PERCENT_SPLIT_TRANSACTIONS,
   RECAT_CORRECTED_TRANSACTIONS,
+  RECAT_ODATA_CORRECTED_TRANSACTIONS,
+  RECAT_ODATA_UNCATEGORIZED_TRANSACTIONS,
   RECAT_UNCATEGORIZED_TRANSACTIONS,
   RESPLIT_TRANSACTION,
   SHARE_EDIT_SPLITS,
@@ -32,6 +35,7 @@ import {
   SUGGESTION_SPLITS,
   SUGGESTION_TRANSACTIONS,
   SUGGESTION_VENDORS,
+  UNSPLIT_TRANSACTIONS,
   UBER_EATS_PATTERN,
   UBER_EATS_VENDOR,
   VENDOR_FILL_TRANSACTIONS,
@@ -106,17 +110,30 @@ type PatchFn = <TResponse>(
   data: Record<string, unknown>,
 ) => Promise<TResponse>;
 
+/** A refused OData call — the HTTP status, the error code and its text. */
+export interface ActionRefusal {
+  status: number;
+  code: string;
+  message: string;
+}
+
 /** The transaction actions invoked over OData, as the UI invokes them. */
 export interface TransactionActions {
   postSplitTransaction: (
     payload: Record<string, unknown>,
   ) => Promise<SplitActionResponse>;
+  postSplitTransactionExpectingRefusal: (
+    payload: Record<string, unknown>,
+  ) => Promise<ActionRefusal>;
   postBulkCategorize: (
     payload: Record<string, unknown>,
   ) => Promise<BulkActionResponse>;
   postCorrectCategorization: (
     payload: Record<string, unknown>,
   ) => Promise<CorrectActionResponse>;
+  postCorrectCategorizationExpectingRefusal: (
+    payload: Record<string, unknown>,
+  ) => Promise<ActionRefusal>;
   postReCategorize: (
     payload: Record<string, unknown>,
   ) => Promise<ReCategorizeActionResponse>;
@@ -127,6 +144,19 @@ export interface TransactionActions {
  * real facade bindings and the CDS action signatures, not the engine directly.
  */
 export const buildTransactionActions = (post: PostFn): TransactionActions => {
+  /** Runs a call expecting a refusal; a 2xx throws, so an accepted call never reads as refused. */
+  const refusalOf = async (
+    call: () => Promise<unknown>,
+    name: string,
+  ): Promise<ActionRefusal> => {
+    try {
+      await call();
+    } catch (error: unknown) {
+      return readActionRefusal(error);
+    }
+    throw new Error(`Expected ${name} to refuse the call`);
+  };
+
   /** Invokes splitTransaction over OData. */
   const postSplitTransaction = async (
     payload: Record<string, unknown>,
@@ -136,6 +166,12 @@ export const buildTransactionActions = (post: PostFn): TransactionActions => {
       payload,
     );
   };
+
+  /** Invokes splitTransaction expecting a refusal; a 2xx throws, so an accepted split never reads as refused. */
+  const postSplitTransactionExpectingRefusal = async (
+    payload: Record<string, unknown>,
+  ): Promise<ActionRefusal> =>
+    refusalOf(() => postSplitTransaction(payload), "splitTransaction");
 
   /** Invokes bulkCategorize over OData. */
   const postBulkCategorize = async (
@@ -154,6 +190,12 @@ export const buildTransactionActions = (post: PostFn): TransactionActions => {
     );
   };
 
+  /** Invokes correctCategorization expecting a refusal. */
+  const postCorrectCategorizationExpectingRefusal = async (
+    payload: Record<string, unknown>,
+  ): Promise<ActionRefusal> =>
+    refusalOf(() => postCorrectCategorization(payload), "correctCategorization");
+
   /** Invokes reCategorize over OData. */
   const postReCategorize = async (
     payload: Record<string, unknown>,
@@ -166,9 +208,25 @@ export const buildTransactionActions = (post: PostFn): TransactionActions => {
 
   return {
     postSplitTransaction,
+    postSplitTransactionExpectingRefusal,
     postBulkCategorize,
     postCorrectCategorization,
+    postCorrectCategorizationExpectingRefusal,
     postReCategorize,
+  };
+};
+
+/** Reads the status, code and text off a refused cds.test call. */
+const readActionRefusal = (error: unknown): ActionRefusal => {
+  const response = (
+    error as {
+      response?: { status: number; data?: { error?: { code?: string; message?: string } } };
+    }
+  ).response;
+  return {
+    status: response?.status ?? 0,
+    code: response?.data?.error?.code ?? "",
+    message: response?.data?.error?.message ?? "",
   };
 };
 
@@ -206,12 +264,13 @@ export const selectingRequest = (
 };
 
 /**
- * Seeds the bulk vendor, the split transaction, the bulk transactions, and the
+ * Seeds the bulk vendor, the split transactions, the bulk transactions, and the
  * re-split, inline-edit and correction rows that own their own state.
  */
 export const seedTransactionProcessing = async (): Promise<void> => {
   await INSERT.into(VENDOR).entries(STARBUCKS_VENDOR);
   await INSERT.into(TRANSACTION).entries(SPLIT_TRANSACTION);
+  await INSERT.into(TRANSACTION).entries(PERCENT_SPLIT_TRANSACTIONS);
   await INSERT.into(TRANSACTION).entries(BULK_TRANSACTIONS);
   await INSERT.into(TRANSACTION).entries(RESPLIT_TRANSACTION);
   await INSERT.into(TRANSACTION).entries(INLINE_EDIT_TRANSACTION);
@@ -318,6 +377,18 @@ export const readTransactionProjection = async (
   };
 };
 
+/** Inserts a split row straight into the table, answering the refusal's text or null when it went in. */
+export const readSplitInsertRefusal = async (
+  split: Record<string, unknown>,
+): Promise<string | null> => {
+  try {
+    await INSERT.into(TRANSACTION_SPLIT).entries(split);
+  } catch (error: unknown) {
+    return String((error as { message?: string }).message);
+  }
+  return null;
+};
+
 /** Counts the split rows a transaction has — the at-most-one invariant. */
 export const countSplitsForTransaction = async (
   transactionId: string,
@@ -337,6 +408,8 @@ export const seedReCategorizeScenario = async (): Promise<void> => {
   await INSERT.into(MERCHANT_PATTERN).entries(UBER_EATS_PATTERN);
   await INSERT.into(TRANSACTION).entries(RECAT_UNCATEGORIZED_TRANSACTIONS);
   await INSERT.into(TRANSACTION).entries(RECAT_CORRECTED_TRANSACTIONS);
+  await INSERT.into(TRANSACTION).entries(RECAT_ODATA_UNCATEGORIZED_TRANSACTIONS);
+  await INSERT.into(TRANSACTION).entries(RECAT_ODATA_CORRECTED_TRANSACTIONS);
 };
 
 /** Reads the single split for a transaction. */
@@ -597,12 +670,40 @@ export const readCategoryAlternatives = async (
 export const seedSplitShareEditScenario = async (): Promise<void> => {
   await INSERT.into(TRANSACTION).entries(SHARE_EDIT_TRANSACTIONS);
   await INSERT.into(TRANSACTION_SPLIT).entries(SHARE_EDIT_SPLITS);
+  await INSERT.into(TRANSACTION).entries(UNSPLIT_TRANSACTIONS);
+};
+
+/**
+ * Writes a split as a deep update of its transaction through TransactionService,
+ * past the draft and the Split action; answers the refusal's message key or null.
+ */
+export const readServiceSplitInsertRefusal = async (
+  split: Record<string, unknown>,
+): Promise<string | null> => {
+  const srv = await cds.connect.to(SERVICE_NAME);
+  try {
+    await srv.run(
+      UPDATE(SERVICE_TRANSACTIONS, split.transaction_ID as string).with({ split }),
+    );
+  } catch (error: unknown) {
+    return String((error as { i18n?: string; message?: string }).i18n);
+  }
+  return null;
 };
 
 /** A refused draft patch's status and error code. */
 export interface DraftPatchRejection {
   status: number;
   code: string;
+}
+
+/**
+ * Where a patch-then-save of the split stopped: each step's refusal, or null
+ * when that step went through. The save is attempted even after a refused patch.
+ */
+export interface SplitShareSaveOutcome {
+  patchRefusal: DraftPatchRejection | null;
+  saveRefusal: DraftPatchRejection | null;
 }
 
 /**
@@ -619,6 +720,10 @@ export const buildSplitShareEdit = (
     transactionId: string,
     changes: Record<string, unknown>,
   ) => Promise<DraftPatchRejection>;
+  patchSplitThenSave: (
+    transactionId: string,
+    changes: Record<string, unknown>,
+  ) => Promise<SplitShareSaveOutcome>;
   readDraftSplit: (transactionId: string) => Promise<SplitRow>;
   activate: (transactionId: string) => Promise<void>;
 } => {
@@ -630,24 +735,42 @@ export const buildSplitShareEdit = (
   ): Promise<void> => {
     await patch(`${rowUrl(transactionId, false)}/split`, changes);
   };
+  const activate = async (transactionId: string): Promise<void> => {
+    await post(`${rowUrl(transactionId, false)}/${SERVICE_NAME}.draftActivate`, {});
+  };
+  const refusalOf = async (step: () => Promise<void>): Promise<DraftPatchRejection | null> => {
+    try {
+      await step();
+    } catch (error: unknown) {
+      const response = (
+        error as { response?: { status: number; data?: { error?: { code?: string } } } }
+      ).response;
+      return {
+        status: response?.status ?? 0,
+        code: response?.data?.error?.code ?? "",
+      };
+    }
+    return null;
+  };
   return {
     patchSplit,
     patchSplitExpectingRefusal: async (
       transactionId: string,
       changes: Record<string, unknown>,
     ): Promise<DraftPatchRejection> => {
-      try {
-        await patchSplit(transactionId, changes);
-      } catch (error: unknown) {
-        const response = (
-          error as { response?: { status: number; data?: { error?: { code?: string } } } }
-        ).response;
-        return {
-          status: response?.status ?? 0,
-          code: response?.data?.error?.code ?? "",
-        };
+      const refusal = await refusalOf(() => patchSplit(transactionId, changes));
+      if (refusal) {
+        return refusal;
       }
       throw new Error("Expected the split patch to be refused");
+    },
+    patchSplitThenSave: async (
+      transactionId: string,
+      changes: Record<string, unknown>,
+    ): Promise<SplitShareSaveOutcome> => {
+      const patchRefusal = await refusalOf(() => patchSplit(transactionId, changes));
+      const saveRefusal = await refusalOf(() => activate(transactionId));
+      return { patchRefusal, saveRefusal };
     },
     readDraftSplit: async (transactionId: string): Promise<SplitRow> => {
       const response = await get<{
@@ -669,8 +792,6 @@ export const buildSplitShareEdit = (
         isRecurring: row.isRecurring,
       };
     },
-    activate: async (transactionId: string): Promise<void> => {
-      await post(`${rowUrl(transactionId, false)}/${SERVICE_NAME}.draftActivate`, {});
-    },
+    activate,
   };
 };

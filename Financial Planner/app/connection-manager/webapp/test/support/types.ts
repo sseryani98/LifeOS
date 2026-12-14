@@ -1,5 +1,3 @@
-// Shapes of the Connection Manager unit-test fakes.
-
 import type JSONModel from "sap/ui/model/json/JSONModel";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
@@ -67,6 +65,7 @@ export interface ConnectionManagerActions {
 export interface ConnectionManagerAssertions {
   checkConnectionsTableColumns(headers: readonly string[]): void;
   checkConnectionsTableAction(text: string): void;
+  checkConnectionStatus(displayName: string, status: string): void;
   checkAddConnectionDialogOpen(title: string): void;
 }
 

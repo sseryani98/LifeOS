@@ -43,6 +43,7 @@ const SERVICE_NAME = "AdminService";
 
 interface ConnectionRow {
   ID: string;
+  displayName: string;
   accessUrlEnc: string;
   lastSyncStatus: string;
   lastSyncAt: string | null;
@@ -105,9 +106,7 @@ export interface SimpleFinActions {
 }
 
 /** A one-shot HTTP client returning a fixed sync response (and the plaintext URL on claim). */
-export const httpReturning = (
-  response: SimpleFINResponse,
-): HttpClient => {
+export const httpReturning = (response: SimpleFINResponse): HttpClient => {
   return {
     get: async () => ({ status: 200, data: response as never }),
     post: async () => ({ status: 200, data: ACCESS_URL_PLAINTEXT as never }),
@@ -174,7 +173,10 @@ export const buildSimpleFinActions = (
   const postClaimSetupToken = async (
     payload: Record<string, unknown>,
   ): Promise<StringActionResponse> => {
-    return post<StringActionResponse>(`${SERVICE_PATH}/claimSetupToken`, payload);
+    return post<StringActionResponse>(
+      `${SERVICE_PATH}/claimSetupToken`,
+      payload,
+    );
   };
 
   /** Updates one provider account, as the mapping UI does. */
@@ -205,6 +207,15 @@ export const readAccountByExternalId = async (
     .where({ externalAccountId })) as AccountRow;
 };
 
+/** Reads every provider account attached to one connection. */
+export const readAccountsForConnection = async (
+  connectionId: string,
+): Promise<AccountRow[]> => {
+  return (await SELECT.from(ACCOUNT).where({
+    providerConnection_ID: connectionId,
+  })) as AccountRow[];
+};
+
 /** Reads one transaction by its external (provider-side) id. */
 export const readTransactionByExternalId = async (
   externalId: string,
@@ -218,7 +229,9 @@ export const readTransactionByExternalId = async (
 export const readTransactionsByExternalId = async (
   externalId: string,
 ): Promise<TransactionRow[]> => {
-  return (await SELECT.from(TRANSACTION).where({ externalId })) as TransactionRow[];
+  return (await SELECT.from(TRANSACTION).where({
+    externalId,
+  })) as TransactionRow[];
 };
 
 /** Reads the alerts raised against a connection, with type and severity names resolved. */

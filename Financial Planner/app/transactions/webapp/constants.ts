@@ -37,17 +37,15 @@ export const ODATA_OPERATION = {
   SUGGEST_RECURRING_SPLIT: "/suggestRecurringSplit(...)",
 } as const;
 
-/** Precision of a suggested percentage seeded into the Split dialog (0–100 field). */
-export const SPLIT_SEED = {
-  PCT_DECIMALS: 2,
-} as const;
-
-/** Decimals an entered 0–100 share may carry, and its 0–1 fraction's, so the fraction fits Decimal(5,4). */
+/**
+ * Decimals and range an entered 0–100 share may take, so it fits Decimal(5,2),
+ * and the divisor turning it into the ratio an amount is multiplied by.
+ */
 export const SPLIT_PERCENT = {
   DECIMALS: 2,
-  FRACTION_DECIMALS: 4,
   MIN: 0,
   MAX: 100,
+  DIVISOR: 100,
 } as const;
 
 /**
@@ -66,11 +64,6 @@ export const DIALOG_FIELD = {
 export const SPLIT_AMOUNT = {
   DECIMALS: 2,
   ROW_PATH: "amount",
-} as const;
-
-/** The split property the backend recomputes when the object page edits My Share %. */
-export const SPLIT_SHARE = {
-  AMOUNT_PATH: "myShareAmount",
 } as const;
 
 /** Where a row's own split is read, for a re-split's opening terms: the active entity's split. */

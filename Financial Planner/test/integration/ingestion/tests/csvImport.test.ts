@@ -1,6 +1,6 @@
-// Runs CSV import against the real in-memory DB: seeded configs parse, natural-key
-// dedup keys on exactly its four fields, supp attribution resolves, the action
-// binds. Each dedup spec parses its own card, so none reads another's rows.
+// Runs the CSV parse engine against the real in-memory DB: seeded configs parse,
+// natural-key dedup keys on exactly its four fields, supp attribution resolves.
+// Each dedup spec parses its own card, so none reads another's rows.
 
 import cds from "@sap/cds";
 
@@ -26,23 +26,16 @@ import {
   CIBC_DATE_VARIANT_TRANSACTION,
   CIBC_DUP_CARD_INSTANCE,
   CIBC_DUP_TRANSACTION,
-  PARSE_CSV_ODATA_NO_CONTENT,
-  PARSE_CSV_ODATA_PAYLOAD,
-  RECLASSIFY_CSV_ODATA_PAYLOAD,
   RBC_CARD_INSTANCE,
 } from "../data/csvImport.js";
 import {
-  buildCsvImportActions,
   buildCsvImportService,
-  registerCsvImportHandlers,
   seedCsvImport,
   seedPersistedTransaction,
 } from "../support/csvImport.js";
 
-const { POST, expect } = cds.test("serve", "--with-mocks", "--in-memory");
-const { postParseCsvImport, postReclassifyCsvRow } = buildCsvImportActions(POST);
+const { expect } = cds.test("serve", "--with-mocks", "--in-memory");
 
-beforeAll(registerCsvImportHandlers);
 beforeAll(seedCsvImport);
 
 describe("CSV import against SQLite", () => {
@@ -56,7 +49,6 @@ describe("CSV import against SQLite", () => {
       fileContent: CIBC_CSV,
     });
 
-    expect(result.configResolved).to.equal(true);
     expect(result.configName).to.equal("CIBC CSV Export");
     const amounts = result.newRows.map((row: { amount: number }) => row.amount);
     expect(amounts).to.include(1);
@@ -93,9 +85,9 @@ describe("CSV import against SQLite", () => {
       });
 
       expect(result.potentialDuplicates).to.have.length(0);
-      expect(
-        result.newRows.map(row => row.rawDescription),
-      ).to.include("PURCHASE INTEREST");
+      expect(result.newRows.map(row => row.rawDescription)).to.include(
+        "PURCHASE INTEREST",
+      );
     });
 
     /** A one-cent difference is a different charge; a key without the amount would flag it, and the side-by-side view would hide the gap. */
@@ -110,9 +102,9 @@ describe("CSV import against SQLite", () => {
       });
 
       expect(result.potentialDuplicates).to.have.length(0);
-      expect(
-        result.newRows.map(row => row.rawDescription),
-      ).to.include("PURCHASE INTEREST");
+      expect(result.newRows.map(row => row.rawDescription)).to.include(
+        "PURCHASE INTEREST",
+      );
     });
 
     /** A recurring charge on consecutive days is two charges; a key without the posted date would flag the second. */
@@ -127,9 +119,9 @@ describe("CSV import against SQLite", () => {
       });
 
       expect(result.potentialDuplicates).to.have.length(0);
-      expect(
-        result.newRows.map(row => row.rawDescription),
-      ).to.include("PURCHASE INTEREST");
+      expect(result.newRows.map(row => row.rawDescription)).to.include(
+        "PURCHASE INTEREST",
+      );
     });
   });
 
@@ -139,7 +131,6 @@ describe("CSV import against SQLite", () => {
 
     const result = await service.parseFile({ ...AMEX_PARSE_REQUEST });
 
-    expect(result.configResolved).to.equal(true);
     expect(
       result.newRows.map(row => `${row.rawDescription}|${row.cardInstance_ID}`),
     ).to.have.members([
@@ -165,41 +156,13 @@ describe("CSV import against SQLite", () => {
       fileContent: CIBC_CSV,
     });
 
-    expect(result.configResolved).to.equal(false);
+    expect(result.configName).to.equal(null);
+    expect(result.newRows).to.have.length(0);
   });
 
   /** Attribution for an unknown card must return an empty list, not throw, so a stale selection degrades gracefully. */
   it("returns no attribution cards for an unknown card", async () => {
     const data = new CsvImportDataService();
     expect(await data.getAttributionCards(MISSING_ID)).to.have.length(0);
-  });
-
-  describe("parseCsvImport over OData", () => {
-    /** The wizard reaches the parser only through this action; a renamed CDS parameter or a broken req.data mapping fails every real upload while the engine tests stay green. */
-    it("parses an upload through the action signature", async () => {
-      const response = await postParseCsvImport({ ...PARSE_CSV_ODATA_PAYLOAD });
-
-      expect(response.status).to.equal(200);
-      expect(response.data.configResolved).to.equal(true);
-    });
-
-    /** A request missing its file content must be a 400 the wizard can show, not a 500 from parsing undefined. */
-    it("rejects an upload without fileContent with a 400", async () => {
-      const response = await postParseCsvImport({
-        ...PARSE_CSV_ODATA_NO_CONTENT,
-      }).catch((error: { status: number }) => error);
-
-      expect(response.status).to.equal(400);
-    });
-  });
-
-  describe("reclassifyCsvRow over OData", () => {
-    /** A fixed Excluded row must come back with the file's amount and split-column sign; the old client rebuild sent it as a $0 charge. */
-    it("re-decodes a corrected row through the action signature", async () => {
-      const response = await postReclassifyCsvRow({ ...RECLASSIFY_CSV_ODATA_PAYLOAD });
-
-      expect(response.status).to.equal(200);
-      expect(response.data).to.include({ postedAt: "2025-07-24", amount: -1.12, dedupOutcome: "new" });
-    });
   });
 });

@@ -10,7 +10,8 @@ import type {
 } from "./types.js";
 
 /**
- * Translation of the transaction action payloads into typed domain commands.
+ * Translates transaction action payloads and stored rows into domain commands,
+ * templates and DTOs.
  */
 export class TransactionMapper {
   /**
@@ -78,9 +79,10 @@ export class TransactionMapper {
   static toCorrectionCommand(
     data: Record<string, unknown> | undefined,
   ): CorrectionCommand {
+    // @mandatory on the action's transaction and vendor params guarantees both.
     return {
-      transactionId: (data?.transactionId ?? "") as string,
-      vendor_ID: (data?.vendor_ID ?? null) as string | null,
+      transactionId: data?.transactionId as string,
+      vendor_ID: data?.vendor_ID as string,
       purchaseType_ID: (data?.purchaseType_ID ?? null) as string | null,
       earningCategory_ID: (data?.earningCategory_ID ?? null) as string | null,
     };

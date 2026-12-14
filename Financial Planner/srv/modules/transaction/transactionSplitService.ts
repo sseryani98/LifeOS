@@ -4,7 +4,7 @@ import { BaseService } from "../shared/baseService.js";
 import { CurrencyUtility } from "../shared/currencyUtility.js";
 import { MessagingUtility } from "../shared/messagingUtility.js";
 
-import { SPLIT_MESSAGE } from "./constants.js";
+import { SPLIT_MESSAGE, SPLIT_PERCENT } from "./constants.js";
 import { TransactionMapper } from "./transactionMapper.js";
 import { TransactionValidator } from "./transactionValidator.js";
 import type { TransactionDataService } from "./transactionDataService.js";
@@ -37,7 +37,7 @@ export class TransactionSplitService extends BaseService {
   /**
    * Splits a transaction into the user's share, creating or replacing its single
    * split. Accepts a percentage or a dollar amount; myShareAmount is always
-   * stored (percentage × amount when a percentage is given).
+   * stored (that percent of the amount when a percentage is given).
    * @param req Request carrying the transaction id and the share input.
    * @returns The stored split values, or undefined on validation error.
    */
@@ -167,7 +167,7 @@ export class TransactionSplitService extends BaseService {
    * Computes the dollar share a split persists or a suggestion offers: a
    * percentage of the amount (rounded to cents) or the fixed dollar value —
    * never null, so myShareAmount always has a value for the budget engine.
-   * @param mySharePct The share as a 0–1 fraction, or null when dollar-based.
+   * @param mySharePct The share as a 0–100 percentage, or null when dollar-based.
    * @param fixedAmount The fixed dollar share, used when there is no percentage.
    * @param absAmount The transaction amount's absolute value.
    * @returns The share in dollars.
@@ -178,7 +178,9 @@ export class TransactionSplitService extends BaseService {
     absAmount: number,
   ): number {
     if (mySharePct !== null) {
-      return CurrencyUtility.roundToCents(absAmount * mySharePct);
+      return CurrencyUtility.roundToCents(
+        absAmount * (mySharePct / SPLIT_PERCENT.DIVISOR),
+      );
     }
     return fixedAmount ?? 0;
   }
@@ -222,24 +224,5 @@ export class TransactionSplitService extends BaseService {
       return;
     }
     await this.dataService.insertSplit(transactionId, values);
-  }
-
-  /**
-   * Reports each validation error against its field target.
-   * @param req Request to accumulate errors on.
-   * @param errors Validation errors to report.
-   */
-  private _raiseErrors(
-    req: cds.Request,
-    errors: TransactionValidationError[],
-  ): void {
-    for (const error of errors) {
-      req.error({
-        code: error.messageKey,
-        message: MessagingUtility.getText(error.messageKey),
-        target: error.field,
-        status: 400,
-      });
-    }
   }
 }

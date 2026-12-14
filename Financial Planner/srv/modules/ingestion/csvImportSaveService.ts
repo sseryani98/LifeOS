@@ -1,10 +1,8 @@
 import cds from "@sap/cds";
 
 import { BaseService } from "../shared/baseService.js";
-import { MessagingUtility } from "../shared/messagingUtility.js";
 
 import { CsvImportSaveMapper } from "./csvImportSaveMapper.js";
-import { CsvImportSaveValidator } from "./csvImportSaveValidator.js";
 import type { CsvImportDataService } from "./csvImportDataService.js";
 import type {
   CsvImportSummary,
@@ -28,21 +26,6 @@ export class CsvImportSaveService extends BaseService {
   constructor(dataService: CsvImportDataService) {
     super("integration.csv");
     this.dataService = dataService;
-  }
-
-  /**
-   * Action entry point — validates the request then persists the batch.
-   * @param req Request carrying the card, file name, skipped count, and rows.
-   * @returns The post-import summary, or undefined when validation fails.
-   */
-  async save(req: cds.Request): Promise<CsvImportSummary | undefined> {
-    const request = CsvImportSaveMapper.toSaveRequest(req.data);
-    const errors = CsvImportSaveValidator.validateSaveRequest(request);
-    if (errors.length > 0) {
-      this._raiseErrors(req, errors);
-      return undefined;
-    }
-    return this.writeImport(request);
   }
 
   /**
@@ -75,25 +58,6 @@ export class CsvImportSaveService extends BaseService {
       totalAmount,
       topVendorName: await this._resolveTopVendor(rows),
     };
-  }
-
-  /**
-   * Reports each validation error against its field target.
-   * @param req Request to accumulate errors on.
-   * @param errors Validation errors to report.
-   */
-  private _raiseErrors(
-    req: cds.Request,
-    errors: { field: string; messageKey: string }[],
-  ): void {
-    for (const error of errors) {
-      req.error({
-        code: error.messageKey,
-        message: MessagingUtility.getText(error.messageKey),
-        target: error.field,
-        status: 400,
-      });
-    }
   }
 
   /**

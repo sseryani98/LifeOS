@@ -1,19 +1,19 @@
+import Filter from "sap/ui/model/Filter";
+import FilterOperator from "sap/ui/model/FilterOperator";
+import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import type {
-  ClassifiedRow,
   CreatedEntity,
   ImportSummary,
-  MatchedTransaction,
-  ParseResult,
-  ParsedFile,
-  SaveRow,
+  SessionRef,
+  UploadFile,
 } from "com/financialplanner/csvimportwizard/model/types";
-import { ODATA_PATH } from "com/financialplanner/csvimportwizard/model/constants";
+import { ODATA_PATH, SESSION_STATE } from "com/financialplanner/csvimportwizard/model/constants";
 
 /**
- * Owns every OData V4 call for the CSV Import Wizard:
- * parsing uploaded files, loading matched transactions for the duplicate view,
- * on-the-fly reference creation, and persisting the reviewed batch.
+ * Owns every OData V4 call of the CSV Import Wizard:
+ * opening, resuming, stepping, discarding and saving an import session, the
+ * bulk categorization, and on-the-fly reference creation.
  */
 export default class CsvImportWizardService {
   private readonly _model: ODataModel;
@@ -26,198 +26,133 @@ export default class CsvImportWizardService {
   }
 
   /**
-   * Parses every uploaded file against the selected card and merges the results
-   * into one review set, renumbering rows so each stays unique across files.
-   * @param cardInstanceId the selected card instance id
-   * @param files the CSV files to parse
-   * @returns the merged parse result
+   * Copies the first selected row's categorization onto the other selected
+   * rows, then re-reads the session so its tables show the copied values.
+   * @param session the bound session context
+   * @param rows the selected New rows, the source first
+   * @returns resolves once the session is re-read
    */
-  public async parseFiles(
-    cardInstanceId: string,
-    files: ParsedFile[],
-  ): Promise<ParseResult> {
-    const merged: ParseResult = {
-      configResolved: true,
-      configName: null,
-      newRows: [],
-      potentialDuplicates: [],
-      excludedRows: [],
-      skippedCount: 0,
-    };
-    let offset = 0;
-    for (const file of files) {
-      const result = await this._parseFile(cardInstanceId, file);
-      if (!result.configResolved) {
-        return { ...result, configResolved: false };
-      }
-      merged.configName = result.configName;
-      this._mergeResult(merged, result, offset, file.name);
-      offset += this._countRows(result);
-    }
-    return merged;
+  public async applyCategorization(session: Context, rows: Context[]): Promise<void> {
+    const [source, ...targets] = rows.map(row => row.getProperty("ID") as string);
+    const operation = this._model.bindContext(ODATA_PATH.APPLY_CATEGORIZATION);
+    operation.setParameter("sourceRow_ID", source);
+    operation.setParameter("targetRow_IDs", targets);
+    await operation.invoke();
+    await session.requestRefresh();
   }
 
   /**
-   * Loads the existing transactions a set of potential duplicates matched, for
-   * the side-by-side comparison.
-   * @param ids the matched transaction ids
-   * @returns the matched transactions keyed by id
+   * Binds the page to a session.
+   * @param sessionId the session's id
+   * @returns the session's context
    */
-  public async loadMatchedTransactions(
-    ids: string[],
-  ): Promise<Record<string, MatchedTransaction>> {
-    const unique = [...new Set(ids.filter(Boolean))];
-    const rows = await Promise.all(
-      unique.map(id => this._loadTransaction(id)),
-    );
-    const map: Record<string, MatchedTransaction> = {};
-    rows.filter(Boolean).forEach(row => {
-      map[(row as MatchedTransaction).ID] = row as MatchedTransaction;
-    });
-    return map;
+  public bindSession(sessionId: string): Context {
+    return this._model.bindContext(`${ODATA_PATH.IMPORT_SESSIONS}(${sessionId})`).getBoundContext() as Context;
   }
 
   /**
-   * Creates a reference entity on the fly (vendor, earning category).
-   * @param entitySet the OData entity-set path (e.g. "/Vendors")
-   * @param name the display name for the new entity
-   * @returns the created entity's id and name
+   * Creates a reference entry on the fly; a purchase type also takes its category.
+   * Re-reads the model after, so every row's value help lists the new entry.
+   * @param entitySet the entity set (e.g. "/Vendors")
+   * @param name the new entry's name
+   * @param categoryId the purchase category, for a purchase type only
+   * @returns the created entry
    */
   public async createReference(
     entitySet: string,
     name: string,
+    categoryId?: string,
   ): Promise<CreatedEntity> {
-    const listBinding = this._model.bindList(entitySet);
-    const context = listBinding.create({ name });
+    const data = categoryId ? { name, category_ID: categoryId } : { name };
+    const context = this._model.bindList(entitySet).create(data);
     await context.created();
+    this._model.refresh();
     return context.getObject() as CreatedEntity;
   }
 
   /**
-   * Re-decodes one corrected Excluded row on the server, which alone knows the
-   * file's columns and sign convention, and classifies it like a parsed row.
-   * @param cardInstanceId the selected card instance id
-   * @param file the file the row came from
-   * @param rowNumber the row number within that file
-   * @param correctedValue the user's correction for the failed field
-   * @returns the classified row
+   * Discards the session: the server deletes it with its files and rows. Re-reads
+   * the model after, so the card table drops the card's In Progress status.
+   * @param session the bound session context
+   * @returns resolves once discarded
    */
-  public async reclassifyRow(
-    cardInstanceId: string,
-    file: ParsedFile,
-    rowNumber: number,
-    correctedValue: string,
-  ): Promise<ClassifiedRow> {
-    const operation = this._model.bindContext(ODATA_PATH.RECLASSIFY_OPERATION);
-    operation.setParameter("cardInstance_ID", cardInstanceId);
-    operation.setParameter("fileName", file.name);
-    operation.setParameter("fileContent", file.content);
-    operation.setParameter("rowNumber", rowNumber);
-    operation.setParameter("correctedValue", correctedValue);
-    await operation.invoke();
-    return operation.getBoundContext().getObject() as ClassifiedRow;
+  public async deleteImport(session: Context): Promise<void> {
+    await this._model.bindContext(ODATA_PATH.DISCARD, session).invoke();
+    this._model.refresh();
   }
 
   /**
-   * Persists the reviewed rows and records the import, returning the summary.
-   * @param cardInstanceId the selected card instance id
-   * @param fileName the combined file-name label for the import history
-   * @param skippedCount rows discarded by status filtering
-   * @param rows the cleared rows to persist
+   * Finds the card's open session, the one Resume binds to.
+   * @param cardInstanceId the card
+   * @returns the session, or null when the card has none open
+   */
+  public async findOpenSession(cardInstanceId: string): Promise<SessionRef | null> {
+    const contexts = await this._model
+      .bindList(ODATA_PATH.IMPORT_SESSIONS, undefined, undefined, [
+        new Filter("cardInstance_ID", FilterOperator.EQ, cardInstanceId),
+        new Filter("state", FilterOperator.EQ, SESSION_STATE.OPEN),
+      ])
+      .requestContexts(0, 1);
+    return contexts.length ? this._toSessionRef(contexts[0].getObject()) : null;
+  }
+
+  /**
+   * Re-reads the session's counts and row tables after a row edit the server
+   * re-evaluates, which can move the row to the duplicates.
+   * @param session the bound session context
+   * @returns resolves once re-read
+   */
+  public async refreshReview(session: Context): Promise<void> {
+    await session.requestSideEffects(["*", "newRows", "duplicateRows"]);
+  }
+
+  /**
+   * Saves the session, then re-reads the model so the card table and the
+   * transaction lists show the import.
+   * @param session the bound session context
    * @returns the post-import summary
    */
-  public async saveImport(
-    cardInstanceId: string,
-    fileName: string,
-    skippedCount: number,
-    rows: SaveRow[],
-  ): Promise<ImportSummary> {
-    const operation = this._model.bindContext(ODATA_PATH.SAVE_OPERATION);
-    operation.setParameter("cardInstance_ID", cardInstanceId);
-    operation.setParameter("fileName", fileName);
-    operation.setParameter("skippedCount", skippedCount);
-    operation.setParameter("rows", rows);
+  public async saveImport(session: Context): Promise<ImportSummary> {
+    const operation = this._model.bindContext(ODATA_PATH.SAVE, session);
     await operation.invoke();
     this._model.refresh();
     return operation.getBoundContext().getObject() as ImportSummary;
   }
 
   /**
-   * Appends one file's rows to the merged result, offsetting row numbers so
-   * they remain unique across files.
-   * @param merged the accumulating merged result
-   * @param result one file's parse result
-   * @param offset the row-number offset for this file
-   * @param fileName the file the result came from, stamped on excluded rows
+   * Opens a session from the card and every uploaded file, in upload order.
+   * @param cardInstanceId the selected card
+   * @param files the files as read in the browser
+   * @returns the new session's id and step
    */
-  private _mergeResult(
-    merged: ParseResult,
-    result: ParseResult,
-    offset: number,
-    fileName: string,
-  ): void {
-    merged.newRows.push(
-      ...result.newRows.map(row => ({ ...row, rowNumber: row.rowNumber + offset })),
-    );
-    merged.potentialDuplicates.push(
-      ...result.potentialDuplicates.map(row => ({
-        ...row,
-        rowNumber: row.rowNumber + offset,
-      })),
-    );
-    merged.excludedRows.push(
-      ...result.excludedRows.map(row => ({
-        ...row,
-        rowNumber: row.rowNumber + offset,
-        fileName,
-        sourceRowNumber: row.rowNumber,
-      })),
-    );
-    merged.skippedCount += result.skippedCount;
-  }
-
-  /**
-   * Invokes the parse action for one file and returns its result.
-   * @param cardInstanceId the selected card instance id
-   * @param file the CSV file to parse
-   * @returns the file's parse result
-   */
-  private async _parseFile(
-    cardInstanceId: string,
-    file: ParsedFile,
-  ): Promise<ParseResult> {
-    const operation = this._model.bindContext(ODATA_PATH.PARSE_OPERATION);
+  public async startImport(cardInstanceId: string, files: UploadFile[]): Promise<SessionRef> {
+    const operation = this._model.bindContext(ODATA_PATH.START);
     operation.setParameter("cardInstance_ID", cardInstanceId);
-    operation.setParameter("fileName", file.name);
-    operation.setParameter("fileContent", file.content);
-    await operation.invoke();
-    return operation.getBoundContext().getObject() as ParseResult;
-  }
-
-  /**
-   * Requests one transaction by id for the duplicate comparison.
-   * @param id the transaction id
-   * @returns the transaction, or null when it cannot be read
-   */
-  private async _loadTransaction(
-    id: string,
-  ): Promise<MatchedTransaction | null> {
-    const context = this._model.bindContext(`${ODATA_PATH.TRANSACTIONS}(${id})`);
-    // One unreadable match (deleted since the parse) must not sink the whole duplicate lookup.
-    const object = (await context.requestObject().catch(() => null)) as MatchedTransaction | null;
-    return object ?? null;
-  }
-
-  /**
-   * Counts the rows a file contributed, so the next file's numbers do not clash.
-   * @param result one file's parse result
-   * @returns the number of rows across all buckets
-   */
-  private _countRows(result: ParseResult): number {
-    return (
-      result.newRows.length +
-      result.potentialDuplicates.length +
-      result.excludedRows.length
+    operation.setParameter(
+      "files",
+      files.map(file => ({ fileName: file.name, fileContent: file.content })),
     );
+    await operation.invoke();
+    return this._toSessionRef(operation.getBoundContext().getObject());
+  }
+
+  /**
+   * Records the step the page moved to, so Resume reopens there.
+   * @param session the bound session context
+   * @param step the wizard step, 1 to 3
+   * @returns resolves once written
+   */
+  public async updateWizardStep(session: Context, step: number): Promise<void> {
+    await session.setProperty("wizardStep", step);
+  }
+
+  /**
+   * Reads a session's id and step.
+   * @param session the session object
+   * @returns the id and step
+   */
+  private _toSessionRef(session: unknown): SessionRef {
+    const { ID, wizardStep } = session as SessionRef;
+    return { ID, wizardStep };
   }
 }

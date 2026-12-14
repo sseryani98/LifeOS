@@ -18,6 +18,7 @@ import {
   NO_ROWS,
   SCOTIA_BAD_AMOUNT_CELLS,
   SCOTIA_BAD_DATE_CELLS,
+  SCOTIA_CORRECTED_AMOUNT,
   SCOTIA_CREDIT_CELLS,
   SCOTIA_DEBIT_CELLS,
   SCOTIA_EMPTY_CELLS,
@@ -90,7 +91,7 @@ describe("CsvRowReaderService", () => {
       expect(result.fields.amount).toBe(28.8);
     });
 
-    /** No cardmember column means every row attributes to the selected card with no cardholder name. */
+    /** No cardmember column means every row attributes to the selected card. */
     it("attributes to the selected card when no cardmember column is configured", () => {
       const reader = readerForScotia();
 
@@ -99,7 +100,6 @@ describe("CsvRowReaderService", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.fields.cardInstance_ID).toBe(CSV_CARD_ID);
-      expect(result.fields.cardholderName).toBeNull();
     });
 
     /** Bank descriptions carry padding; trimming keeps natural-key dedup from treating "x" and "x  " as different merchants. */
@@ -163,6 +163,19 @@ describe("CsvRowReaderService", () => {
       if (result.ok) return;
       expect(result.field).toBe("amount");
       expect(result.rawValue).toBe("N/A");
+    });
+
+    /** Move to New re-reads an Excluded single-amount-column row from its corrected cell; landing the value elsewhere refuses the fix or overwrites the date. */
+    it("corrects a failed amount in the single amount column and keeps the Debit sign", () => {
+      const reader = readerForScotia();
+
+      const corrected = reader.correctFailedCell(SCOTIA_BAD_AMOUNT_CELLS, "amount", SCOTIA_CORRECTED_AMOUNT);
+      const result = reader.decodeRow(corrected);
+
+      expect(corrected[1]).toBe(SCOTIA_BAD_AMOUNT_CELLS[1]);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.fields.amount).toBe(-28.8);
     });
 
     /** A split row with neither debit nor credit has no amount at all — it must fail, not import as zero. */
@@ -270,7 +283,6 @@ describe("CsvRowReaderService", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.fields.cardInstance_ID).toBe(CSV_CARD_ID);
-      expect(result.fields.cardholderName).toBe("SANDRO SERYANI");
     });
 
     /** A supp-card charge must attribute to the matching cardholder's instance, or per-card spend and earning are wrong. */
@@ -280,27 +292,24 @@ describe("CsvRowReaderService", () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.fields.cardInstance_ID).toBe(P1_SUPP_ID);
-      expect(result.fields.cardholderName).toBe("PERSON 1");
     });
 
-    /** An unknown cardmember must fall back to the selected card while preserving the raw name for review. */
+    /** An unknown cardmember must fall back to the selected card rather than drop the charge. */
     it("falls back to the selected card for an unknown cardmember", () => {
       const result = readerForAmex().decodeRow(AMEX_UNKNOWN_MEMBER_CELLS);
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.fields.cardInstance_ID).toBe(CSV_CARD_ID);
-      expect(result.fields.cardholderName).toBe("UNKNOWN PERSON");
     });
 
-    /** A blank cardmember must fall back to the selected card with no cardholder name. */
+    /** A blank cardmember must fall back to the selected card. */
     it("falls back to the selected card for a blank cardmember", () => {
       const result = readerForAmex().decodeRow(AMEX_BLANK_MEMBER_CELLS);
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
       expect(result.fields.cardInstance_ID).toBe(CSV_CARD_ID);
-      expect(result.fields.cardholderName).toBeNull();
     });
   });
 
