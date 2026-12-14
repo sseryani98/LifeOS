@@ -2214,3 +2214,43 @@ Amendments are made in place — the superseded text is struck through and marke
 - **Decision:** **B.** `installHooks.mjs` registers the guard under `Write|Edit|Bash|PowerShell`, and the guard inspects the command of either shell tool. `SPEC-14` §3.4 (the event table), §3.5 (the matcher) and FUT-011/FUT-012 read accordingly. Sandro, 2026-12-10.
 - **Rationale:** D-296's guarantee is that every agent write to the register asks Sandro first; a shell the guard cannot see breaks it.
 - **Consequences:** `MultiEdit` and `NotebookEdit` remain outside the matcher (`/functional-test` finding, Low); they are not enabled here. The guard was also made case-insensitive on the register name in the same review round, since NTFS opens the register under any casing.
+
+## D-302: Plan Sprint and Add Story Re-Read the Open-Work Lists (Amends `SPEC-15` §3.4)
+
+- **Context:** `PLAN.md` §7 item 63. `SPEC-15` §3.4 gave only `complete` the paths `currentInitiativeIncompleteStories` and `priorSprintOpenWork`. After Plan Sprint, the Complete Sprint dialog kept warning about the old sprint's stories until a reload, against BR-08.
+- **Options:** A) Keep §3.4. B) Add both paths to the `planSprint` and `addStory` lists.
+- **Decision:** **B** (Sandro, 2026-12-13). `INITIATIVE_SIDE_EFFECTS.PLAN_SPRINT` and `.ADD_STORY` carry both paths. The journey opens the Complete Sprint dialog before and after each write and asserts the new sprint's stories.
+- **Rationale:** Every write in §3.4 can change the current Initiative's incomplete stories, and BR-08 names them.
+- **Consequences:** The `planSprint` and `complete` lists are now the same 21 paths. Checked live at the `PT-W2` checkpoint.
+
+## D-303: The Prior-Sprint Notice Shows in Plan Mode Only (Amends `SPEC-15` BR-07)
+
+- **Context:** `PLAN.md` §7 item 64. The Sprint Planning dialog showed the open-work notice in Add Story mode too, and BR-07 named no mode.
+- **Options:** A) Plan mode only. B) Both modes, stated.
+- **Decision:** **A** (Sandro, 2026-12-13). The strip and the list bind on `mode === 'plan'` as well as a non-empty list.
+- **Rationale:** Adding a story closes no sprint, so the notice in story mode is noise.
+- **Consequences:** `SPEC-15` §3.2 and BR-07 read accordingly; a journey step asserts the notice is hidden in story mode.
+
+## D-304: Add Story Guesses No Target When the Current Sprint Is Not Offered (Amends `SPEC-15` BR-16)
+
+- **Context:** `PLAN.md` §7 item 66. BR-16 defaulted the target to the current Initiative, and said nothing for a Workspace with no current sprint or a Complete one.
+- **Options:** A) Default to the first Active target. B) Leave the target empty and refuse Save locally.
+- **Decision:** **B** (Sandro, 2026-12-13), as built in `6d58520`.
+- **Rationale:** With several Active targets, a guessed default can add a story to the wrong sprint.
+- **Consequences:** No code change; the existing unit tests pin it.
+
+## D-305: Add Story Shows No Row Removal (Amends `SPEC-15` BR-16)
+
+- **Context:** `PLAN.md` §7 item 67. The item described removing Add Story's only row and leaving no way back.
+- **Options:** A) Hide row removal in story mode. B) Show Add Row in story mode.
+- **Decision:** **A** (Sandro, 2026-12-13). `6d58520` already binds the remove button on `mode === 'plan'`. A journey step now pins it.
+- **Rationale:** Add Story writes one story, so zero rows cannot be a valid state there.
+- **Consequences:** The local "at least one row" refusal cannot be reached in story mode.
+
+## D-306: A Checkpoint's Writes Run on a Copy of the Real Store
+
+- **Context:** `BA-001` §10's Wave 2 increment includes two writes: edit Current Focus and plan a sprint. On `project_tracker` they would land in Financial Planner's live workspace, and no verb deletes a sprint.
+- **Options:** A) Run everything on the real store. B) Run the reads on the real store, and the writes on a byte-for-byte copy (`pg_dump` → `pg_restore`) that is dropped afterwards.
+- **Decision:** **B** (Sandro, 2026-12-13).
+- **Rationale:** A checkpoint must exercise the real data. Writing probe data into the live register would make it wrong.
+- **Consequences:** `PT-W3` and later boundaries follow the same split. A copy is named `ck_pt_{wave}_{yyyymmddhhmm}` and dropped in the same session.

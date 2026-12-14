@@ -191,8 +191,8 @@ export const PAGE_ACTION = {
 /**
  * What the page re-reads after each custom-dialog write lands, written out here
  * rather than imported: an oracle read from the source would move with it.
- * Plan Sprint moves the sprint, the next action and the health; completion
- * also moves the closed sprint's open-work lists; Add Story only the next action.
+ * Every write moves the open-work lists the Complete Sprint warning reads; Plan
+ * Sprint and completion also move the sprint and the health.
  */
 export const INITIATIVE_REREAD = {
   PLAN_SPRINT: [
@@ -200,6 +200,8 @@ export const INITIATIVE_REREAD = {
     { $PropertyPath: "currentInitiativeName" },
     { $PropertyPath: "currentInitiativeStatus" },
     { $PropertyPath: "currentInitiativeStatusCriticality" },
+    { $PropertyPath: "currentInitiativeIncompleteStories" },
+    { $PropertyPath: "priorSprintOpenWork" },
     { $PropertyPath: "nextActionStory" },
     { $PropertyPath: "nextActionStepCode" },
     { $PropertyPath: "nextActionLabel" },
@@ -246,6 +248,8 @@ export const INITIATIVE_REREAD = {
     { $NavigationPropertyPath: "activities" },
   ],
   ADD_STORY: [
+    { $PropertyPath: "currentInitiativeIncompleteStories" },
+    { $PropertyPath: "priorSprintOpenWork" },
     { $PropertyPath: "nextActionStory" },
     { $PropertyPath: "nextActionStepCode" },
     { $PropertyPath: "nextActionLabel" },

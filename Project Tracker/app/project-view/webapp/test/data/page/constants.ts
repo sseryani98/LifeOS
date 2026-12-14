@@ -244,6 +244,7 @@ export const DIALOGS = {
   TARGET_ID: "idTargetsSelect",
   ROWS_ID: "idRowsTable",
   ADD_ROW_ID: "idAddRowButton",
+  REMOVE_ROW_ID: "idRemoveStoryRowButton",
   NOTICE_ID: "idOpenWorkRemainsOnAnActiveSprintMessageStrip",
   NOTICE_LIST_ID: "idOpenWorkList",
   REFUSAL_ID: "idRefusalPlanningMessageStrip",

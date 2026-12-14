@@ -78,7 +78,7 @@ QUnit.module("ProjectViewService", () => {
       },
     );
 
-    /** Completion alone also re-reads the closed sprint's open work; losing it leaves the warning lists stale. */
+    /** Completion re-reads the closed sprint's open work; losing it leaves the warning lists stale. */
     QUnit.test(
       "names completion's refresh paths in the spec's order",
       assert => {
@@ -89,7 +89,7 @@ QUnit.module("ProjectViewService", () => {
       },
     );
 
-    /** Add Story moves only the next action and the tables; a wider list re-reads what did not change. */
+    /** A story added to the current sprint is incomplete work the Complete Sprint warning must name without a reload. */
     QUnit.test(
       "names Add Story's refresh paths in the spec's order",
       assert => {
@@ -443,7 +443,7 @@ QUnit.module("ProjectViewService", () => {
 
     /** The header must name the new sprint without a reload; a dropped path leaves it stale, a whole-row re-read reloads every table. */
     QUnit.test(
-      "re-reads the sprint, next action, health and tables once, after the sprint lands",
+      "re-reads the sprint, open work, next action, health and tables once, after the sprint lands",
       async assert => {
         state.harness = buildOperationHarness();
 
@@ -622,7 +622,7 @@ QUnit.module("ProjectViewService", () => {
 
     /** A new story can become the next action; a dropped path leaves the card naming the old one without a reload. */
     QUnit.test(
-      "re-reads the next action and the tables once, after the story lands",
+      "re-reads the open work, next action and tables once, after the story lands",
       async assert => {
         state.harness = buildOperationHarness();
 

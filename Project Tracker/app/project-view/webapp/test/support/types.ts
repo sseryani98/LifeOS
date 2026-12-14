@@ -89,6 +89,8 @@ export interface ProjectViewAssertions {
   checkPlanningRows(count: number): void;
   checkPlanningTarget(mode: string, sprint: string): void;
   checkPlanningNotice(story: string, sprint: string): void;
+  checkPlanningNoticeHidden(): void;
+  checkRowRemovalHidden(index: number): void;
   checkShipsUiTicked(index: number): void;
   checkShipsUiUnset(index: number): void;
   checkStoryIdTaken(index: number): void;
@@ -97,6 +99,7 @@ export interface ProjectViewAssertions {
   checkCompletionOpen(open: boolean): void;
   checkMergeCommitRefused(text: string): void;
   checkCompletionWarning(stories: readonly string[]): void;
+  checkCompletionWarningOmits(story: string): void;
   checkNoRequestSent(): void;
   checkNoMessageBox(): void;
   checkWarningBox(texts: readonly string[]): void;

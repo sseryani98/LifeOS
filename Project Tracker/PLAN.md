@@ -7,7 +7,7 @@ twelve Approved**; `IA-001`, `DS-001`, `TH-001`, `DM-001`, `TS-001` and `TST-001
 `BP-001` **Approved**). **All five open items are closed; R1 is executed and R9's proxy
 residual is executed.** **Build is under way: `S-00 Module Bootstrap` and `SPEC-01 MCP Intent-Verb
 Layer` are both DONE (2026-08-16) — the module has a model, a service and eleven verbs — `SPEC-02`
-is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. `SPEC-07` is committed (`ee1de25`). `UI5-MACROS` (`SPEC-13`, Approved, D-283 … D-290; review rulings D-291 … D-294) is committed (`2322d10`). `UI5-CARVEOUTS` (`SPEC-14`, Approved, D-295, D-296, D-301) is committed (`27b728e`). `UI5-DIALOGS` (`SPEC-15`, Approved, D-297 … D-300) is committed (`6d58520`, 2026-12-11) after Sandro's review; next is the `PT-W2` boundary checkpoint (§8).** Decisions run **D-01 … D-301**.
+is committed (`c7d29bb`), and `SPEC-03` is committed (`354dfd8`), closing `PT-W1`. The `PT-W1` boundary checkpoint passed 2026-11-05 against the real store (§8). `PT-W2` is under way: `SPEC-04` is committed (`3599f6d`, 2026-11-06) and `SPEC-05` is committed (`5470dcb`, 2026-11-22), with the page mounted in the shared shell (`e5b215b`). `SPEC-06` is committed (`d903532`, 2026-12-08), with three test findings fixed in `b76f483`. `SPEC-07` is committed (`ee1de25`). `UI5-MACROS` (`SPEC-13`, Approved, D-283 … D-290; review rulings D-291 … D-294) is committed (`2322d10`). `UI5-CARVEOUTS` (`SPEC-14`, Approved, D-295, D-296, D-301) is committed (`27b728e`). `UI5-DIALOGS` (`SPEC-15`, Approved, D-297 … D-300) is committed (`6d58520`, 2026-12-11) after Sandro's review. The `PT-W2` boundary checkpoint passed 2026-12-13 (§8), after his rulings on §7 items 63, 64, 66 and 67 (D-302 … D-305). Next is `PT-W3`.** Decisions run **D-01 … D-306**.
 **Last updated:** 2026-12-11
 **Purpose:** The continuity document. Anyone (or any fresh chat) picking up Project Tracker
 starts here. Read this, then `design/PROBLEM_STATEMENT_AND_VISION.md` (PSV-001),
@@ -25,7 +25,7 @@ D-345) — passed human review and are committed (`6cc61c4`, 2026-12-13; FP `SPR
 
 **Build position (2026-12-11):** `PT-W1` is closed and its checkpoint passed. In `PT-W2`, `SPEC-04`
 … `SPEC-07` are committed, `UI5-MACROS` (`SPEC-13`, D-282) is committed (`2322d10`) and `UI5-CARVEOUTS`
-(`SPEC-14`, D-295, D-296, D-301) is committed (`27b728e`). `UI5-DIALOGS` (`SPEC-15`, D-297 … D-300) passed Sandro's review and is committed (`6d58520`); §7 items 63, 64, 66 and 67 await Sandro's rulings. Next: the `PT-W2` boundary checkpoint.
+(`SPEC-14`, D-295, D-296, D-301) is committed (`27b728e`). `UI5-DIALOGS` (`SPEC-15`, D-297 … D-300) passed Sandro's review and is committed (`6d58520`). The `PT-W2` boundary checkpoint passed 2026-12-13 (§8). Next: `PT-W3`.
 
 **Project Planning is complete, and with it the whole Plan + Design phase.**
 `design/BUILD_PLAN.md` (BP-001, **Approved**) settles the **4** distinct questions the design documents
@@ -154,7 +154,7 @@ mechanism needs a construction step.
 | 10  | Tech Stack         | `/generate-tech-stack` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `TS-001` **Approved**; **the proxy executed**, the loader ruled, the credential homed, **R11 minted** (D-176 … D-185)                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | Test Strategy      | `/generate-test-strategy` → `doc-writer`            | Authored     | **Done** — 2026-08-15. `TST-001` **Approved**; **the harness question executed and the exemplar's belief reversed**; 181 FUTs classified (D-186 … D-197)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 12  | Project Planning   | `/generate-build-plan` → `doc-writer`               | Authored     | **Done** — 2026-08-15. `BP-001` **Approved**; **13 stories, 3 sprints** (**14** with `UI5-MACROS`, D-282; **16** with `UI5-CARVEOUTS` and `UI5-DIALOGS`); story zero resolves the eight "first build story" items (D-198 … D-209)                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16, commit `2c9d476` (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; `SPEC-07` built 2026-12-08 (D-279 … D-281), chain stages 2–5 run, **Human Review (stage 6) closed 2026-12-09 (D-282)**, committed `ee1de25`, in sprint `PT-W2` (BP-001 §3, §6); **`UI5-MACROS`** (D-282, `SPEC-13`) rebuilt `project-view` macros-only — **committed `2322d10`**; **`UI5-CARVEOUTS`** (`SPEC-14`, D-295, D-296, D-301) **committed `27b728e`**; **`UI5-DIALOGS`** (`SPEC-15`, D-297 … D-300) **committed `6d58520`** 2026-12-11 — next, the `PT-W2` boundary checkpoint |
+| 13  | Build              | `/build` + chain                                    | Exists       | **In progress** — `S-00` **Done** 2026-08-16, commit `2c9d476` (D-210 … D-217); `SPEC-01` **Done** 2026-08-16 (D-218 … D-230), with **§5's chain run retroactively 2026-08-25 → 26** — stages 2, 3 and 4 closed, 5 skipped, **6 Human Review now closed** (D-232 … D-238); `SPEC-02` committed `c7d29bb`; `SPEC-03` committed `354dfd8` (D-249 … D-256), closing `PT-W1` — boundary checkpoint passed 2026-11-05; `SPEC-04` committed `3599f6d` 2026-11-06 (D-257 … D-269); `SPEC-05` committed `5470dcb` 2026-11-22 (D-270 … D-273); `SPEC-06` amended 2026-12-08 before its build (D-274 … D-278), committed `d903532` 2026-12-08, findings 18–20 fixed `b76f483`; `SPEC-07` built 2026-12-08 (D-279 … D-281), chain stages 2–5 run, **Human Review (stage 6) closed 2026-12-09 (D-282)**, committed `ee1de25`, in sprint `PT-W2` (BP-001 §3, §6); **`UI5-MACROS`** (D-282, `SPEC-13`) rebuilt `project-view` macros-only — **committed `2322d10`**; **`UI5-CARVEOUTS`** (`SPEC-14`, D-295, D-296, D-301) **committed `27b728e`**; **`UI5-DIALOGS`** (`SPEC-15`, D-297 … D-300) **committed `6d58520`** 2026-12-11; `PT-W2` boundary checkpoint passed 2026-12-13 (D-302 … D-306) — next, `PT-W3` |
 | 14  | **Rewire tooling** | `lintNoMarkdownState` + PreToolUse hook             | Not authored | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 15  | Cutover            | —                                                   | —            | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 16  | Back to FP         | —                                                   | —            | Blocked on cutover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -965,7 +965,7 @@ under `SPEC-10` BR-21/22, which fails `SPEC-12` BR-02's zero-violation precondit
 add the four to `SPEC-08` §3, drop `research/` from the scan root. **Severity: medium.** Found 2026-12-10
 (cutover regression sweep).
 
-**63. OPEN — needs Sandro — `UI5-DIALOGS` — `SPEC-15` §3.4's refresh lists contradict BR-08.** The
+**63. RESOLVED 2026-12-13 (D-302) — `UI5-DIALOGS` — `SPEC-15` §3.4's refresh lists contradict BR-08.** The
 `planSprint` and `addStory` lists omit `currentInitiativeIncompleteStories` and `priorSprintOpenWork`;
 only `complete` carries them. So after Plan Sprint (no reload) the Complete Sprint dialog still warns
 about the old sprint's story (`journey-board/STORY-2`) while the server returns the new one
@@ -975,7 +975,7 @@ Initiative. The build matches §3.4 exactly (`app/project-view/webapp/model/cons
 `planSprint` and `addStory` lists in §3.4 and `INITIATIVE_SIDE_EFFECTS`, plus a journey step asserting
 the warning after a plan. **Severity: medium.** Found 2026-12-10 (`/build` smoke).
 
-**64. OPEN — needs Sandro — `UI5-DIALOGS` — Is the prior-sprint open-work notice plan-only?** The
+**64. RESOLVED 2026-12-13 (D-303), plan mode only — `UI5-DIALOGS` — Is the prior-sprint open-work notice plan-only?** The
 Sprint Planning dialog shows the Warning strip and open-work list in Add Story mode too
 (`SprintPlanningDialog.fragment.xml` L47, L53 bind on `planning>/openWork` with no mode condition), as at
 `ee1de25`. SPEC-15 §3.2 / BR-07 say "when it opens" without naming a mode; SPEC-06 BR-31 and DS-001 §8.6
@@ -989,13 +989,13 @@ Sprint"), so its focus ring reads as the selection. Measured standalone (no shel
 the shell before designing. Also no spacing rule for custom dialogs (fields stack with no gap). Goes to
 DS-001, not the story. **Severity: medium (a11y).** Found 2026-12-10 (`/ux-test`).
 
-**66. OPEN — needs Sandro — `UI5-DIALOGS` — Add Story's sprint when no current sprint is offered.**
+**66. RESOLVED 2026-12-13 (D-304), keep none — `UI5-DIALOGS` — Add Story's sprint when no current sprint is offered.**
 SPEC-15 BR-16 defaults the target `Select` to the current Initiative, but says nothing for a Workspace
 with no current sprint, or one whose current sprint is Complete (not among the Active targets). The
 dialog now defaults to none and refuses Save locally ("Sprint to add the story to") — no fallback
 invented. Options: first Active target, or keep none. Found 2026-12-10 (`/code-quality`).
 
-**67. OPEN — needs Sandro — `UI5-DIALOGS` — Add Story with zero rows.** Removing the only row in Add Story
+**67. RESOLVED 2026-12-13 (D-305), removal hidden in story mode — `UI5-DIALOGS` — Add Story with zero rows.** Removing the only row in Add Story
 mode leaves no Add Row button; Save is now refused locally ("Stories: at least one row", matching the
 server's `frm.sprint.noStories`). The only way back to a row is switching to Plan Sprint, Add Row, and
 back. SPEC-15 says only that story mode writes the first row. Options: hide row removal in story mode, or
@@ -1004,6 +1004,46 @@ show Add Row there. Found 2026-12-10 (`/code-quality`).
 ---
 
 ## 8. Session log
+
+### 2026-12-13 — `PT-W2` boundary checkpoint: passed on the real store, writes on a copy
+
+The `BP-001` §7 checkpoint (D-203). `BA-001` §10's Wave 2 increment: **passed**, after Sandro's rulings on
+four `UI5-DIALOGS` items and one fix.
+
+- **Rulings first, test-first.** Item 63 (D-302): `planSprint` and `addStory` now re-read
+  `currentInitiativeIncompleteStories` and `priorSprintOpenWork` (`INITIATIVE_SIDE_EFFECTS`, `SPEC-15` §3.4).
+  Item 64 (D-303): the prior-sprint notice shows in plan mode only. Item 66 (D-304): no guessed target; this
+  was already built. Item 67 (D-305): story mode has no row removal; already built, now pinned by a journey.
+  The red run failed the side-effects unit tests and the story-mode notice step. The journey's plan-then-complete
+  step stayed green in the red state, because the dialog had never been read before the write. It now opens
+  the Complete Sprint dialog before each write, as the smoke that found item 63 did.
+  **Gate:** Jest 810/810, UI5 unit and journeys green, `app/**` 100/98.7; lint 0.
+- **The real store is current.** Compared to HEAD: every table and column (55 objects, 0 gaps), and the
+  `ProjectView` view SQL. `cds_model`'s stored CSN predates `6d58520`, but only in virtual elements
+  (`priorSprintOpenWorkText`, `gateCriticality`); no column differs. The rows added since PT-W1 are real:
+  8 Defects logged and resolved through the verbs on 2026-12-10 (actor `sandro`). No reload was needed.
+  PT-W1's finding still holds: the migration snapshot is FP's ledgers at `2704696`, reconciled at `PT-W3`.
+- **Reads, on `project_tracker` through `serveOneOrigin.mjs` (:4000 → :4004 FP shell, :4005 PT):**
+  next action Financial Planner `CNV-001` `sprint-build` `/build` (the same as the `next_action` verb); chain:
+  `CNV-001` with 8 stages and 6 workflow steps; health `NeedsAttention`, 7 open Defects on W1-S3, 5 Medium and
+  2 Low, matching a query; registers Defects 35, Decisions 5, Activity 18, matching the row counts.
+- **Writes, on the copy `ck_pt_w2_202612132145` (D-306), dropped afterwards.** Edit Focus re-read in place,
+  with a `focusChange` Activity. Plan Sprint: defaults W1-S4 and `sprint/W1-S4`, and the notice lists `CNV-001`.
+  A row with no type was refused inline ("Row 1: Type, Ships UI"). The saved plan put the header on W1-S4,
+  raised the task queue from 8 to 17 and showed the open-work warning box. Query: W1-S4 `Active`, `CKP-901`
+  at position 10 with 9 Tasks, and a `sprintPlanned` Activity. **Item 63 was checked live:** Complete Sprint,
+  opened before the plan, named `CNV-001`; after the plan, with no reload, it named `CKP-901`. Items 64 and
+  67 were checked live too: story mode shows no notice, list or row removal. Afterwards the real store still
+  had Initiatives 3, Milestones 12, Defects 35 and Activities 18.
+- **PSV falsifiable check 3:** testable. The next action, chain and health render from the store.
+- **Observations, not raised:** the health reasons repeat the sprint name ("W1-S3 — … — 7 open defects on
+  W1-S3 — …"). The Edit Focus dialog is titled "Action Parameter". The "Latest Test Run" tag reads "Failed 0"
+  with a success colour. Item 65 (DS-001) was not re-measured; it does not block.
+- **Not run, by rule:** no `recordTestRun`, no persona meeting (§7.1), no `INT-007` export (`PT-W3` only).
+- **Ops note:** a shell that inherits Financial Planner's `CDS_REQUIRES_DB_CREDENTIALS_PASSWORD` fails
+  `project_tracker`'s login, and the failure shows only as a pool timeout. Unset the variable for any PT
+  process; `mcp/server.ts` already guards against this.
+- **Position:** `PT-W2` closed. Next: `PT-W3`.
 
 ### 2026-12-11 — `UI5-DIALOGS` committed (`6d58520`)
 

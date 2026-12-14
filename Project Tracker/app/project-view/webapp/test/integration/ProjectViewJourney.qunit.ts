@@ -344,14 +344,21 @@ opaTest(
   },
 );
 
-/** Story mode writes one row onto the picked sprint; the stories and the log must re-read in place, and no generated dialog may stand in for it. */
+/** Story mode writes one row onto the picked sprint; the stories, the log and the Complete Sprint warning must re-read in place, with no generated dialog. */
 opaTest(
   "adds a story to the current sprint and lists it after the sprint's last",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning([SEED_SPRINT.OPEN_STORY]);
+
+    when.onTheProjectViewPage.cancelCompletion();
     when.onTheProjectViewPage.openPlanningDialog(DIALOGS.ADD_STORY_BUTTON_ID);
 
     then.onTheProjectViewPage.checkPlanningTarget(ADD.MODE, SEED_SPRINT.NAME);
     then.onTheProjectViewPage.checkPlanningRows(1);
+    then.onTheProjectViewPage.checkPlanningNoticeHidden();
+    then.onTheProjectViewPage.checkRowRemovalHidden(0);
 
     when.onTheProjectViewPage.writeStoryRow(0, ADD.ROW);
 
@@ -370,13 +377,24 @@ opaTest(
     then.onTheProjectViewPage.checkActivityCount(ADD.ACTIVITY_KIND, 1);
     then.onTheProjectViewPage.checkTableRowCount(TABLES.ACTIVITIES, ADD.ACTIVITIES_AFTER);
     then.onTheProjectViewPage.checkPageKept();
+
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning([SEED_SPRINT.OPEN_STORY, ADD.STORY]);
+
+    when.onTheProjectViewPage.cancelCompletion();
   },
 );
 
-/** Planning over open work warns but succeeds; the header, the stories in row order and the one log row must all re-read without a reload. */
+/** Planning over open work warns but succeeds; the header, the stories, the log and the Complete Sprint warning must all re-read without a reload. */
 opaTest(
   "plans a sprint of three stories and warns of the sprint still open",
   (_given: Opa5, when: JourneyWhen, then: JourneyThen) => {
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning([SEED_SPRINT.OPEN_STORY]);
+
+    when.onTheProjectViewPage.cancelCompletion();
     when.onTheProjectViewPage.openPlanningDialog(DIALOGS.PLAN_SPRINT_BUTTON_ID);
 
     then.onTheProjectViewPage.checkPlanningDialog(PLAN.MODE, PLAN.NAME, PLAN.BRANCH);
@@ -410,6 +428,13 @@ opaTest(
     then.onTheProjectViewPage.checkTableRowCount(TABLES.ACTIVITIES, PLAN.ACTIVITIES_AFTER);
     then.onTheProjectViewPage.checkNoActionDialogs(ACTION_DIALOG.RETIRED);
     then.onTheProjectViewPage.checkPageKept();
+
+    when.onTheProjectViewPage.openCompletionDialog();
+
+    then.onTheProjectViewPage.checkCompletionWarning(PLAN.STORIES);
+    then.onTheProjectViewPage.checkCompletionWarningOmits(SEED_SPRINT.OPEN_STORY);
+
+    when.onTheProjectViewPage.cancelCompletion();
   },
 );
 

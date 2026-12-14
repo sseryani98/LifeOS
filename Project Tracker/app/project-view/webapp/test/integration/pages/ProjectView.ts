@@ -3,6 +3,7 @@
 // the page's own dialogs by their fragment ids, a story row by its model path.
 
 import type CheckBox from "sap/m/CheckBox";
+import type ColumnListItem from "sap/m/ColumnListItem";
 import type Dialog from "sap/m/Dialog";
 import type GenericTag from "sap/m/GenericTag";
 import type Input from "sap/m/Input";
@@ -1203,6 +1204,33 @@ Opa5.createPageObjects({
           `The notice lists ${story} on ${sprint}`,
         );
       },
+      checkPlanningNoticeHidden(this: Opa5): void {
+        checkViewControl(
+          this,
+          DIALOGS.NOTICE_ID,
+          control => !(control as MessageStrip).getVisible(),
+          "The dialog hides the open-work notice",
+        );
+        checkViewControl(
+          this,
+          DIALOGS.NOTICE_LIST_ID,
+          control => !(control as List).getVisible(),
+          "The dialog hides the open-work list",
+        );
+      },
+      checkRowRemovalHidden(this: Opa5, index: number): void {
+        const hidesRemoval = (control: UI5Element): boolean =>
+          (control.getParent() as ColumnListItem)
+            .getCells()
+            .some(cell => cell.getId().includes(DIALOGS.REMOVE_ROW_ID) && !cell.getVisible());
+        checkRowControl(
+          this,
+          index,
+          DIALOGS.SHIPS_UI_ID,
+          hidesRemoval,
+          `Row ${index} offers no removal`,
+        );
+      },
       checkShipsUiTicked(this: Opa5, index: number): void {
         checkRowControl(
           this,
@@ -1281,6 +1309,14 @@ Opa5.createPageObjects({
             (control as MessageStrip).getType() === "Warning" &&
             stories.every(story => (control as MessageStrip).getText().includes(story)),
           `The completion dialog warns of ${stories.join(", ")}`,
+        );
+      },
+      checkCompletionWarningOmits(this: Opa5, story: string): void {
+        checkViewControl(
+          this,
+          DIALOGS.INCOMPLETE_STRIP_ID,
+          control => !(control as MessageStrip).getText().includes(story),
+          `The completion dialog no longer warns of ${story}`,
         );
       },
       checkNoRequestSent(this: Opa5): void {
