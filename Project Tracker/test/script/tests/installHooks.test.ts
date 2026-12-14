@@ -1,4 +1,5 @@
 import {
+  BACKUP_STATUS_HOOK,
   GUARD_HOOK,
   GUARD_MATCHER,
   LINT_ON_EDIT_HOOK,
@@ -47,6 +48,18 @@ describe("installHooks", () => {
     expect(linters[0].matcher).toBe(LINT_ON_EDIT_MATCHER);
     expect(resolvesHookScript(guards[0].hooks?.[0]?.command)).toBe(true);
     expect(resolvesHookScript(linters[0].hooks?.[0]?.command)).toBe(true);
+  });
+
+  /** A backup that stopped running is only noticed through this hook; unregistered, a dead backup stays silent until data is lost. */
+  it("registers the backup status check at session start once, however often it runs", () => {
+    const path = seedSettingsFile(SEEDED_SETTINGS);
+
+    runInstaller(path);
+    runInstaller(path);
+    const checks = entriesRunning(readSettings(path), "SessionStart", BACKUP_STATUS_HOOK);
+
+    expect(checks).toHaveLength(1);
+    expect(resolvesHookScript(checks[0].hooks?.[0]?.command)).toBe(true);
   });
 
   /** A fresh clone has no settings file or folder; an installer that assumes one crashes before the guard is ever registered. */

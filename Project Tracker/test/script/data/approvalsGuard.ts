@@ -6,6 +6,9 @@ export const GUARD_HOOK = "guardApprovalsRegisterHook.mjs";
 /** The per-edit linter hook the installer already registers. */
 export const LINT_ON_EDIT_HOOK = "lintOnEditHook.mjs";
 
+/** The start-up hook that reports a stale or failed backup. */
+export const BACKUP_STATUS_HOOK = "checkBackupStatusHook.mjs";
+
 /** The installer under test, by file name under the shared scripts folder. */
 export const HOOK_INSTALLER = "installHooks.mjs";
 

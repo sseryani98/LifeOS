@@ -14,6 +14,11 @@ const SCRIPT_DIR = "Standards (Technical + Linting)/scripts";
 
 // Commands are relative to the project directory, which is where Claude Code runs a hook.
 const HOOKS = {
+  SessionStart: [
+    {
+      hooks: [{ type: "command", command: `node "${SCRIPT_DIR}/checkBackupStatusHook.mjs"`, timeout: HOOK_TIMEOUT_SECONDS }],
+    },
+  ],
   PreToolUse: [
     {
       matcher: "Write|Edit|Bash|PowerShell",

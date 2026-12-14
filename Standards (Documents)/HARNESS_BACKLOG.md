@@ -112,7 +112,9 @@ The table above places every item not named here. H-06, H-24 and H-25 stay parke
 - ~~Whether H-12 step 1 moves ahead of `SPEC-07`, to trim that build too.~~ Moot: `SPEC-07` was built 2026-12-08 without it.
 - `omitClaudeMd` (H-12 step 1) and the C2 hook are verified from docs only. Each needs a probe
   before Wave A relies on it.
-- Wave A's timebox has no number, and it now holds eight items.
+- ~~Wave A's timebox has no number.~~ **Decided (Sandro, 2026-12-13): two working sessions.** An
+  item still open at the end moves to Wave C and `PT-W3` starts. H-18 runs second, right after
+  H-19, as its own commit on a clean tree.
 
 ## H-01 Combat entropy
 
@@ -670,6 +672,12 @@ gate's test-file hashes (H-13) can differ between a fresh worktree (H-15) and th
 
 ## H-19 Backup and restore drill
 
+**Built 2026-12-13 (Wave A), A, B and C together.** `backupLifeOs.mjs` runs the backup and the
+drill on every run; `installBackupTask.mjs` schedules it; `checkBackupStatusHook.mjs` reports a
+failed or stale run at `SessionStart`. First run passed: `financial_planner` 80 tables, 456 rows;
+`project_tracker` 27 tables, 164 rows; 0 mismatches. The counts and the dump read one exported
+snapshot, so a write during the run cannot fail the drill.
+
 **Gap.** Nothing backs up what git does not hold: each module's Postgres database, each module's
 gitignored `.env` (the planner's `ENCRYPTION_KEY`; without it the encrypted fields are lost), the
 gitignored `.mcp.json`, and the user memory folder outside the repo. H-10 makes the tracker's
@@ -695,6 +703,10 @@ database required for every run, so losing it stops the harness as well as the d
   `ENCRYPTION_KEY` included, so a restore needs nothing Sandro has to keep elsewhere. Accepted
   cost: the key sits beside the data it protects, so the OneDrive account is the only barrier.
   Keeping the key in a password manager was offered and declined.
+- **Decided (Sandro, 2026-12-13): the drill passes when row counts match.** The newest dump is
+  restored into a scratch database, every table's row count equals the live database's at dump
+  time, and the scratch database is dropped. `project_tracker` and `financial_planner` are never
+  written.
 
 ## H-20 Tests for the shared linters
 
