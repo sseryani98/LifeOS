@@ -23,8 +23,8 @@ candidates, not decisions. _verify_ marks an unconfirmed assumption about toolin
 | H-15 | One program from build to human review       | Open   |
 | H-16 | FUTs block Build Done                        | Open   |
 | H-17 | Claude Code version watch                    | Open   |
-| H-18 | Line endings pinned to LF                    | Open   |
-| H-19 | Backup and restore drill                     | Open   |
+| H-18 | Line endings pinned to LF                    | Built  |
+| H-19 | Backup and restore drill                     | Built  |
 | H-20 | Tests for the shared linters                 | Open   |
 | H-21 | Comment-quality gate                         | Open   |
 | H-22 | Cut the token cost of /commit-diff           | Open   |
@@ -656,6 +656,11 @@ needs 2.1.269 or later.
 
 ## H-18 Line endings pinned to LF
 
+**Built 2026-12-14 (Wave A), `953a847`.** Root `.gitattributes` holds `* text=auto eol=lf`.
+`git add --renormalize .` touched 0 of 1068 tracked files: the index was already LF, none binary
+or CRLF-only. The fix was on disk: 430 files (429 CRLF, 1 mixed) re-checked out as LF with
+`git rm -r --cached .` and `git reset --hard`. The commit-diff pre-commit hook took 197 s.
+
 **Gap.** No `.gitattributes`, and `core.autocrlf=true` on this machine: every changed file warns
 "LF will be replaced by CRLF". Bytes on disk then depend on how a file was last written, so the
 gate's test-file hashes (H-13) can differ between a fresh worktree (H-15) and the main tree.
@@ -665,10 +670,10 @@ gate's test-file hashes (H-13) can differ between a fresh worktree (H-15) and th
 - **`.gitattributes` with `* text=auto eol=lf`** at the root, then `git add --renormalize .` as
   its own commit, on a clean tree.
 
-**Open:**
+**Closed (2026-12-14):**
 
-- `.prettierrc.json` `endOfLine` must agree, or Prettier and git fight.
-- Files that need CRLF (`.cmd`, `.bat`, `.ps1`), if any are tracked.
+- `.prettierrc.json` needs no `endOfLine`: Prettier's default has been `lf` since 2.0.
+- No tracked file needs CRLF: there are no `.cmd`, `.bat` or `.ps1` files.
 
 ## H-19 Backup and restore drill
 
