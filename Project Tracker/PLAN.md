@@ -21,7 +21,7 @@ decision rationale.
 Financial Planner is mid-sprint **W1-S3 — Transaction Processing**, with one story left in
 Backlog (`CNV-001` Historical backfill, blocked on cutover). Three stories reopened 2026-12-10 for
 the macros-only rework — `FRM-010` (FP D-338), `FRM-001` with `ENH-009` (FP D-339), `FRM-003` (FP D-340 …
-D-345) — are In Progress: human review passed 2026-12-13, awaiting commit (FP `SPRINT_BOARD.md`).
+D-345) — passed human review and are committed (`6cc61c4`, 2026-12-13; FP `SPRINT_BOARD.md`).
 
 **Build position (2026-12-11):** `PT-W1` is closed and its checkpoint passed. In `PT-W2`, `SPEC-04`
 … `SPEC-07` are committed, `UI5-MACROS` (`SPEC-13`, D-282) is committed (`2322d10`) and `UI5-CARVEOUTS`
