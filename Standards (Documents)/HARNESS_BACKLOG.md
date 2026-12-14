@@ -703,6 +703,10 @@ database required for every run, so losing it stops the harness as well as the d
   `ENCRYPTION_KEY` included, so a restore needs nothing Sandro has to keep elsewhere. Accepted
   cost: the key sits beside the data it protects, so the OneDrive account is the only barrier.
   Keeping the key in a password manager was offered and declined.
+- **Open (Sandro uninstalled OneDrive, 2026-12-14): off-machine destination.** Backups still land
+  in the local `OneDrive/Life OS Backups` folder, on the same disk as Postgres, by Sandro's choice
+  for now. They survive a dropped or corrupted database, not a lost disk. Pass `--dest` or change
+  the default once a destination is picked.
 - **Decided (Sandro, 2026-12-13): the drill passes when row counts match.** The newest dump is
   restored into a scratch database, every table's row count equals the live database's at dump
   time, and the scratch database is dropped. `project_tracker` and `financial_planner` are never
