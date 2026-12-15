@@ -298,6 +298,7 @@ question, not a silent fix.
 - **Artifact:** `design/BUILD_PLAN.md` · **Document ID:** the module's own document ID convention
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** its Business Architecture for the wave plan and the spec grouping, its Test Strategy for the FUT coverage contract and the coverage targets, its Tech Stack for the destination folder tree and the local run story, and its `CLAUDE.md` for what it already claims about scripts and folders. You cite these; you do not restate them. 
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §Git Workflow — branch, merge and tag conventions a sprint boundary runs.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

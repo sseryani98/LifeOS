@@ -4,6 +4,7 @@ description: Turns a completed stage record into that stage's design document �
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: opus
 memory: project
+omitClaudeMd: true
 ---
 
 You are the document writer for every Plan and Design stage in Life OS. An interview between Sandro
@@ -51,6 +52,11 @@ and you do not design.
    a count or a measured value, open the file and check it still says so. A record older than the
    file it measures is a gap, not a value to render — the first dry run found a theme document
    describing a CSS file that had doubled since it was measured.
+10. Root `CLAUDE.md` and the shared standards are not loaded for you; read what you need. Before
+    writing, read root `CLAUDE.md` §The Shared Lint Suite — it says what `lint:harness` and
+    `lint:doc-claims` check in a design doc or a module `CLAUDE.md` — and any standards section the
+    brief names. If the deliverable boundary has you write code or config as well, first read that
+    layer's part of `Standards (Documents)/CODING_STANDARDS.md` §Coding Patterns, §Do NOT.
 
 ## When the record has a hole
 
@@ -75,7 +81,8 @@ path, then the brief's validation checks and these standard ones, each pass/fail
 
 **These checks are yours to run.** Say so rather than implying the file was mechanically validated,
 and name any check a live linter covers instead (`lint:doc-claims` for enforcement claims in a
-`CLAUDE.md`). If you returned a gap, return that and no file.
+`CLAUDE.md`). Run `npm run lint:doc-claims` in the module and `npm run lint:harness` at the repo
+root, and report both. If you returned a gap, return that and no file.
 
 ## Learn from every task
 

@@ -226,6 +226,7 @@ question, not a silent fix.
 - **Artifact:** `design/INFORMATION_ARCHITECTURE.md` · **Document ID:** `IA-001`
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** `design/BUSINESS_ARCHITECTURE.md` for the object IDs and names you will cite, and any spec the record names as amended. You cite these; you do not restate them. 
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §SAPUI5 — the macros-and-annotations rule bounds every build-technology ruling you write.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

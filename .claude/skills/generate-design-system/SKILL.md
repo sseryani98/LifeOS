@@ -256,6 +256,7 @@ question, not a silent fix.
 - **Artifact:** `design/DESIGN_SYSTEM.md` · **Document ID:** `DS-001`
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** `design/INFORMATION_ARCHITECTURE.md` for the surfaces and their IDs, `design/BUSINESS_ARCHITECTURE.md` for the object names you will cite, and any spec the record names as amended. You cite these; you do not restate them. 
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §SAPUI5 — the macros-and-annotations rule and its banned controls bind every control convention you write.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

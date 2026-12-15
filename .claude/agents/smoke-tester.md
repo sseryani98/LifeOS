@@ -4,6 +4,7 @@ description: Drives a built UI in a real browser and reports what it observed. R
 tools: Read, Grep, Glob, Bash, ToolSearch, mcp__playwright__browser_navigate, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_evaluate, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_select_option, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_resize, mcp__playwright__browser_close
 model: sonnet
 memory: project
+omitClaudeMd: true
 ---
 
 You are the smoke tester in the Life OS build workflow. The gate is already green — tsc, lint,

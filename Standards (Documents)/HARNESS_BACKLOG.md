@@ -274,6 +274,16 @@ by code):
   that list with what the transcript shows was loaded: the `instructions` attachment lists every
   injected file with its path (verified 2026-12-08), and each `Read` call names its file. Score:
   required files missing, and tokens spent on files not on the list.
+  **Accepted as a per-run gate (Sandro, 2026-12-14),** first for the `omitClaudeMd` agents
+  (H-12 step 1): a `SubagentStop` hook fails a run whose transcript lacks a `Read` of every
+  section its pointers name, or, for `doc-writer`, a run of `lint:doc-claims` and `lint:harness`.
+  It proves the reads happened, not that the document is good. _verify_ the hook payload carries
+  the transcript path.
+- **Pointer-following replay (accepted, Sandro, 2026-12-14).** Run when an agent file or writer
+  brief changes, not on every run (about $1 to $2 an arm). Fixed stage records with planted traps
+  (a request to restate a shared standard), two worktrees before and after, fresh `claude -p`
+  per arm. Score: pointed sections read, traps refused, both lints green. First run done by hand
+  for H-12 step 1: `doc-writer` with and without `CLAUDE.md` read its pointers and refused the trap.
 - **Escape rate** (H-08), joined to the run by story, as the long-run correctness score.
 
 **Tooling research (2026-12-08):** Langfuse, promptfoo, DeepEval and Phoenix, in
@@ -351,6 +361,13 @@ half out of H-01. Evidence: `research/research_notes/Per agent memory process re
 - **G. Trim the memory block** to what native memory does not inject.
 
 ## H-12 Least privilege and start-up context trim
+
+**Step 1 built 2026-12-14 (Wave A).** `omitClaudeMd: true` on `gate-runner`, `build-briefer`,
+`domain-scout`, `research-scout`, the three testers and `doc-writer` (needs Claude Code 2.1.271;
+running 2.1.318). Probed in a fresh `claude -p`: `gate-runner` quoted its agent-memory block and
+found none of user `CLAUDE.md`, root `CLAUDE.md`, `CODING_STANDARDS.md` or the memory index.
+A subagent started from a running session keeps the definitions that session loaded. Step 2
+waits for its before-and-after.
 
 **Gap.** An agent gets more than its job needs, in tools and in loaded context.
 

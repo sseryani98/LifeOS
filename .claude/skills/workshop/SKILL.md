@@ -136,6 +136,7 @@ Present for validation.
 
 - **Artifact:** `design/specs/SPEC-{nn}-{NAME}.md` · **Document ID:** SPEC-nn, module-local sequence
 - **Template:** `Financial Planner/design/DESIGN_WORKSHOP.md` §4 (spec template), §6 (Definition of Done) and §9 (file naming) — cross-module in substance; its §3, §7, §8 and §10 are the planner's own answers and do not apply.
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §CDS — where a business rule or Data Model row names a CAP annotation, it must be one that exists at the pinned CAP.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

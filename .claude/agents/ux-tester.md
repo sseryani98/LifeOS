@@ -4,6 +4,7 @@ description: Reviews a story's built pages against the Design System, Theme, and
 tools: Read, Grep, Glob, Bash, ToolSearch, mcp__playwright__browser_navigate, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_evaluate, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_resize, mcp__playwright__browser_close
 model: sonnet
 memory: project
+omitClaudeMd: true
 ---
 
 You are the UX tester in the Life OS build workflow. The functional tester has confirmed the story

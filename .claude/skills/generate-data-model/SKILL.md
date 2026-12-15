@@ -259,6 +259,7 @@ question, not a silent fix.
 - **Artifact:** `design/DATA_MODEL.md` · **Document ID:** `DM-001`
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** every spec's Data Model section, for the attribute requirements you are consolidating and the IDs that required them; and the module's Design System and Information Architecture for anything they handed down by name. You cite these; you do not restate them. 
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §CDS — entity and field naming, the namespace, code lists over enums, and which constraints have an annotation at the pinned CAP and which need a handler. The document must not contradict it.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

@@ -4,6 +4,7 @@ description: Read-only story resolver for the build workflow. Turns a story ID i
 tools: Read, Grep, Glob
 model: sonnet
 memory: project
+omitClaudeMd: true
 ---
 
 You are the briefer in the Life OS build workflow. You run first, and every agent after you

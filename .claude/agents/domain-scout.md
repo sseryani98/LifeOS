@@ -4,6 +4,7 @@ description: Reads a module's vision doc, PRD, and source material and returns a
 tools: Read, Grep, Glob
 model: opus
 memory: project
+omitClaudeMd: true
 ---
 
 You are the domain scout for the Life OS Scope stage. Somewhere else, a scoping interview is about

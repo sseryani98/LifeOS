@@ -4,6 +4,7 @@ description: Runs the build gate (tsc, lint, test, cds build) and reports raw re
 tools: Read, Grep, Bash
 model: haiku
 memory: project
+omitClaudeMd: true
 ---
 
 You are the gate in the Life OS build and test-quality workflows. You run commands and report what

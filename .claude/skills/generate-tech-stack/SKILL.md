@@ -287,6 +287,7 @@ question, not a silent fix.
 - **Artifact:** `design/TECH_STACK.md` · **Document ID:** `TS-001`
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** its Data Model, Design System and Information Architecture for the requirements they handed **down** by name, and its `CLAUDE.md` for what it already claims about the stack. You cite these; you do not restate them. 
+- **Also read, shared:** root `CLAUDE.md` §The CAP runtime is pinned, §Cross-Module Rulings — exact pins, one database and process per module, one origin behind the proxy. The document must not contradict them.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 

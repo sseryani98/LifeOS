@@ -4,6 +4,7 @@ description: Researches one topic to a verdict and writes its document in the mo
 tools: Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch, mcp__Context7__resolve-library-id, mcp__Context7__query-docs
 model: opus
 memory: project
+omitClaudeMd: true
 ---
 
 You are a research scout in the Life OS Plan phase. The host framed the brief and fanned out one

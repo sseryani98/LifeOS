@@ -297,6 +297,7 @@ question, not a silent fix.
 - **Artifact:** `design/TEST_STRATEGY.md` · **Document ID:** the module's own document ID convention
 - **Template:** the **document standard** section of this skill.
 - **Also read, in the module:** its Tech Stack for the profiles and what each run mode does not exercise, its Data Model for which constraints are annotations and which are handlers, and its `CLAUDE.md` for what it already claims about tests and scripts. You cite these; you do not restate them. 
+- **Also read, shared:** `Standards (Documents)/CODING_STANDARDS.md` §Test Rules — tiers, test layout, coverage targets and the assertions that do not exist at the pinned CAP. A module ruling that departs from it is a carve-out the record must name; otherwise do not contradict it.
 
 **Record fields** — the record must carry all of these; a missing one is a gap:
 
